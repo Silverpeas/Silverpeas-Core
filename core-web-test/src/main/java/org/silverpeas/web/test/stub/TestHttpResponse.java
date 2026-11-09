@@ -86,7 +86,7 @@ public class TestHttpResponse implements HttpServletResponse {
   }
 
   @Override
-  public void sendRedirect(String location) {
+  public void sendRedirect(String location, int sc, boolean clearBuffer) {
     // nothing
   }
 
