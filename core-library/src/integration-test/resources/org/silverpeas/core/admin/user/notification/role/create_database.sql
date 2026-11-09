@@ -263,12 +263,12 @@ CREATE TABLE SC_MyComponent_Resources
   instanceId     VARCHAR(50)   NOT NULL,
   name           VARCHAR(128)  NOT NULL,
   description    VARCHAR       NOT NULL DEFAULT '',
-  creationDate   DATETIME      NOT NULL,
-  updateDate     DATETIME      NOT NULL,
+  creationDate   TIMESTAMP      NOT NULL,
+  updateDate     TIMESTAMP      NOT NULL,
   creator        VARCHAR(50)   NOT NULL,
   updater        VARCHAR(50)   NOT NULL ,
   validator      VARCHAR(50),
-  validationDate DATETIME,
+  validationDate TIMESTAMP,
   CONSTRAINT PK_MyComponent_Resources PRIMARY KEY (id)
 );
 
