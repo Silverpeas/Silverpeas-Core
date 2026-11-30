@@ -80,7 +80,6 @@
       this.element('key-filter').addEventListener('input', () => this.filterRows());
       this.element('modified-only').addEventListener('change', () => this.filterRows());
       this.element('cancel').addEventListener('click', () => this.cancel());
-      this.element('reload').addEventListener('click', () => this.loadFile(this.file.path));
       this.element('save').addEventListener('click', () => this.save());
       this.element('compare').addEventListener('click', () => this.compare());
       this.element('rebase').addEventListener('click', () => this.rebase());
@@ -431,11 +430,10 @@
       const busy = this.busy;
       this.element('save').disabled = busy || !this.changes.size || !this.element('conflict').hidden;
       this.element('cancel').disabled = busy || !this.changes.size;
-      this.element('reload').disabled = busy || !this.file;
       this.element('editor').hidden = !this.file;
       this.element('key-filter').disabled = !this.file;
       this.element('modified-only').disabled = !this.file;
-      this.element('count').textContent = this.text('count').replace('{0}', String(this.changes.size));
+      this.element('count').textContent = this.text(this.changes.size === 1 ? 'countOne' : 'count').replace('{0}', String(this.changes.size));
       this.root.querySelectorAll('[data-path], #configuration-conflict button').forEach(button => {
         button.disabled = busy;
       });

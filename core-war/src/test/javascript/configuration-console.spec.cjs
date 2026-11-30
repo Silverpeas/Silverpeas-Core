@@ -315,9 +315,7 @@ test('uses Silverpeas buttons and icons with accessible names and centers the ch
     for (const command of commands) {
       assert.notEqual(command.primary, command.secondary);
     }
-    const refresh = page.getByRole('button', {name : 'Recharger le fichier', exact : true});
-    assert.equal(await refresh.getAttribute('title'), 'Recharger le fichier');
-    assert.equal(await refresh.locator('.configuration-visually-hidden').count(), 1);
+    assert.equal(await page.locator('#configuration-reload').count(), 0);
     await page.getByRole('button', {name : 'Afficher', exact : true}).click();
     assert.equal(await inputFor(page, 'apiToken').getAttribute('type'), 'text');
     const hide = page.getByRole('button', {name : 'Masquer', exact : true});
@@ -328,7 +326,7 @@ test('uses Silverpeas buttons and icons with accessible names and centers the ch
     const label = await page.locator('.configuration-modified-filter span').boundingBox();
     assert.ok(Math.abs(checkbox.y + checkbox.height / 2 - label.y - label.height / 2) <= 1);
     for (const [selector, className] of [['#configuration-save', 'sp_button'],
-      ['#configuration-cancel', 'simple-button'], ['#configuration-reload', 'simple-button']]) {
+      ['#configuration-cancel', 'simple-button']]) {
       const [actual, standard] = await page.locator(selector).evaluate((button, themeClass) => {
         const probe = document.createElement('button');
         probe.className = themeClass;
@@ -351,7 +349,7 @@ test('uses Silverpeas buttons and icons with accessible names and centers the ch
 });
 
 
-test('offers a single global undo action and uses scalable refresh and undo icons', async () => {
+test('offers a single global discard action with a scalable icon and counts pending edits', async () => {
   const {context, page} = await fixture();
   try {
     assert.equal(await page.locator('#configuration-properties thead th').count(), 2);
@@ -359,18 +357,19 @@ test('offers a single global undo action and uses scalable refresh and undo icon
     const cancel = page.getByRole('button', {name : 'Abandonner les saisies', exact : true});
     assert.equal(await cancel.locator('.configuration-visually-hidden').count(), 0);
     assert.equal(await cancel.isDisabled(), true);
+    assert.equal(await page.locator('#configuration-count').textContent(), '0 paramètres modifiés — à enregistrer');
     await inputFor(page, 'enabled').fill('true');
+    assert.equal(await page.locator('#configuration-count').textContent(), '1 paramètre modifié — à enregistrer');
     await inputFor(page, 'description').fill('new description');
+    assert.equal(await page.locator('#configuration-count').textContent(), '2 paramètres modifiés — à enregistrer');
     await cancel.click();
     assert.equal(await inputFor(page, 'enabled').inputValue(), 'false');
     assert.equal(await inputFor(page, 'description').inputValue(), '<img src=x onerror=alert(1)>');
     assert.equal(await cancel.isDisabled(), true);
-    const masks = await page.evaluate(() => [
-      getComputedStyle(document.querySelector('#configuration-reload'), '::before').maskImage,
-      getComputedStyle(document.querySelector('#configuration-cancel .configuration-command-icon')).maskImage
-    ]);
-    assert.ok(masks[0].includes('/jobManagerPeas/icons/refresh.svg'));
-    assert.ok(masks[1].includes('/jobManagerPeas/icons/undo.svg'));
+    assert.equal(await page.locator('#configuration-count').textContent(), '0 paramètres modifiés — à enregistrer');
+    const mask = await page.locator('#configuration-cancel .configuration-command-icon')
+        .evaluate(node => getComputedStyle(node).maskImage);
+    assert.ok(mask.includes('/jobManagerPeas/icons/undo.svg'));
     if (process.env.CONFIGURATION_SCREENSHOT) {
       await inputFor(page, 'enabled').fill('true');
       await page.screenshot({path : process.env.CONFIGURATION_SCREENSHOT, fullPage : true});
@@ -379,7 +378,7 @@ test('offers a single global undo action and uses scalable refresh and undo icon
 });
 
 
-test('shows information and refresh icons and preserves keyboard focus', async () => {
+test('shows flat icons and preserves keyboard focus', async () => {
   const {context, page} = await fixture();
   try {
     const modernIcons = await page.evaluate(() => Array.from(
@@ -392,14 +391,14 @@ test('shows information and refresh icons and preserves keyboard focus', async (
         .evaluate(node => getComputedStyle(node, '::before').maskImage);
     assert.ok(visibilityMask.includes('/visibility-off.svg'));
     await page.getByRole('button', {name : 'Masquer', exact : true}).click();
-    const refresh = page.locator('#configuration-reload');
-    await refresh.focus();
+    const help = page.locator('.configuration-help button').first();
+    await help.focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
-    assert.equal(await refresh.evaluate(node => document.activeElement === node), true);
-    assert.equal(await refresh.evaluate(node => getComputedStyle(node).outlineStyle), 'solid');
-    assert.equal(await refresh.evaluate(node => getComputedStyle(node).outlineWidth), '2px');
-    await refresh.evaluate(node => node.blur());
+    assert.equal(await help.evaluate(node => document.activeElement === node), true);
+    assert.equal(await help.evaluate(node => getComputedStyle(node).outlineStyle), 'solid');
+    assert.equal(await help.evaluate(node => getComputedStyle(node).outlineWidth), '2px');
+    await help.evaluate(node => node.blur());
     await page.locator('.configuration-heading').hover();
     if (process.env.CONFIGURATION_SCREENSHOT) {
       await page.screenshot({path : process.env.CONFIGURATION_SCREENSHOT, fullPage : true});

@@ -300,10 +300,6 @@
   border-radius: 3px;
 }
 
-.configuration-icon-button[data-icon="refresh"] {
-  --configuration-icon: url('../icons/refresh.svg');
-}
-
 .configuration-command-icon {
   flex: 0 0 20px;
   width: 20px;
