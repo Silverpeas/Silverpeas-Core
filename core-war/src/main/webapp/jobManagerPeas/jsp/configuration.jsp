@@ -48,8 +48,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><fmt:message key="title"/></title>
   <view:looknfeel/>
-  <link rel="stylesheet" href="<c:url value='/jobManagerPeas/css/configuration.css?v=15585-auto-persistence-1'/>">
-  <script src="<c:url value='/jobManagerPeas/js/configuration.js?v=15585-auto-persistence-1'/>" defer></script>
+  <link rel="stylesheet" href="<c:url value='/jobManagerPeas/css/configuration.css?v=15585-simple-actions-1'/>">
+  <script src="<c:url value='/jobManagerPeas/js/configuration.js?v=15585-simple-actions-1'/>" defer></script>
 </head>
 <body>
 <main id="configuration-console" data-api="${configurationApi}">
@@ -113,7 +113,6 @@
       </section>
       <footer class="configuration-actions">
         <span id="configuration-count" aria-live="polite"></span>
-        <button id="configuration-reload" type="button" class="simple-button configuration-command configuration-icon-button" data-icon="refresh" title="<fmt:message key='reload'/>" disabled><span class="configuration-visually-hidden"><fmt:message key="reload"/></span></button>
         <button id="configuration-cancel" type="button" class="simple-button configuration-command" disabled><span class="configuration-command-icon" aria-hidden="true"></span><fmt:message key="cancel"/></button>
         <button id="configuration-save" class="sp_button configuration-command" type="button" disabled><fmt:message key="save"/></button>
       </footer>
@@ -122,7 +121,7 @@
     </section>
   </div>
   <div id="configuration-messages" hidden>
-    <c:forTokens var="key" items="noSearchResults,searchResults,select,loading,loadError,saveError,saved,modified,count,discard,help,reveal,hide,noFiles,noKeys,conflict,conflictExplanation,rebased,removed,absent,forbidden,invalid,notFound" delims=",">
+    <c:forTokens var="key" items="noSearchResults,searchResults,select,loading,loadError,saveError,saved,modified,count,countOne,discard,help,reveal,hide,noFiles,noKeys,conflict,conflictExplanation,rebased,removed,absent,forbidden,invalid,notFound" delims=",">
       <span data-message="${key}"><fmt:message key="${key}"/></span>
     </c:forTokens>
   </div>

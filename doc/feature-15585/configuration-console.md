@@ -247,3 +247,10 @@ chargement normal des paramètres par Silverpeas. Le fichier se modifie sur le s
 pour conserver ses entrées après réinstallation, les reporter dans le XML de personnalisation.
 En son absence, seule son exclusion intrinsèque reste active. S'il est illisible ou invalide,
 l'accès aux fichiers par la console échoue au lieu d'ignorer les exclusions.
+
+### Actions de saisie simplifiées
+
+Le bouton « Recharger » est supprimé. Rouvrir un fichier relit ses valeurs sur le serveur.
+« Abandonner les saisies » restaure uniquement les valeurs chargées, sans annuler une
+modification déjà enregistrée. Le compteur indique « 1 paramètre modifié — à enregistrer »
+(avec le pluriel adapté) pour signaler les saisies en attente d'enregistrement.
