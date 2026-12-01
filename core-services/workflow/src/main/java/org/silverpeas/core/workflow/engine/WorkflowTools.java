@@ -46,6 +46,8 @@ class WorkflowTools {
   /**
    * Compute the new active states and updates affections
    * @param event the task done event
+   * @return true if the process instance is ended by the action (a matching consequence kills
+   * it) and then has to be removed, false otherwise.
    */
   public static boolean processAction(UpdatableProcessInstance instance, GenericEvent event,
       UpdatableHistoryStep step, boolean unactivateResolvedState) throws WorkflowException {
@@ -74,6 +76,7 @@ class WorkflowTools {
     states = setEligibleStates(instance, oldActiveStates, eligibleStates);
     SilverLogger.getLogger(WorkflowTools.class).info("WorkflowTools.processAction() - states {0}",states);
 
+    boolean instanceEnded = false;
     try {
       // Saving data of step and process instance
       SilverLogger.getLogger(WorkflowTools.class).info("WorkflowTools.processAction() - event {0} ",event);
@@ -105,6 +108,7 @@ class WorkflowTools {
                 event.getActionName(), consequence.getItem(), consequence.getOperator(),
                 consequence.getValue());
         if (consequence.getKill()) {
+          instanceEnded = true;
           for (final String state : states) {
             removeAffectations(instance, model.getState(state));
           }
@@ -131,6 +135,12 @@ class WorkflowTools {
       instance.updateHistoryStep(step);
       throw new WorkflowException("WorkflowEngineThread.process",
           "workflowEngine.EX_ERR_PROCESS_EVENT", e);
+    }
+
+    if (instanceEnded) {
+      // the process instance is ended: it will be removed with all its data, no need to compute
+      // its new states
+      return true;
     }
 
     // Compute states and affectations
