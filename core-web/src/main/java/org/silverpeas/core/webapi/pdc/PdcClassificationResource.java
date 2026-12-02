@@ -32,12 +32,14 @@ import org.silverpeas.core.pdc.pdc.model.PdcException;
 import org.silverpeas.core.personalization.UserPreferences;
 import org.silverpeas.kernel.logging.SilverLogger;
 import org.silverpeas.core.web.rs.RESTWebService;
+import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 
 import javax.inject.Inject;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
 import javax.ws.rs.GET;
+import javax.ws.rs.HttpMethod;
 import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
 import javax.ws.rs.Path;
@@ -77,6 +79,8 @@ public class PdcClassificationResource extends RESTWebService {
 
   @Inject
   private PdcServiceProvider pdcServiceProvider;
+  @Inject
+  private PdcClassificationRights rights;
   @PathParam("componentId")
   private String componentId;
   @PathParam("contentId")
@@ -94,6 +98,24 @@ public class PdcClassificationResource extends RESTWebService {
 
   protected String getContentId() {
     return this.contentId;
+  }
+
+  /**
+   * Validates the authorization of the user to request this web resource. Any user accessing the
+   * component instance can get the classification of a content, but only those that can modify
+   * the content can change its classification.
+   *
+   * @param validation the validation instance to use.
+   * @throws WebApplicationException if the rights of the user are not enough to request this web
+   * resource.
+   */
+  @Override
+  public void validateUserAuthorization(final UserPrivilegeValidation validation) {
+    super.validateUserAuthorization(validation);
+    if (!HttpMethod.GET.equals(getHttpServletRequest().getMethod()) &&
+        !rights.canClassify(getUser(), getContentId(), getComponentId())) {
+      throw new WebApplicationException(Status.FORBIDDEN);
+    }
   }
 
   /**
@@ -224,7 +246,7 @@ public class PdcClassificationResource extends RESTWebService {
           .path("{contentId}")
           .build(getContentId());
       return thePdcClassificationOfTheRequestedResource(identifiedBy(itsURI));
-    } catch (ContentManagerException ex) {
+    } catch (ContentManagerException | PdcPositionNotFoundException ex) {
       SilverLogger.getLogger(this).error(ex);
       throw new WebApplicationException(ex, Status.NOT_FOUND);
     } catch (PdcException ex) {

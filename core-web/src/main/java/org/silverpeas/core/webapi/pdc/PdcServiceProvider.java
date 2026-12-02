@@ -119,27 +119,36 @@ public class PdcServiceProvider {
    * @param componentId the identifier of the component instance that owns the PdC instance.
    * @throws ContentManagerException if no such content or component instance exists with the
    * specified identifier.
+   * @throws PdcPositionNotFoundException if the position isn't one of the content.
    * @throws PdcException if the position update fails.
    */
   public void updatePosition(final ClassifyPosition position, String contentId, String componentId)
       throws ContentManagerException, PdcException {
+    if (!isAPositionOf(position.getPositionId(), contentId, componentId)) {
+      throw new PdcPositionNotFoundException("No position " + position.getPositionId() +
+          " in the classification of the content " + contentId + " in " + componentId);
+    }
     int silverContentId = getSilverContentId(contentId, componentId);
     getPdcManager().updatePosition(position, componentId, silverContentId);
   }
 
   /**
    * Deletes the specified position of the specified resource content on the PdC configured for the
-   * specified component instance.
+   * specified component instance. If the position isn't one of the content, nothing is done.
    *
    * @param positionId the identifier of the position to delete.
+   * @param contentId the identifier of the content whose the position is to delete.
    * @param componentId the identifier of the component that owns the PdC instance.
    * @throws PdcException if the position or the component identifier doesn't exist or if the
    * deletion fails.
    */
   public void deletePosition(int positionId, String contentId, String componentId) throws
       PdcException, ContentManagerException {
-    List<UsedAxis> axis = getAxisUsedInPdcFor(componentId);
     List<ClassifyPosition> positions = getAllPositions(contentId, componentId);
+    if (positions.stream().noneMatch(p -> p.getPositionId() == positionId)) {
+      return;
+    }
+    List<UsedAxis> axis = getAxisUsedInPdcFor(componentId);
     if (positions.size() == 1) {
       for (UsedAxis anAxis : axis) {
         if (anAxis.getMandatory() == 1) {
@@ -323,6 +332,12 @@ public class PdcServiceProvider {
 
   public OrganizationController getOrganisationController() {
     return organisationController;
+  }
+
+  private boolean isAPositionOf(int positionId, String contentId, String componentId)
+      throws ContentManagerException, PdcException {
+    return getAllPositions(contentId, componentId).stream()
+        .anyMatch(p -> p.getPositionId() == positionId);
   }
 
   private int getSilverContentId(String ofTheContent, String inTheComponent) throws

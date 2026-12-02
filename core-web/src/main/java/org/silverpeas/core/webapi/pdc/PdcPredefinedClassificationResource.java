@@ -30,12 +30,15 @@ import org.silverpeas.core.pdc.pdc.model.PdcException;
 import org.silverpeas.core.pdc.thesaurus.model.ThesaurusException;
 import org.silverpeas.core.personalization.UserPreferences;
 import org.silverpeas.core.web.rs.RESTWebService;
+import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 
 import javax.inject.Inject;
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.ConstraintViolationException;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
+import javax.ws.rs.HttpMethod;
 import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
 import javax.ws.rs.Path;
@@ -97,6 +100,8 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
       "/{componentId:[a-zA-Z]+[0-9]+}";
   @Inject
   private PdcServiceProvider pdcServiceProvider;
+  @Inject
+  private PdcClassificationRights rights;
   @PathParam("componentId")
   private String componentId;
 
@@ -108,6 +113,27 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
   @Override
   public String getComponentId() {
     return componentId;
+  }
+
+  /**
+   * Validates the authorization of the user to request this web resource. Any user accessing the
+   * component instance can get a predefined classification, but only the administrators of the
+   * component instance, or of the node when rights are defined on the nodes, can create or
+   * change it.
+   *
+   * @param validation the validation instance to use.
+   * @throws WebApplicationException if the rights of the user are not enough to request this web
+   * resource.
+   */
+  @Override
+  public void validateUserAuthorization(final UserPrivilegeValidation validation) {
+    super.validateUserAuthorization(validation);
+    HttpServletRequest request = getHttpServletRequest();
+    if (!HttpMethod.GET.equals(request.getMethod()) &&
+        !rights.canPredefineClassification(getUser(), request.getParameter("nodeId"),
+            getComponentId())) {
+      throw new WebApplicationException(Status.FORBIDDEN);
+    }
   }
 
   /**
