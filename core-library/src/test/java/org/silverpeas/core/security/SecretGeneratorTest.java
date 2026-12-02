@@ -75,10 +75,10 @@ class SecretGeneratorTest {
 
   @Test
   void rejectsExcessiveMinimumLength() {
-    assertThrows(IllegalStateException.class, () -> new SecretGenerator.Policy(
-        new SecretGenerator.Lengths(1025, Integer.MAX_VALUE),
-        List.of(new SecretGenerator.CharacterGroup("abc", 0, false, false)), 0,
-        value -> true));
+    var lengths = new SecretGenerator.Lengths(1025, Integer.MAX_VALUE);
+    var groups = List.of(new SecretGenerator.CharacterGroup("abc", 0, false, false));
+    assertThrows(IllegalStateException.class,
+        () -> new SecretGenerator.Policy(lengths, groups, 0, value -> true));
   }
 
   @Test
@@ -89,10 +89,10 @@ class SecretGeneratorTest {
 
   @Test
   void rejectsExcessiveCombinedRuleCount() {
-    assertThrows(IllegalStateException.class, () -> new SecretGenerator.Policy(
-        new SecretGenerator.Lengths(8, 8),
-        List.of(new SecretGenerator.CharacterGroup("abc", 1, false, true)), 2,
-        value -> true));
+    var lengths = new SecretGenerator.Lengths(8, 8);
+    var groups = List.of(new SecretGenerator.CharacterGroup("abc", 1, false, true));
+    assertThrows(IllegalStateException.class,
+        () -> new SecretGenerator.Policy(lengths, groups, 2, value -> true));
   }
 
   @Test
