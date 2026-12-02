@@ -196,7 +196,7 @@ public class DefaultPdcClassifyManager implements PdcClassifyManager, ComponentI
       List<String> instanceIds = new ArrayList<>();
       instanceIds.add(instanceId);
       objectIdList = classifyEngine
-          .findSilverOjectByCriterias(criterias, instanceIds, contentJoin, null, null, true, false);
+          .findSilverOjectByCriterias(criterias, instanceIds, contentJoin, true, false);
     } catch (ClassifyEngineException e) {
       throw new PdcException(e);
     }
@@ -268,8 +268,7 @@ public class DefaultPdcClassifyManager implements PdcClassifyManager, ComponentI
       List<SearchCriteria> alCriterias = searchContext.getCriterias();
       return classifyEngine.findSilverOjectByCriterias(alCriterias,
           alComponentId, contentMgtEngine.getPositionsByGenericSearch(
-          authorId, afterDate, beforeDate), afterDate, beforeDate,
-          recursiveSearch, visibilitySensitive);
+          authorId, afterDate, beforeDate), recursiveSearch, visibilitySensitive);
     } catch (Exception e) {
       throw new PdcException(e);
     }

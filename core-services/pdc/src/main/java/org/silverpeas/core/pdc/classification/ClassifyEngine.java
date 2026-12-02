@@ -38,7 +38,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.inject.Singleton;
 import jakarta.transaction.Transactional;
 import java.sql.Connection;
-import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
@@ -280,10 +279,10 @@ public class ClassifyEngine implements SilverContentPostUpdate {
 
     try (Connection connection = DBUtil.openConnection()) {
       // Check if the position already exists
-      final String sSQLStatement = sqlStatement.buildVerifyStatement(nSilverObjectId, position);
+      final ParameterizedSql sql = sqlStatement.buildVerifyStatement(nSilverObjectId, position);
 
       // Execute the verification
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement);
+      try (final PreparedStatement prepStmt = sql.prepare(connection);
            final ResultSet rs = prepStmt.executeQuery()) {
         int newPositionId = -1;
         if (rs.next()) {
@@ -316,11 +315,11 @@ public class ClassifyEngine implements SilverContentPostUpdate {
     try {
       // build the statement to classify
       int newPositionId = DBUtil.getNextId("SB_ClassifyEngine_Classify", "PositionId");
-      String sSQLStatement = sqlStatement.buildClassifyStatement(silverObjectId, position,
+      ParameterizedSql sql = sqlStatement.buildClassifyStatement(silverObjectId, position,
           newPositionId);
 
       // Execute the insertion
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement)) {
+      try (final PreparedStatement prepStmt = sql.prepare(connection)) {
         prepStmt.executeUpdate();
       }
 
@@ -394,10 +393,10 @@ public class ClassifyEngine implements SilverContentPostUpdate {
 
     try (final Connection connection = DBUtil.openConnection()) {
       // build the statement to update the position
-      String sSQLStatement = sqlStatement.buildUpdateByPositionIdStatement(newPosition);
+      ParameterizedSql sql = sqlStatement.buildUpdateByPositionIdStatement(newPosition);
 
       // Execute the update
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement)) {
+      try (final PreparedStatement prepStmt = sql.prepare(connection)) {
         prepStmt.executeUpdate();
       }
 
@@ -417,11 +416,11 @@ public class ClassifyEngine implements SilverContentPostUpdate {
     try (final Connection connection = DBUtil.openConnection()) {
       for (Value classifyValue : classifyValues) {
         // build the statement to update the position
-        final String sql =
+        final ParameterizedSql sql =
             sqlStatement.buildUpdateByObjectIdStatement(classifyValue, nSilverObjectId);
 
         // Execute the update
-        try (final PreparedStatement prepStmt = connection.prepareStatement(sql)) {
+        try (final PreparedStatement prepStmt = sql.prepare(connection)) {
           prepStmt.executeUpdate();
         }
 
@@ -437,8 +436,7 @@ public class ClassifyEngine implements SilverContentPostUpdate {
    * Find all the SilverObjectId corresponding to the given criterias and the given Join Statement
    */
   public List<Integer> findSilverOjectByCriterias(List<? extends Criteria> alGivenCriterias,
-      List<String> instanceIds, JoinStatement joinStatementContent,
-      String afterDate, String beforeDate, boolean recursiveSearch,
+      List<String> instanceIds, JoinStatement joinStatementContent, boolean recursiveSearch,
       boolean visibilitySensitive) throws ClassifyEngineException {
     final List<Integer> allObjectIds = new ArrayList<>();
     final List<Criteria> allCriteria = buildCriteriaOnAxis(alGivenCriterias);
@@ -446,30 +444,16 @@ public class ClassifyEngine implements SilverContentPostUpdate {
       String today = DateUtil.today2SQLDate();
 
       // build the statement to get the SilverObjectIds
-      String sSQLStatement =
+      ParameterizedSql sql =
           sqlStatement.buildFindByCriteriasStatementByJoin(allCriteria, instanceIds,
-              joinStatementContent, today,
-          recursiveSearch, visibilitySensitive);
+              joinStatementContent, today, recursiveSearch, visibilitySensitive);
 
       // Execute the finding
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement)) {
-
-        // works on dates
-        if ((beforeDate != null && !beforeDate.isEmpty()) &&
-            (afterDate != null && !afterDate.isEmpty())) {
-          prepStmt.setDate(1, new Date(DateUtil.parseDate(beforeDate).getTime()));
-          prepStmt.setDate(2, new Date(DateUtil.parseDate(afterDate).getTime()));
-        } else if (beforeDate != null && !beforeDate.isEmpty()) {
-          prepStmt.setDate(1, new Date(DateUtil.parseDate(beforeDate).getTime()));
-        } else if (afterDate != null && !afterDate.isEmpty()) {
-          prepStmt.setDate(1, new Date(DateUtil.parseDate(afterDate).getTime()));
-        }
-
-        try (final ResultSet resSet = prepStmt.executeQuery()) {
-          // Fetch the results
-          while (resSet.next()) {
-            allObjectIds.add(resSet.getInt(1));
-          }
+      try (final PreparedStatement prepStmt = sql.prepare(connection);
+           final ResultSet resSet = prepStmt.executeQuery()) {
+        // Fetch the results
+        while (resSet.next()) {
+          allObjectIds.add(resSet.getInt(1));
         }
       }
       return allObjectIds;
@@ -616,11 +600,11 @@ public class ClassifyEngine implements SilverContentPostUpdate {
       int nIndex = 0;
       while (nIndex < oldValue.size()) {
         // build the statement to get the SilverObjectIds
-        String sSQLStatement = sqlStatement.buildReplaceValuesStatement(
+        ParameterizedSql sql = sqlStatement.buildReplaceValuesStatement(
             oldValue.get(nIndex), newValue.get(nIndex));
 
         // Execute the change
-        try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement)) {
+        try (final PreparedStatement prepStmt = sql.prepare(connection)) {
           prepStmt.executeUpdate();
         }
 
@@ -715,14 +699,15 @@ public class ClassifyEngine implements SilverContentPostUpdate {
       final List<String> instanceIds, final String todayFormatted) throws ClassifyEngineException {
 
     // build the statements
-    final String sSQLStatement =
+    final ParameterizedSql sql =
         sqlStatement.buildGetPertinentAxisStatementByJoin(alCriterias, nAxisId,
             "", instanceIds, todayFormatted);
+    final String cacheKey = sql.getSql() + sql.getParameters();
 
-    PertinentAxis pertinentAxis = singlePertinentAxis.get(sSQLStatement);
+    PertinentAxis pertinentAxis = singlePertinentAxis.get(cacheKey);
     if (pertinentAxis == null) {
       // Execute the finding
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement);
+      try (final PreparedStatement prepStmt = sql.prepare(connection);
            final ResultSet resSet = prepStmt.executeQuery()) {
 
         // Fetch the results
@@ -736,7 +721,7 @@ public class ClassifyEngine implements SilverContentPostUpdate {
         pertinentAxis.setRootValue("");
 
         // Add in cache
-        singlePertinentAxis.put(sSQLStatement, pertinentAxis);
+        singlePertinentAxis.put(cacheKey, pertinentAxis);
 
 
       } catch (Exception e) {
@@ -760,11 +745,11 @@ public class ClassifyEngine implements SilverContentPostUpdate {
       String today = DateUtil.today2SQLDate();
 
       // Build the statement
-      String sSQLStatement = sqlStatement.buildGetPertinentValueByJoinStatement(alCriterias, this.
-          getPhysicalAxisId(nLogicalAxisId), instanceIds, today);
+      ParameterizedSql sql = sqlStatement.buildGetPertinentValueByJoinStatement(alCriterias,
+          this.getPhysicalAxisId(nLogicalAxisId), instanceIds, today);
 
       // Execute the finding
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement);
+      try (final PreparedStatement prepStmt = sql.prepare(connection);
            final ResultSet resSet = prepStmt.executeQuery()) {
 
         // Fetch the results
@@ -798,11 +783,11 @@ public class ClassifyEngine implements SilverContentPostUpdate {
       String today = DateUtil.today2SQLDate();
 
       // Build the statement
-      String sSQLStatement = sqlStatement.buildGetObjectValuePairsByJoinStatement(alCriterias, this.
-          getPhysicalAxisId(nLogicalAxisId), instanceIds, today, true);
+      ParameterizedSql sql = sqlStatement.buildGetObjectValuePairsByJoinStatement(alCriterias,
+          this.getPhysicalAxisId(nLogicalAxisId), instanceIds, today, true);
 
       // Execute the finding
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement);
+      try (final PreparedStatement prepStmt = sql.prepare(connection);
            final ResultSet resSet = prepStmt.executeQuery()) {
         // Fetch the results
         List<ObjectValuePair> objectValuePairs = new ArrayList<>();
@@ -835,23 +820,10 @@ public class ClassifyEngine implements SilverContentPostUpdate {
 
     try (final Connection connection = DBUtil.openConnection()) {
       // Build the statement
-      StringBuilder inClause = new StringBuilder(1000);
-      boolean first = true;
-      for (String instanceId : instanceIds) {
-        if (!first) {
-          inClause.append(",");
-        }
-        inClause.append("'").append(instanceId).append("'");
-        first = false;
-      }
-      String sSQLStatement = "select * from sb_classifyengine_classify " +
-          "where objectid in " +
-          "(select silvercontentid from sb_contentmanager_content, sb_contentmanager_instance where contentinstanceid in " +
-          "(select instanceid from sb_contentmanager_instance where componentid IN (" +
-          inClause + ")))";
+      final ParameterizedSql sql = sqlStatement.buildFindObjectsInInstancesStatement(instanceIds);
 
       // Execute the finding
-      try (final PreparedStatement prepStmt = connection.prepareStatement(sSQLStatement);
+      try (final PreparedStatement prepStmt = sql.prepare(connection);
            final ResultSet resSet = prepStmt.executeQuery()) {
         final List<Integer> axisIds = new ArrayList<>();
         // Fetch the results

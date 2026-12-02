@@ -30,6 +30,7 @@ import org.silverpeas.core.admin.component.model.SilverpeasComponentInstance;
 import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
+import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.JoinStatement;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.kernel.logging.SilverLogger;
@@ -39,6 +40,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.text.ParseException;
 import java.util.*;
 
 import static org.silverpeas.core.SilverpeasExceptionMessages.*;
@@ -459,9 +461,20 @@ public class ContentManagementEngine implements Serializable {
     return contentInstanceId;
   }
 
+  /**
+   * Gets the statement to join with the contents for searching contents by their author and by
+   * their creation date. The author and the dates are passed as parameters of the statement.
+   * @param authorId the unique identifier of the author of the contents. Null if any.
+   * @param afterDate the date after which the contents were created. Null if any.
+   * @param beforeDate the date before which the contents were created. Null if any.
+   * @return the statement to join with the contents.
+   * @throws IllegalArgumentException if the author isn't a user identifier or if a date isn't
+   * well-formed.
+   */
   public JoinStatement getPositionsByGenericSearch(String authorId, String afterDate,
       String beforeDate) {
     StringBuilder sSQLStatement = new StringBuilder(1000);
+    List<Object> parameters = new ArrayList<>();
 
     JoinStatement joinStatement = new JoinStatement();
     List<String> alGivenTables = new ArrayList<>();
@@ -474,28 +487,39 @@ public class ContentManagementEngine implements Serializable {
 
     // works on the author
     if (authorId != null && !authorId.isEmpty()) {
-      sSQLStatement.append(" CMC.authorId = ").append(authorId);
+      sSQLStatement.append(" CMC.authorId = ?");
+      parameters.add(Integer.valueOf(authorId));
     }
 
     // works on the beforeDate
     if (beforeDate != null && !beforeDate.isEmpty()) {
-      if (sSQLStatement.length() > 0) {
+      if (!sSQLStatement.isEmpty()) {
         sSQLStatement.append(" AND ");
       }
       sSQLStatement.append(" CMC.creationDate < ? ");
+      parameters.add(asSQLDate(beforeDate));
     }
 
     // works on the afterDate
     if (afterDate != null && !afterDate.isEmpty()) {
-      if (sSQLStatement.length() > 0) {
+      if (!sSQLStatement.isEmpty()) {
         sSQLStatement.append(" AND ");
       }
       sSQLStatement.append(" CMC.creationDate > ? ");
+      parameters.add(asSQLDate(afterDate));
     }
 
-    joinStatement.setWhere(sSQLStatement.toString());
+    joinStatement.setWhere(sSQLStatement.toString(), parameters);
 
     return joinStatement;
+  }
+
+  private static java.sql.Date asSQLDate(final String date) {
+    try {
+      return new java.sql.Date(DateUtil.parseDate(date).getTime());
+    } catch (ParseException e) {
+      throw new IllegalArgumentException(e);
+    }
   }
 
   /**
