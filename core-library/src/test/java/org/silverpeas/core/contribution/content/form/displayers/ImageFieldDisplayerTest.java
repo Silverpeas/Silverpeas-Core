@@ -23,7 +23,6 @@
  */
 package org.silverpeas.core.contribution.content.form.displayers;
 
-import org.apache.commons.fileupload.FileItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.attachment.AttachmentService;
@@ -35,10 +34,11 @@ import org.silverpeas.core.contribution.content.form.FormException;
 import org.silverpeas.core.contribution.content.form.PagesContext;
 import org.silverpeas.core.contribution.content.form.field.FileField;
 import org.silverpeas.core.test.unit.extention.JEETestContext;
+import org.silverpeas.core.util.file.FileItem;
 import org.silverpeas.kernel.test.annotations.TestManagedMock;
 import org.silverpeas.kernel.test.extension.EnableSilverTestEnv;
 
-import java.io.UnsupportedEncodingException;
+import java.nio.charset.Charset;
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -152,20 +152,19 @@ class ImageFieldDisplayerTest {
    * gallery) and the operation asked on it.
    */
   private void update(final String imageId, final AbstractFileFieldDisplayer.Operation operation)
-      throws FormException, UnsupportedEncodingException {
+      throws FormException {
     List<FileItem> items = List.of(
         formField(FIELD_NAME + Field.FILE_PARAM_NAME_SUFFIX, imageId),
         formField(FIELD_NAME + AbstractFileFieldDisplayer.OPERATION_KEY, operation.name()));
     new ImageFieldDisplayer().update(items, field, template, context);
   }
 
-  private static FileItem formField(final String name, final String value)
-      throws UnsupportedEncodingException {
+  private static FileItem formField(final String name, final String value) {
     FileItem item = mock(FileItem.class);
     when(item.isFormField()).thenReturn(true);
     when(item.getFieldName()).thenReturn(name);
-    when(item.getString(anyString())).thenReturn(value);
-    when(item.getString()).thenReturn(value);
+    when(item.getContent(any(Charset.class))).thenReturn(value);
+    when(item.getContent()).thenReturn(value);
     return item;
   }
 }
