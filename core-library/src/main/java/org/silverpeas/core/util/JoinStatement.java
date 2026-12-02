@@ -23,6 +23,8 @@
  */
 package org.silverpeas.core.util;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -31,10 +33,12 @@ import java.util.List;
 public class JoinStatement {
   private String sTable = "";
   private String sWhere = "";
+  private List<Object> whereParameters = Collections.emptyList();
   private List<String> alTables = null;
   private List<String> alKeys = null;
 
   public JoinStatement() {
+    // nothing to initialize: the statement is built with the setters
   }
 
   public void setTable(String sGivenTable) {
@@ -69,7 +73,27 @@ public class JoinStatement {
   }
 
   public void setWhere(String sGivenWhere) {
+    setWhere(sGivenWhere, Collections.emptyList());
+  }
+
+  /**
+   * Sets the where clause with a placeholder for each of the specified values. The values are
+   * never written into the clause: they are bound to the placeholders when the statement is
+   * executed.
+   * @param sGivenWhere a where clause with a placeholder for each parameter.
+   * @param parameters the values of the parameters, in the order of their placeholders.
+   */
+  public void setWhere(String sGivenWhere, List<Object> parameters) {
     sWhere = sGivenWhere;
+    whereParameters = new ArrayList<>(parameters);
+  }
+
+  /**
+   * Gets the values of the parameters of the where clause, in the order of their placeholders.
+   * @return an unmodifiable list of the values of the parameters of the where clause.
+   */
+  public List<Object> getWhereParameters() {
+    return Collections.unmodifiableList(whereParameters);
   }
 
   public String getWhere() {
