@@ -48,7 +48,7 @@ function page() {
     }
     append(...children) { this.children.push(...children); }
     setAttribute(name, value) { this[name] = value; }
-    insertAdjacentElement(position, element) { this.controls = element; this.inserted = element; }
+    after(element) { this.controls = element; this.inserted = element; }
     querySelector(selector) { return selector === '.secret-visibility' ? this.children.find(c => c.className === 'secret-control secret-visibility') : null; }
     getBoundingClientRect() { return {width: 505}; }
     addEventListener(name, handler) { this.handlers[name] = handler; }
