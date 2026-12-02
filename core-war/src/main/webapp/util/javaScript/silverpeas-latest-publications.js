@@ -54,10 +54,12 @@
       return;
     }
     blocks.add(block);
-    const spaceId = block.dataset.spaceId;
+    const storedSpaceId = block.dataset.spaceId || '';
+    // Blocks saved before space IDs used the WA prefix contain a numeric ID.
+    const spaceId = /^[1-9][0-9]*$/.test(storedSpaceId) ? 'WA' + storedSpaceId : storedSpaceId;
     const limit = block.dataset.limit;
     const includeSubspaces = block.dataset.includeSubspaces;
-    if (!/^[1-9][0-9]*$/.test(spaceId || '') || !/^[1-9][0-9]*$/.test(limit || '') ||
+    if (!/^WA[0-9]+$/.test(spaceId) || !/^[1-9][0-9]*$/.test(limit || '') ||
         !['true', 'false'].includes(includeSubspaces)) {
       block.dataset.publicationsState = 'error';
       return;

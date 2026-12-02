@@ -27,6 +27,7 @@ CKEDITOR.plugins.setLang('latestpublications', 'en', {
   button: 'Publications',
   tooltip: 'Insert the latest publications from a space',
   spaceId: 'Space ID',
+  invalidSpaceId: 'Please enter a space ID such as WA123.',
   limit: 'Maximum number of publications',
   includeSubspaces: 'Include subspaces',
   positiveInteger: 'Please enter a valid positive integer.',

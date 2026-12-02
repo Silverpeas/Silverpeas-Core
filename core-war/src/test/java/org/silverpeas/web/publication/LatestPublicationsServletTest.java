@@ -32,7 +32,7 @@ class LatestPublicationsServletTest {
     when(session.getAttribute(MainSessionController.MAIN_SESSION_CONTROLLER_ATT))
         .thenReturn(controller);
     when(controller.getUserId()).thenReturn("1");
-    when(request.getParameter("spaceId")).thenReturn("123");
+    when(request.getParameter("spaceId")).thenReturn("WA123");
     when(request.getParameter("limit")).thenReturn("101");
     when(request.getParameter("includeSubspaces")).thenReturn("false");
 

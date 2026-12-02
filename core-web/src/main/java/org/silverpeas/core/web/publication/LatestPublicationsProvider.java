@@ -4,8 +4,9 @@
  */
 package org.silverpeas.core.web.publication;
 
+import jakarta.inject.Inject;
 import org.silverpeas.core.admin.service.OrganizationController;
-import org.silverpeas.core.admin.service.OrganizationControllerProvider;
+import org.silverpeas.core.annotation.Provider;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.service.PublicationService;
 import org.silverpeas.core.contribution.publication.dao.PublicationCriteria;
@@ -19,19 +20,13 @@ import java.util.Set;
 /**
  * Finds the latest publications in a space for the current reader, independently of any look.
  */
+@Provider
 public class LatestPublicationsProvider {
 
-  private final OrganizationController organization;
-  private final PublicationService publications;
-
-  public LatestPublicationsProvider() {
-    this(OrganizationControllerProvider.getOrganisationController(), PublicationService.get());
-  }
-
-  LatestPublicationsProvider(OrganizationController organization, PublicationService publications) {
-    this.organization = organization;
-    this.publications = publications;
-  }
+  @Inject
+  private OrganizationController organization;
+  @Inject
+  private PublicationService publications;
 
   public List<PublicationDetail> getPublications(String spaceId, String userId, int limit,
       boolean includeSubspaces) {

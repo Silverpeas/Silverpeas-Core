@@ -44,14 +44,21 @@ function checkEditor() {
     };
     jQuery.fn.relationShip = function() { return this; };
     const frame = document.createElement('iframe');
-    frame.srcdoc = '<div class="silverpeas-latest-publications" data-space-id="1" ' +
-        'data-limit="5" data-include-subspaces="false"></div>';
-    window.fetch = async () => new Response('<span class="userToZoom" rel="2">Ada</span>',
-        {headers: {'Content-Type': 'text/html'}});
+    frame.srcdoc = ['WA1', '2'].map(spaceId =>
+      '<div class="silverpeas-latest-publications" data-space-id="' + spaceId +
+      '" data-limit="5" data-include-subspaces="false"></div>').join('');
+    const requestedSpaceIds = [];
+    window.fetch = async url => {
+      requestedSpaceIds.push(url.searchParams.get('spaceId'));
+      return new Response('<span class="userToZoom" rel="2">Ada</span>',
+          {headers: {'Content-Type': 'text/html'}});
+    };
     document.body.append(frame);
     for (let attempt = 0; attempt < 30; attempt++) {
       const author = frame.contentDocument?.querySelector('.userzoom-infoConnection');
-      if (author) {
+      if (author && requestedSpaceIds.length === 2) {
+        check(requestedSpaceIds.sort().join(',') === 'WA1,WA2',
+            'Expected canonical space IDs for new and existing blocks');
         jQuery(author.parentElement).trigger('mouseenter');
         await new Promise(resolve => setTimeout(resolve, 850));
         check(frame.contentDocument.querySelector('.userzoom-tooltip')?.textContent.includes('Ada'),
