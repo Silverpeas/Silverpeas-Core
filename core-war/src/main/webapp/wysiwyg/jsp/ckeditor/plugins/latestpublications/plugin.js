@@ -44,8 +44,9 @@ CKEDITOR.plugins.add('latestpublications', {
       },
       defaults: {spaceId: '', limit: '5', includeSubspaces: false},
       init: function() {
+        const spaceId = this.element.getAttribute('data-space-id') || '';
         this.setData({
-          spaceId: this.element.getAttribute('data-space-id') || '',
+          spaceId: /^[1-9][0-9]*$/.test(spaceId) ? 'WA' + spaceId : spaceId,
           limit: this.element.getAttribute('data-limit') || '5',
           includeSubspaces: this.element.getAttribute('data-include-subspaces') === 'true'
         });

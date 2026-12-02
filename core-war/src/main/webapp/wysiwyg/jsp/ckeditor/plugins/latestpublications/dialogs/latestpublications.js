@@ -24,20 +24,20 @@
 
 CKEDITOR.dialog.add('latestpublications', function(editor) {
   const label = editor.lang.latestpublications;
-  function positiveInteger(message) {
+  function validateField(isValid, message) {
     return function() {
       const value = this.getValue().trim();
-      if (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+      if (!isValid(value)) {
         alert(message);
         return false;
       }
       return true;
     };
   }
-  function numberField(id, title) {
+  function textField(id, title, validate) {
     return {
       type: 'text', id: id, label: title, required: true,
-      validate: positiveInteger(label.positiveInteger),
+      validate: validate,
       setup: function(widget) { this.setValue(widget.data[id]); },
       commit: function(widget) { widget.setData(id, this.getValue().trim()); }
     };
@@ -49,8 +49,11 @@ CKEDITOR.dialog.add('latestpublications', function(editor) {
     contents: [{
       id: 'settings',
       elements: [
-        numberField('spaceId', label.spaceId),
-        numberField('limit', label.limit),
+        textField('spaceId', label.spaceId,
+            validateField(value => /^WA[0-9]+$/.test(value), label.invalidSpaceId)),
+        textField('limit', label.limit, validateField(
+            value => /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(Number(value)),
+            label.positiveInteger)),
         {
           type: 'checkbox', id: 'includeSubspaces', label: label.includeSubspaces,
           setup: function(widget) { this.setValue(widget.data.includeSubspaces); },

@@ -1,7 +1,7 @@
 package org.silverpeas.web.publication;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,11 +11,14 @@ import org.silverpeas.kernel.logging.SilverLogger;
 
 import java.io.IOException;
 
-@WebServlet("/LatestPublications")
 public class LatestPublicationsServlet extends HttpServlet {
   private static final long serialVersionUID = 1L;
   private static final int MAX_LIMIT = 100;
+  private static final String SPACE_ID = "WA[0-9]+";
   private static final String POSITIVE_INTEGER = "[1-9]\\d*";
+
+  @Inject
+  private LatestPublicationsProvider publicationProvider;
 
   @Override
   protected void doGet(HttpServletRequest request, HttpServletResponse response) {
@@ -31,7 +34,7 @@ public class LatestPublicationsServlet extends HttpServlet {
       String spaceId = request.getParameter("spaceId");
       String limit = request.getParameter("limit");
       String includeSubspaces = request.getParameter("includeSubspaces");
-      if (spaceId == null || !spaceId.matches(POSITIVE_INTEGER) ||
+      if (spaceId == null || !spaceId.matches(SPACE_ID) ||
           limit == null || !limit.matches(POSITIVE_INTEGER) ||
           !("true".equals(includeSubspaces) || "false".equals(includeSubspaces))) {
         response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -49,7 +52,7 @@ public class LatestPublicationsServlet extends HttpServlet {
         return;
       }
       request.setAttribute("publications",
-          new LatestPublicationsProvider().getPublications(spaceId, controller.getUserId(), count,
+          publicationProvider.getPublications(spaceId, controller.getUserId(), count,
               Boolean.parseBoolean(includeSubspaces)));
       response.setContentType("text/html;charset=UTF-8");
       request.getRequestDispatcher("/WEB-INF/jsp/latestPublications.jsp").forward(request, response);

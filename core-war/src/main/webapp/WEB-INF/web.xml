@@ -248,6 +248,10 @@
   <!-- End context listener for CMIS -->
 
   <servlet>
+    <servlet-name>LatestPublicationsServlet</servlet-name>
+    <servlet-class>org.silverpeas.web.publication.LatestPublicationsServlet</servlet-class>
+  </servlet>
+  <servlet>
     <servlet-name>LoginDispatcher</servlet-name>
     <servlet-class>org.silverpeas.core.web.authentication.LoginServlet</servlet-class>
   </servlet>
@@ -734,6 +738,10 @@
     </init-param>
     <load-on-startup>2</load-on-startup>
   </servlet>
+  <servlet-mapping>
+    <servlet-name>LatestPublicationsServlet</servlet-name>
+    <url-pattern>/LatestPublications</url-pattern>
+  </servlet-mapping>
   <servlet-mapping>
     <servlet-name>cmisatompub</servlet-name>
     <url-pattern>/cmis/atompub/*</url-pattern>
