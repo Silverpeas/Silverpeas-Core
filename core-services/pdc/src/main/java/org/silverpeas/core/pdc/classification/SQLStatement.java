@@ -44,10 +44,9 @@ class SQLStatement {
   private static final String SET = " SET ";
   private static final String DELETE_FROM = "DELETE FROM ";
   private static final String AND_CEC = " AND CEC.";
-  private static final String CMI_COMPONENT_ID_IN = "CMI.componentId IN ('";
-  private static final String LIKE = " LIKE '";
-  private static final String AND_BLOCK_BEGIN = " AND ('";
-  private static final String BETWEEN_CMC_BEGIN_DATE_AND_CMC_END_DATE = "' between CMC.beginDate AND CMC.endDate)";
+  private static final String CMI_COMPONENT_ID_IN = "CMI.componentId IN (";
+  private static final String LIKE = " LIKE ";
+  private static final String NO_VALUE = "-";
   private static final String AND_CMC_IS_VISIBLE = " AND (CMC.isVisible = 1 )";
   private static final String GROUP_BY_CEC = " GROUP BY CEC.";
   private static final String IS_NULL = " IS NULL)";
@@ -77,75 +76,31 @@ class SQLStatement {
   }
 
   // Build the SQL statement to classify the object
-  public <T extends Value> String buildClassifyStatement(int nSilverObjectId, Position<T> position,
-      int nNextPositionId) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
+  public <T extends Value> ParameterizedSql buildClassifyStatement(int nSilverObjectId,
+      Position<T> position, int nNextPositionId) {
     List<T> alValues = position.getValues();
-
-    // Build the SQL statement to classify the object
-    sSQLStatement.append("INSERT INTO ").append(CLASSIFICATION_TABLE).append(" (").append(
-        POSITION_ID_COLUMN).append(", ").append(
-        SILVEROBJECT_ID_COLUMN).append(", ");
-
-    setClassificationPositions(nSilverObjectId, nNextPositionId, sSQLStatement, alValues);
-
-    return sSQLStatement.toString();
-  }
-
-  private static <T extends Value> void setClassificationPositions(int nSilverObjectId, int nNextPositionId, StringBuilder sSQLStatement, List<T> alValues) {
-    for (int nI = 0; nI < alValues.size(); nI++) {
-      sSQLStatement.append(AXIS_COLUMN).append(alValues.get(nI).getPhysicalAxisId());
-      if (nI < alValues.size() - 1) {
-        sSQLStatement.append(", ");
-      } else {
-        sSQLStatement.append(") ");
-      }
+    ParameterizedSql sql = new ParameterizedSql()
+        .append("INSERT INTO ").append(CLASSIFICATION_TABLE).append(" (")
+        .append(POSITION_ID_COLUMN).append(", ").append(SILVEROBJECT_ID_COLUMN);
+    for (T aValue : alValues) {
+      sql.append(", ").append(AXIS_COLUMN).append(aValue.getPhysicalAxisId());
     }
-
-    // Put the values
-    sSQLStatement.append("VALUES(").append(nNextPositionId).append(", ").append(nSilverObjectId).
-        append(", ");
-
-    if (alValues.get(0) != null) {
-      sSQLStatement.append("'");
+    sql.append(") VALUES (").parameter(nNextPositionId).append(", ").parameter(nSilverObjectId);
+    for (T aValue : alValues) {
+      sql.append(", ").parameter(aValue.getValue());
     }
-    setPositionValues(sSQLStatement, alValues);
-  }
-
-  private static <T extends Value> void setPositionValues(StringBuilder sSQLStatement, List<T> alValues) {
-    for (int nI = 0; nI < alValues.size(); nI++) {
-      sSQLStatement.append(alValues.get(nI).getValue());
-      if (nI < alValues.size() - 1) {
-        if (alValues.get(nI).getValue() == null) {
-          if (alValues.get(nI + 1).getValue() != null) {
-            sSQLStatement.append(", '");
-          } else {
-            sSQLStatement.append(", ");
-          }
-        } else if (alValues.get(nI + 1).getValue() != null) {
-          sSQLStatement.append("', '");
-        } else {
-          sSQLStatement.append("', ");
-        }
-      } else if (alValues.get(nI).getValue() == null) {
-        sSQLStatement.append(") ");
-      } else {
-        sSQLStatement.append("') ");
-      }
-    }
+    return sql.append(")");
   }
 
   // Build the SQL statement to get a position
-  public <T extends Value> String buildVerifyStatement(int nSilverObjectId, Position<T> position) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
+  public <T extends Value> ParameterizedSql buildVerifyStatement(int nSilverObjectId,
+      Position<T> position) {
     List<T> alValues = position.getValues();
-
-    // Build the SQL statement to classify the object
-    sSQLStatement.append(SELECT).append(POSITION_ID_COLUMN).append(FROM).append(
-        CLASSIFICATION_TABLE);
+    ParameterizedSql sql = new ParameterizedSql()
+        .append(SELECT).append(POSITION_ID_COLUMN).append(FROM).append(CLASSIFICATION_TABLE);
 
     // Put the values for the concerning axis, put null for the other non-valued axis
-    sSQLStatement.append(WHERE).append("(");
+    sql.append(WHERE).append("(");
     for (int axis = 0; axis <= AXIS_MAX_NUMBER; axis++) {
       Value foundValue = null;
       for (T aValue : alValues) {
@@ -154,21 +109,18 @@ class SQLStatement {
           break;
         }
       }
-      String axisValue = null;
+      sql.append(AXIS_COLUMN).append(axis).append(" = ");
       if (foundValue != null) {
-        axisValue = "'" + foundValue.getValue() + "'";
+        sql.parameter(foundValue.getValue());
+      } else {
+        sql.append("NULL");
       }
-      sSQLStatement.append(AXIS_COLUMN).append(axis).append(" = ").append(axisValue);
       if (axis < AXIS_MAX_NUMBER) {
-        sSQLStatement.append(AND);
+        sql.append(AND);
       }
-
     }
-    sSQLStatement.append(")");
-    sSQLStatement.append(AND).append(SILVEROBJECT_ID_COLUMN).append(" = ").append(
-        nSilverObjectId);
-
-    return sSQLStatement.toString();
+    return sql.append(")").append(AND).append(SILVEROBJECT_ID_COLUMN).append(" = ")
+        .parameter(nSilverObjectId);
   }
 
   // Build the SQL statement to remove the object
@@ -183,29 +135,18 @@ class SQLStatement {
         WHERE + "(" + POSITION_ID_COLUMN + "=" + nPositionId + ")";
   }
 
-  // Update a Position with the given one for the given SilverObjectId
-  public <T extends Value> String buildUpdateByPositionIdStatement(Position<T> newPosition) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
-    sSQLStatement.append(UPDATE).append(CLASSIFICATION_TABLE).append(SET).append(
-        POSITION_ID_COLUMN).append(" = ").append(
-        newPosition.getPositionId()).append(", ");
+  // Update a Position with the given one for the given SilverObjectId: the axis before the last
+  // valued one in the position and without any value in it are set to null.
+  public <T extends Value> ParameterizedSql buildUpdateByPositionIdStatement(
+      Position<T> newPosition) {
+    ParameterizedSql sql = new ParameterizedSql()
+        .append(UPDATE).append(CLASSIFICATION_TABLE).append(SET)
+        .append(POSITION_ID_COLUMN).append(" = ").parameter(newPosition.getPositionId());
     List<T> allValues = newPosition.getValues();
     int valuesTakenInCharge = 0;
-    setNewAxisPositionValues(sSQLStatement, allValues, valuesTakenInCharge);
-
-    sSQLStatement.append(WHERE).append(POSITION_ID_COLUMN).append(" = ").append(newPosition.
-        getPositionId());
-
-    return sSQLStatement.toString();
-  }
-
-  private static <T extends Value> void setNewAxisPositionValues(StringBuilder sSQLStatement,
-      List<T> allValues, int valuesTakenInCharge) {
-    for (int axisId = 0; axisId < AXIS_MAX_NUMBER; axisId++) {
+    for (int axisId = 0; axisId < AXIS_MAX_NUMBER && valuesTakenInCharge < allValues.size();
+         axisId++) {
       String value = null;
-      if (valuesTakenInCharge >= allValues.size()) {
-        continue;
-      }
       for (T aValue : allValues) {
         if (aValue.getPhysicalAxisId() == axisId) {
           value = aValue.getValue();
@@ -213,91 +154,76 @@ class SQLStatement {
           break;
         }
       }
-      sSQLStatement.append(AXIS_COLUMN).append(axisId);
-      if (value == null || value.equals("-")) {
-        sSQLStatement.append(" = ").append(value);
-      } else {
-        sSQLStatement.append(" = '").append(value).append("'");
-      }
-
-      if (axisId < AXIS_MAX_NUMBER - 1) {
-        sSQLStatement.append(", ");
-      }
+      sql.append(", ").append(AXIS_COLUMN).append(axisId).append(" = ")
+          .parameter(NO_VALUE.equals(value) ? null : value);
     }
+    return sql.append(WHERE).append(POSITION_ID_COLUMN).append(" = ")
+        .parameter(newPosition.getPositionId());
   }
 
   // Update several Positions for the given SilverObjectId
   // only if the value is invariant
   // add by SAN
-  public String buildUpdateByObjectIdStatement(Value value, int nSilverObjectId) {
-
-    String sSQLStatement = UPDATE + CLASSIFICATION_TABLE;
-    sSQLStatement += SET + AXIS_COLUMN + value.getAxisId() + " = '"
-        + value.getValue() + "' ";
-    sSQLStatement += WHERE + SILVEROBJECT_ID_COLUMN + " =  "
-        + nSilverObjectId;
-    sSQLStatement += AND + AXIS_COLUMN + value.getAxisId()
-        + " IS NOT NULL";
-
-    return sSQLStatement;
+  public ParameterizedSql buildUpdateByObjectIdStatement(Value value, int nSilverObjectId) {
+    return new ParameterizedSql()
+        .append(UPDATE).append(CLASSIFICATION_TABLE)
+        .append(SET).append(AXIS_COLUMN).append(value.getAxisId()).append(" = ")
+        .parameter(value.getValue())
+        .append(WHERE).append(SILVEROBJECT_ID_COLUMN).append(" = ").parameter(nSilverObjectId)
+        .append(AND).append(AXIS_COLUMN).append(value.getAxisId()).append(" IS NOT NULL");
   }
 
-  public String buildFindByCriteriasStatementByJoin(List<Criteria> alCriterias,
+  public ParameterizedSql buildFindByCriteriasStatementByJoin(List<Criteria> alCriterias,
       List<String> instanceIds, JoinStatement joinStatementContent,
       String todayFormatted, boolean recursiveSearch, boolean visibilitySensitive) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
     String contentMgr = joinStatementContent.getTable(0);
     String contentMgrKey = joinStatementContent.getJoinKey(0);
 
-    sSQLStatement.append(" SELECT CEC.").append(SILVEROBJECT_ID_COLUMN).append(FROM).append(
-        CLASSIFICATION_TABLE).append(" CEC,").append(
-        INSTANCES_TABLE).append(" CMI,").append(contentMgr).append(" CMC");
-    sSQLStatement.append(WHERE);
-    sSQLStatement.append(" CMC.contentInstanceId = CMI.instanceId");
-    sSQLStatement.append(AND_CEC).append(SILVEROBJECT_ID_COLUMN).append(
-        " = CMC.").append(contentMgrKey);
-    if (!instanceIds.isEmpty()) {
-      sSQLStatement.append(AND).append(CMI_COMPONENT_ID_IN);
-      sSQLStatement.append(String.join("','", instanceIds));
-      sSQLStatement.append("')");
-    }
+    ParameterizedSql sql = new ParameterizedSql()
+        .append(" SELECT CEC.").append(SILVEROBJECT_ID_COLUMN).append(FROM)
+        .append(CLASSIFICATION_TABLE).append(" CEC,").append(INSTANCES_TABLE).append(" CMI,")
+        .append(contentMgr).append(" CMC")
+        .append(WHERE).append(" CMC.contentInstanceId = CMI.instanceId")
+        .append(AND_CEC).append(SILVEROBJECT_ID_COLUMN).append(" = CMC.").append(contentMgrKey);
+    inInstances(sql, instanceIds);
 
     // works on the content statement
     String whereClause = joinStatementContent.getWhere();
     if (StringUtil.isDefined(whereClause)) {
-      sSQLStatement.append(AND).append(whereClause);
+      sql.append(AND).append(whereClause, joinStatementContent.getWhereParameters());
     }
 
     // criteres
     for (Criteria alCriteria : alCriterias) {
       if (alCriteria.getValue() != null) {
-        sSQLStatement.append(" AND (").append(AXIS_COLUMN).append(
-            alCriteria.getAxisId());
+        sql.append(" AND (").append(AXIS_COLUMN).append(alCriteria.getAxisId());
         if (recursiveSearch) {
-          sSQLStatement.append(LIKE);
+          sql.append(LIKE).parameter(alCriteria.getValue() + "%");
         } else {
-          sSQLStatement.append(" = '");
+          sql.append(" = ").parameter(alCriteria.getValue());
         }
-        sSQLStatement.append(alCriteria.getValue());
-        if (recursiveSearch) {
-          sSQLStatement.append("%')");
-        } else {
-          sSQLStatement.append("')");
-        }
+        sql.append(")");
       }
     }
 
     // Set the visibility constraints --> en faire une fonction
-    sSQLStatement.append(AND_BLOCK_BEGIN).append(todayFormatted).append(
-        BETWEEN_CMC_BEGIN_DATE_AND_CMC_END_DATE);
-
+    visibleAt(sql, todayFormatted);
     if (visibilitySensitive) {
-      sSQLStatement.append(AND_CMC_IS_VISIBLE);
+      sql.append(AND_CMC_IS_VISIBLE);
     }
 
-    sSQLStatement.append(GROUP_BY_CEC).append(SILVEROBJECT_ID_COLUMN);
+    return sql.append(GROUP_BY_CEC).append(SILVEROBJECT_ID_COLUMN);
+  }
 
-    return sSQLStatement.toString();
+  // Build the SQL statement to find the objects classified in the given component instances
+  public ParameterizedSql buildFindObjectsInInstancesStatement(List<String> instanceIds) {
+    return new ParameterizedSql()
+        .append("select * from sb_classifyengine_classify where objectid in ")
+        .append("(select silvercontentid from sb_contentmanager_content, " +
+            "sb_contentmanager_instance where contentinstanceid in ")
+        .append("(select instanceid from sb_contentmanager_instance where componentid IN (")
+        .parameters(instanceIds)
+        .append(")))");
   }
 
   // Build the SQL statement to find the objects
@@ -343,129 +269,117 @@ class SQLStatement {
   }
 
   // Replace the oldValue with the newValue
-  public String buildReplaceValuesStatement(Value oldValue, Value newValue) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
-
-    // Build the SQL statement to remove the values
+  public ParameterizedSql buildReplaceValuesStatement(Value oldValue, Value newValue) {
+    ParameterizedSql sql = new ParameterizedSql()
+        .append(UPDATE).append(CLASSIFICATION_TABLE).append(SET)
+        .append(AXIS_COLUMN).append(newValue.getAxisId()).append(" = ");
     if (newValue.getValue() != null) {
-      sSQLStatement.append(UPDATE).append(CLASSIFICATION_TABLE).append(SET).append(
-              AXIS_COLUMN).
-          append(newValue.getAxisId()).append(" = '").append(newValue.getValue()).append("'");
+      sql.parameter(newValue.getValue());
     } else {
-      sSQLStatement.append(UPDATE).append(CLASSIFICATION_TABLE).append(SET).append(
-              AXIS_COLUMN).
-          append(newValue.getAxisId()).append(" = ").append(newValue.getValue());
+      sql.append("NULL");
     }
 
+    sql.append(WHERE).append("(").append(AXIS_COLUMN).append(oldValue.getAxisId());
     if (oldValue.getValue() != null) {
-      sSQLStatement.append(WHERE).append("(").append(AXIS_COLUMN).append(
-          oldValue.getAxisId()).append(" = '").append(oldValue.getValue()).append("')");
+      sql.append(" = ").parameter(oldValue.getValue()).append(")");
     } else {
-      sSQLStatement.append(WHERE).append("(").append(AXIS_COLUMN).append(
-          oldValue.getAxisId()).append(IS_NULL);
+      sql.append(IS_NULL);
     }
-
-    return sSQLStatement.toString();
+    return sql;
   }
 
   // Get the pertinent Axis corresponding to the criterias
-  public String buildGetPertinentAxisStatementByJoin(List<? extends Criteria> alCriterias,
-      int nAxisId, String sRootValue, List<String> instanceIds,
-      String todayFormatted) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
-
-    sSQLStatement.append("SELECT COUNT(DISTINCT CEC.").append(
-        SILVEROBJECT_ID_COLUMN).append(")");
-    sSQLStatement.append(FROM).append(CLASSIFICATION_TABLE).append(CEC).append(
-        INSTANCES_TABLE).append(" CMI, SB_ContentManager_Content CMC ");
-    sSQLStatement.append(" WHERE CMC.contentInstanceId").append(" = CMI.instanceId");
-    sSQLStatement.append(AND_CEC).append(SILVEROBJECT_ID_COLUMN).append(
-        EQUAL_CMC_SILVER_CONTENT_ID);
-    if (!instanceIds.isEmpty()) {
-      sSQLStatement.append(AND).append(CMI_COMPONENT_ID_IN);
-      sSQLStatement.append(String.join("','", instanceIds));
-      sSQLStatement.append("')");
-    }
+  public ParameterizedSql buildGetPertinentAxisStatementByJoin(
+      List<? extends Criteria> alCriterias, int nAxisId, String sRootValue,
+      List<String> instanceIds, String todayFormatted) {
+    ParameterizedSql sql = new ParameterizedSql()
+        .append("SELECT COUNT(DISTINCT CEC.").append(SILVEROBJECT_ID_COLUMN).append(")")
+        .append(FROM).append(CLASSIFICATION_TABLE).append(CEC).append(INSTANCES_TABLE)
+        .append(" CMI, SB_ContentManager_Content CMC ")
+        .append(" WHERE CMC.contentInstanceId").append(" = CMI.instanceId")
+        .append(AND_CEC).append(SILVEROBJECT_ID_COLUMN).append(EQUAL_CMC_SILVER_CONTENT_ID);
+    inInstances(sql, instanceIds);
     if (alCriterias != null) {
-      for (Criteria criteria : alCriterias) {
-        if (criteria.getValue() != null) {
-          sSQLStatement.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(
-              criteria.getAxisId()).append(LIKE).append(criteria.getValue()).append("%')");
-        }
-      }
+      startingWith(sql, alCriterias);
     }
 
     // Set the visibility constraints --> en faire une fonction
-    sSQLStatement.append(AND_BLOCK_BEGIN).append(todayFormatted).append(
-        BETWEEN_CMC_BEGIN_DATE_AND_CMC_END_DATE).append(AND_CMC_IS_VISIBLE);
+    visibleAt(sql, todayFormatted);
+    sql.append(AND_CMC_IS_VISIBLE);
 
     // Set the pertinent axiom
-    if (sRootValue.length() == 0) {
-      sSQLStatement.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(nAxisId).append(
-          IS_NOT_NULL);
+    sql.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(nAxisId);
+    if (sRootValue.isEmpty()) {
+      sql.append(IS_NOT_NULL);
     } else {
-      sSQLStatement.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(nAxisId).append(LIKE).
-          append(sRootValue).append("%')");
+      sql.append(LIKE).parameter(sRootValue + "%").append(")");
     }
-    return sSQLStatement.toString();
+    return sql;
   }
 
   // Get the pertinent Value corresponding to the criterias
-  public String buildGetPertinentValueByJoinStatement(List<Criteria> alCriterias,
+  public ParameterizedSql buildGetPertinentValueByJoinStatement(List<Criteria> alCriterias,
       int nAxisId, List<String> instanceIds, String todayFormatted) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
-    sSQLStatement.append("SELECT COUNT(DISTINCT CEC.").append(
-        SILVEROBJECT_ID_COLUMN).append("), CEC.").append(AXIS_COLUMN).append(nAxisId);
-    sSQLStatement.append(FROM).append(CLASSIFICATION_TABLE).append(CEC).append(
-        INSTANCES_TABLE).append(" CMI, SB_ContentManager_Content CMC ");
-    sSQLStatement.append(" WHERE CMC.contentInstanceId").append(" = CMI.instanceId");
-    sSQLStatement.append(AND_CEC).append(SILVEROBJECT_ID_COLUMN).append(
-        EQUAL_CMC_SILVER_CONTENT_ID);
-    completeStatement(sSQLStatement, instanceIds, alCriterias, nAxisId, todayFormatted, true);
+    ParameterizedSql sql = new ParameterizedSql()
+        .append("SELECT COUNT(DISTINCT CEC.").append(SILVEROBJECT_ID_COLUMN).append("), CEC.")
+        .append(AXIS_COLUMN).append(nAxisId)
+        .append(FROM).append(CLASSIFICATION_TABLE).append(CEC).append(INSTANCES_TABLE)
+        .append(" CMI, SB_ContentManager_Content CMC ")
+        .append(" WHERE CMC.contentInstanceId").append(" = CMI.instanceId")
+        .append(AND_CEC).append(SILVEROBJECT_ID_COLUMN).append(EQUAL_CMC_SILVER_CONTENT_ID);
+    completeStatement(sql, instanceIds, alCriterias, nAxisId, todayFormatted, true);
 
     // Group By
-    sSQLStatement.append(GROUP_BY_CEC).append(AXIS_COLUMN).append(nAxisId);
-
-    return sSQLStatement.toString();
+    return sql.append(GROUP_BY_CEC).append(AXIS_COLUMN).append(nAxisId);
   }
 
-  public String buildGetObjectValuePairsByJoinStatement(List<Criteria> alCriterias,
+  public ParameterizedSql buildGetObjectValuePairsByJoinStatement(List<Criteria> alCriterias,
       int nAxisId, List<String> instanceIds, String todayFormatted, boolean visibilitySensitive) {
-    StringBuilder sSQLStatement = new StringBuilder(1000);
-    sSQLStatement.append("SELECT CMC.internalContentId").append(", CEC.").append(AXIS_COLUMN).
-        append(nAxisId).append(", CMI.componentId");
-    sSQLStatement.append(FROM).append(CLASSIFICATION_TABLE).append(CEC).append(
-        " SB_ContentManager_Content CMC, SB_ContentManager_Instance CMI ");
-    sSQLStatement.append(" WHERE CEC.").append(SILVEROBJECT_ID_COLUMN).append(
-        EQUAL_CMC_SILVER_CONTENT_ID);
-    sSQLStatement.append(" AND CMC.contentInstanceId").append(" = CMI.instanceId ");
-    completeStatement(sSQLStatement, instanceIds, alCriterias, nAxisId, todayFormatted, visibilitySensitive);
-
-    return sSQLStatement.toString();
+    ParameterizedSql sql = new ParameterizedSql()
+        .append("SELECT CMC.internalContentId").append(", CEC.").append(AXIS_COLUMN)
+        .append(nAxisId).append(", CMI.componentId")
+        .append(FROM).append(CLASSIFICATION_TABLE).append(CEC)
+        .append(" SB_ContentManager_Content CMC, SB_ContentManager_Instance CMI ")
+        .append(" WHERE CEC.").append(SILVEROBJECT_ID_COLUMN).append(EQUAL_CMC_SILVER_CONTENT_ID)
+        .append(" AND CMC.contentInstanceId").append(" = CMI.instanceId ");
+    completeStatement(sql, instanceIds, alCriterias, nAxisId, todayFormatted,
+        visibilitySensitive);
+    return sql;
   }
 
-  private static void completeStatement(StringBuilder sSQLStatement, List<String> instanceIds, List<Criteria> alCriterias, int nAxisId, String todayFormatted, boolean visibilitySensitive) {
-    if (!instanceIds.isEmpty()) {
-      sSQLStatement.append(AND).append(CMI_COMPONENT_ID_IN);
-      sSQLStatement.append(String.join("','", instanceIds));
-      sSQLStatement.append("')");
-    }
-
-    for (Criteria criteria : alCriterias) {
-      if (criteria.getValue() != null) {
-        sSQLStatement.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(
-            criteria.getAxisId()).append(LIKE).append(criteria.getValue()).append("%')");
-      }
-    }
+  private static void completeStatement(ParameterizedSql sql, List<String> instanceIds,
+      List<Criteria> alCriterias, int nAxisId, String todayFormatted,
+      boolean visibilitySensitive) {
+    inInstances(sql, instanceIds);
+    startingWith(sql, alCriterias);
 
     // Set the pertinent axiom
-    sSQLStatement.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(nAxisId).append(IS_NOT_NULL);
+    sql.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(nAxisId).append(IS_NOT_NULL);
 
     // Set the visibility constraints --> en faire une fonction
-    sSQLStatement.append(AND_BLOCK_BEGIN).append(todayFormatted).append(
-        BETWEEN_CMC_BEGIN_DATE_AND_CMC_END_DATE);
+    visibleAt(sql, todayFormatted);
     if (visibilitySensitive) {
-      sSQLStatement.append(AND_CMC_IS_VISIBLE);
+      sql.append(AND_CMC_IS_VISIBLE);
     }
+  }
+
+  private static void inInstances(ParameterizedSql sql, List<String> instanceIds) {
+    if (!instanceIds.isEmpty()) {
+      sql.append(AND).append(CMI_COMPONENT_ID_IN).parameters(instanceIds).append(")");
+    }
+  }
+
+  private static void startingWith(ParameterizedSql sql, List<? extends Criteria> alCriterias) {
+    for (Criteria criteria : alCriterias) {
+      if (criteria.getValue() != null) {
+        sql.append(AND_BLOCK_CEC).append(AXIS_COLUMN).append(criteria.getAxisId()).append(LIKE)
+            .parameter(criteria.getValue() + "%").append(")");
+      }
+    }
+  }
+
+  private static void visibleAt(ParameterizedSql sql, String todayFormatted) {
+    sql.append(" AND (").parameter(todayFormatted)
+        .append(" between CMC.beginDate AND CMC.endDate)");
   }
 }
