@@ -35,14 +35,17 @@ import org.silverpeas.core.pdc.pdc.model.PdcException;
 import org.silverpeas.core.pdc.thesaurus.model.ThesaurusException;
 import org.silverpeas.core.personalization.UserPreferences;
 import org.silverpeas.core.web.rs.RESTWebService;
+import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 import org.silverpeas.core.rs.doc.BadRequest;
 import org.silverpeas.core.rs.doc.Conflict;
 
 import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -104,6 +107,8 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
       "/{componentId:[a-zA-Z]+[0-9]+}";
   @Inject
   private PdcServiceProvider pdcServiceProvider;
+  @Inject
+  private PdcClassificationRights rights;
   @PathParam("componentId")
   private String componentId;
 
@@ -115,6 +120,27 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
   @Override
   public String getComponentId() {
     return componentId;
+  }
+
+  /**
+   * Validates the authorization of the user to request this web resource. Any user accessing the
+   * component instance can get a predefined classification, but only the administrators of the
+   * component instance, or of the node when rights are defined on the nodes, can create or
+   * change it.
+   *
+   * @param validation the validation instance to use.
+   * @throws WebApplicationException if the rights of the user are not enough to request this web
+   * resource.
+   */
+  @Override
+  public void validateUserAuthorization(final UserPrivilegeValidation validation) {
+    super.validateUserAuthorization(validation);
+    HttpServletRequest request = getHttpServletRequest();
+    if (!HttpMethod.GET.equals(request.getMethod()) &&
+        !rights.canPredefineClassification(getUser(), request.getParameter("nodeId"),
+            getComponentId())) {
+      throw new WebApplicationException(Status.FORBIDDEN);
+    }
   }
 
   /**
