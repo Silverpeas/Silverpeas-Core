@@ -100,7 +100,7 @@ window.SilverpeasSecret = (() => {
       input.parentNode.insertBefore(wrapper, input);
       wrapper.append(input, controls);
       status.className = 'password-action-status';
-      wrapper.insertAdjacentElement('afterend', status);
+      wrapper.after(status);
       const confirmation = input.form?.querySelector(
           '[id="' + input.dataset.passwordConfirmation + '"]');
       if (confirmation) {
@@ -119,7 +119,7 @@ window.SilverpeasSecret = (() => {
       }
     } else {
       controls.append(status);
-      input.insertAdjacentElement('afterend', controls);
+      input.after(controls);
     }
 
     let statusTimeout;
@@ -169,7 +169,8 @@ window.SilverpeasSecret = (() => {
           input.dispatchEvent(new Event('change', {bubbles: true}));
           notify(options.labels.generated);
         }
-      } catch (error) {
+      } catch {
+        // Report generation failures with the localized user-facing message.
         notify(options.labels.error);
       } finally {
         busy = false;
@@ -183,7 +184,8 @@ window.SilverpeasSecret = (() => {
       try {
         await copy(input);
         notify(options.labels.copied);
-      } catch (error) {
+      } catch {
+        // Report clipboard failures with the localized user-facing message.
         notify(options.labels.copyError);
       }
     });
