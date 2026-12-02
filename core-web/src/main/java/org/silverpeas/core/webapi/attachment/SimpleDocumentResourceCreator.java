@@ -36,12 +36,16 @@ import org.silverpeas.core.i18n.I18NHelper;
 import org.silverpeas.core.importexport.versioning.DocumentVersion;
 import org.silverpeas.core.io.media.MetaData;
 import org.silverpeas.core.io.media.MetadataExtractor;
+import org.silverpeas.core.security.authorization.AccessControlContext;
+import org.silverpeas.core.security.authorization.AccessControlOperation;
+import org.silverpeas.core.security.authorization.SimpleDocumentAccessControl;
 import org.silverpeas.core.util.file.FileUtil;
 import org.silverpeas.core.web.attachment.SimpleDocumentUploadData;
 import org.silverpeas.core.web.http.RequestFile;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 import org.silverpeas.kernel.util.StringUtil;
 
+import javax.inject.Inject;
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -53,6 +57,7 @@ import java.util.function.Consumer;
 
 import static java.util.Optional.ofNullable;
 import static javax.ws.rs.core.Response.Status.BAD_REQUEST;
+import static javax.ws.rs.core.Response.Status.FORBIDDEN;
 import static javax.ws.rs.core.Response.Status.PRECONDITION_FAILED;
 import static org.silverpeas.core.contribution.attachment.AttachmentServiceProvider.getAttachmentService;
 import static org.silverpeas.core.web.attachment.SimpleDocumentUploadData.decode;
@@ -67,6 +72,9 @@ import static org.silverpeas.kernel.util.StringUtil.isDefined;
 @Path(AbstractSimpleDocumentResource.PATH + "/{componentId}/document/create")
 @Authorized
 public class SimpleDocumentResourceCreator extends AbstractSimpleDocumentResource {
+
+  @Inject
+  private SimpleDocumentAccessControl documentAccessController;
 
   /**
    * Create the document identified by the requested URI and from the content and some additional
@@ -174,6 +182,7 @@ public class SimpleDocumentResourceCreator extends AbstractSimpleDocumentResourc
         document = new SimpleDocument(pk, uploadData.getForeignId(), 0, false, null, attachment);
         document.setDocumentType(attachmentContext);
       }
+      checkUserCanSave(document, needCreation);
       document.setLanguage(lang);
       document.setTitle(title);
       document.setDescription(description);
@@ -190,6 +199,23 @@ public class SimpleDocumentResourceCreator extends AbstractSimpleDocumentResourc
       context.ifContentDataAvailable(c -> FileUtils.deleteQuietly(c.getContentFile()));
     }
     throw new WebApplicationException(Response.Status.INTERNAL_SERVER_ERROR);
+  }
+
+  /**
+   * Checks the current user can save the specified document: he has to be authorized to create
+   * a document in the resource to which it is attached or, if the document already exists, to
+   * modify it. Being able to access the component instance isn't enough.
+   * @param document the document to save.
+   * @param creation true if the document is a new one, false otherwise.
+   * @throws WebApplicationException with the status FORBIDDEN if the user isn't authorized.
+   */
+  private void checkUserCanSave(final SimpleDocument document, final boolean creation) {
+    final AccessControlContext context = AccessControlContext.init()
+        .onOperationsOf(creation ? AccessControlOperation.CREATION :
+            AccessControlOperation.MODIFICATION);
+    if (!documentAccessController.isUserAuthorized(getUser().getId(), document, context)) {
+      throw new WebApplicationException(FORBIDDEN);
+    }
   }
 
   private SimpleDocument saveContent(final Context context,
