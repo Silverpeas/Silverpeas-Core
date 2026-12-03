@@ -23,29 +23,32 @@
  */
 package org.silverpeas.web.attachment;
 
-import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.contribution.attachment.AttachmentService;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocumentPK;
-import org.silverpeas.core.contribution.attachment.model.UnlockContext;
-import org.silverpeas.core.contribution.attachment.model.UnlockOption;
+import org.silverpeas.core.security.authorization.AccessControlContext;
+import org.silverpeas.core.security.authorization.AccessControlOperation;
+import org.silverpeas.core.security.authorization.SimpleDocumentAccessControl;
 import org.silverpeas.core.util.DateUtil;
-import org.silverpeas.kernel.util.StringUtil;
-import org.silverpeas.kernel.logging.SilverLogger;
 import org.silverpeas.core.web.http.HttpRequest;
 import org.silverpeas.core.web.mvc.webcomponent.SilverpeasAuthenticatedHttpServlet;
+import org.silverpeas.kernel.logging.SilverLogger;
+import org.silverpeas.kernel.util.StringUtil;
 
 import javax.inject.Inject;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import java.io.IOException;
-import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
 
+/**
+ * Servlet performing, on behalf of the attachment pane, the actions on the documents attached
+ * to a contribution: the locking of a document and the reordering of the documents. The user
+ * must be authorized to modify the documents on which an action is asked.
+ */
 public class AjaxServlet extends SilverpeasAuthenticatedHttpServlet {
 
   private static final long serialVersionUID = 1L;
@@ -53,6 +56,8 @@ public class AjaxServlet extends SilverpeasAuthenticatedHttpServlet {
 
   @Inject
   private AttachmentService attachmentService;
+  @Inject
+  private SimpleDocumentAccessControl documentAccessControl;
 
   @Override
   protected void doGet(HttpServletRequest req, HttpServletResponse resp) {
@@ -63,122 +68,40 @@ public class AjaxServlet extends SilverpeasAuthenticatedHttpServlet {
   protected void doPost(HttpServletRequest request, HttpServletResponse resp) {
     HttpRequest req = HttpRequest.decorate(request);
 
-    String action = getAction(req);
-    String result = StringUtil.EMPTY;
-
-    if ("Delete".equals(action)) {
-      result = deleteAttachment(req);
-    } else if ("Checkout".equals(action)) {
-      result = checkout(req);
-    } else if ("Checkin".equals(action)) {
-      result = checkin(req);
+    String action = req.getParameter("Action");
+    if ("Checkout".equals(action)) {
+      checkout(req, resp);
     } else if ("Sort".equals(action)) {
-      result = sort(req);
-    }
-
-    try {
-      Writer writer = resp.getWriter();
-      writer.write(result);
-    } catch (IOException e) {
-      SilverLogger.getLogger(this).error(e);
-      resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+      sort(req, resp);
+    } else {
+      sendError(resp, HttpServletResponse.SC_BAD_REQUEST);
     }
   }
 
-  private String getAction(HttpRequest req) {
-    return req.getParameter("Action");
-  }
-
-  private ResourceReference getForeignPK(HttpRequest req) {
-    HttpSession session = req.getSession();
-
-    String id = (String) session.getAttribute("Silverpeas_Attachment_ObjectId");
-    String componentId = (String) session.getAttribute("Silverpeas_Attachment_ComponentId");
-
-    return new ResourceReference(id, componentId);
-  }
-
-  private String getUserId() {
-    return User.getCurrentRequester().getId();
-  }
-
-  private String checkout(HttpRequest req) {
-    String idAttachment = req.getParameter("Id");
-    String userId = getUserId();
+  private void checkout(HttpRequest req, HttpServletResponse resp) {
+    String documentId = req.getParameter("Id");
     String fileLanguage = req.getParameter(FILE_LANGUAGE);
-    boolean checkOutOK = attachmentService.lock(idAttachment, userId, fileLanguage);
-    if (checkOutOK) {
-      SimpleDocumentPK docPk = new SimpleDocumentPK(idAttachment);
-      SimpleDocument lockedDocument = attachmentService.searchDocumentById(docPk, fileLanguage);
-      return DateUtil.getOutputDateAndHour(lockedDocument.getReservation(), req.getUserLanguage());
-    }
-    return "nok";
-  }
-
-  private String checkin(HttpRequest req) {
-    UnlockContext context = new UnlockContext(req.getParameter("Id"), getUserId(), req.
-        getParameter(FILE_LANGUAGE));
-    if (StringUtil.getBooleanValue(req.getParameter("update_attachment"))) {
-      context.addOption(UnlockOption.WEBDAV);
-    }
-    SimpleDocument doc =
-        attachmentService.searchDocumentById(new SimpleDocumentPK(req.getParameter("Id")),
-            req.getParameter(FILE_LANGUAGE));
-    if (!doc.isPublic()) {
-      context.addOption(UnlockOption.PRIVATE_VERSION);
-    }
-    if (StringUtil.getBooleanValue(req.getParameter("force_release")) && getMainSessionController(
-        req).getCurrentUserDetail().isAccessAdmin()) {
-      context.addOption(UnlockOption.FORCE);
-    }
-    if (!attachmentService.unlock(context)) {
-      return "locked";
-    }
-    return "ok";
-  }
-
-  private String deleteAttachment(HttpRequest req) {
-    String id = req.getParameter("id");
-    String languagesToRemove = req.getParameter("languagesToDelete");
-    boolean indexIt = isIndexable(req);
-
-    StringTokenizer tokenizer = new StringTokenizer(languagesToRemove, ",");
-    SimpleDocumentPK atPK = new SimpleDocumentPK(id, getForeignPK(req).getInstanceId());
-
-    try {
-      if (tokenizer.hasMoreElements()) {
-        String lang = tokenizer.nextToken();
-        if ("all".equals(lang)) {
-          // suppresion de l'objet
-          SimpleDocument doc = attachmentService.searchDocumentById(atPK, null);
-          attachmentService.deleteAttachment(doc);
-          return "attachmentRemoved";
-        } else {
-          SimpleDocument doc = attachmentService.searchDocumentById(atPK, lang);
-
-          boolean hasMoreTranslations = true;
-          while (hasMoreTranslations) {
-            attachmentService.removeContent(doc, lang, indexIt);
-            hasMoreTranslations = tokenizer.hasMoreTokens();
-            if (hasMoreTranslations) {
-              lang = tokenizer.nextToken();
-            }
-          }
-          return "translationsRemoved";
-        }
-      } else {
-        SimpleDocument doc = attachmentService.searchDocumentById(atPK, null);
-        attachmentService.deleteAttachment(doc);
-        return "attachmentRemoved";
+    SimpleDocument document =
+        attachmentService.searchDocumentById(new SimpleDocumentPK(documentId), fileLanguage);
+    if (document == null) {
+      sendError(resp, HttpServletResponse.SC_NOT_FOUND);
+    } else if (!canBeModified(document)) {
+      sendError(resp, HttpServletResponse.SC_FORBIDDEN);
+    } else {
+      String result = "nok";
+      if (attachmentService.lock(documentId, getUserId(), fileLanguage)) {
+        SimpleDocument lockedDocument =
+            attachmentService.searchDocumentById(new SimpleDocumentPK(documentId), fileLanguage);
+        result = DateUtil.getOutputDateAndHour(lockedDocument.getReservation(),
+            req.getUserLanguage());
       }
-    } catch (Exception e) {
-      return "failed";
+      write(resp, result);
     }
   }
 
-  private String sort(HttpRequest req) {
+  private void sort(HttpRequest req, HttpServletResponse resp) {
     String orderedList = req.getParameter("orderedList");
-    String componentId = getForeignPK(req).getInstanceId();
+    String componentId = (String) req.getSession().getAttribute("Silverpeas_Attachment_ComponentId");
 
     StringTokenizer tokenizer = new StringTokenizer(orderedList, ",");
     List<SimpleDocument> attachments = new ArrayList<>();
@@ -190,14 +113,44 @@ public class AjaxServlet extends SilverpeasAuthenticatedHttpServlet {
       } else {
         pk = new SimpleDocumentPK(id, componentId);
       }
-      attachments.
-          add(attachmentService.searchDocumentById(pk, null));
+      SimpleDocument document = attachmentService.searchDocumentById(pk, null);
+      if (document == null) {
+        sendError(resp, HttpServletResponse.SC_NOT_FOUND);
+        return;
+      }
+      if (!canBeModified(document)) {
+        sendError(resp, HttpServletResponse.SC_FORBIDDEN);
+        return;
+      }
+      attachments.add(document);
     }
     attachmentService.reorderDocuments(attachments);
-    return "ok";
+    write(resp, "ok");
   }
 
-  private boolean isIndexable(HttpRequest req) {
-    return ((Boolean) req.getSession().getAttribute("Silverpeas_Attachment_IndexIt"));
+  /**
+   * Is the specified document can be modified by the current user? Locking a document or
+   * changing its position among the other documents of a contribution is a modification of it:
+   * the user has to be authorized to modify it; being authenticated isn't enough.
+   * @param document a document attached to a contribution.
+   * @return true if the current user can modify the document, false otherwise.
+   */
+  private boolean canBeModified(final SimpleDocument document) {
+    AccessControlContext context = AccessControlContext.init()
+        .onOperationsOf(AccessControlOperation.MODIFICATION);
+    return documentAccessControl.isUserAuthorized(getUserId(), document, context);
+  }
+
+  private String getUserId() {
+    return User.getCurrentRequester().getId();
+  }
+
+  private void write(HttpServletResponse resp, String result) {
+    try {
+      resp.getWriter().write(result);
+    } catch (IOException e) {
+      SilverLogger.getLogger(this).error(e);
+      resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+    }
   }
 }

@@ -38,6 +38,7 @@
 <%@ page import="org.silverpeas.core.contribution.attachment.model.SimpleDocument" %>
 <%@ page import="org.silverpeas.core.i18n.I18NHelper" %>
 <%@ page import="org.silverpeas.core.web.mvc.controller.ComponentContext" %>
+<%@ page import="org.silverpeas.web.attachment.AttachmentPaneRights" %>
 <%@ page import="org.silverpeas.web.attachment.VersioningSessionController" %>
 <%@ page import="java.util.Objects" %>
 <%@ page import="java.util.stream.Collectors" %>
@@ -114,7 +115,18 @@
     <c:set var="userProfile" value="user"/>
   </c:if>
   <jsp:useBean id="userProfile" type="java.lang.String"/>
-  <c:set var="highestUserRole" value='<%=SilverpeasRole.fromString(request.getParameter("Profile"))%>' scope="page"/>
+<%
+  // the profile is given by the request: it is lowered to the one of a simple user if the user
+  // isn't authorized to add documents to the contribution
+  final String askedProfile = userProfile;
+  userProfile = AttachmentPaneRights.get().getProfile(userId,
+      new ResourceReference(request.getParameter("Id"), request.getParameter("ComponentId")),
+      askedProfile);
+  pageContext.setAttribute("userProfile", userProfile);
+  final SilverpeasRole highestRole = userProfile.equals(askedProfile) ?
+      SilverpeasRole.fromString(request.getParameter("Profile")) : SilverpeasRole.USER;
+%>
+  <c:set var="highestUserRole" value='<%=highestRole%>' scope="page"/>
   <c:set var="contextualMenuEnabled" value="${'admin' eq userProfile || 'publisher' eq userProfile || 'writer' eq userProfile}" scope="page" />
   <c:set var="contextualMenuEnabled" value="${contextualMenuEnabled and not isHugeProcessProcessing}" scope="page" />
   <view:componentParam var="xmlForm" componentId="${param.ComponentId}" parameter="XmlFormForFiles" />
@@ -233,6 +245,7 @@
         return a;
       })
       .filter(Objects::nonNull)
+      .filter(a -> AttachmentPaneRights.get().canBeDisplayed(userId, a))
       .collect(Collectors.toList());
   pageContext.setAttribute("attachments", attachments);
   pageContext.setAttribute("viewAllVersions", viewAllVersions);
