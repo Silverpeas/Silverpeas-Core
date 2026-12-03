@@ -363,6 +363,13 @@
           toggleButtons : function(show) {
             this.displayButtons = show;
           },
+          handleContentClick : function(event) {
+            const link = event.target.closest('a[href]');
+            if (link && event.currentTarget.contains(link) &&
+                /^https?:\/\//i.test(link.getAttribute('href'))) {
+              event.stopPropagation();
+            }
+          },
           toggleContent : function() {
             this.displayContent = !this.displayContent;
             this.$emit('notification-content-view', this.notification);
