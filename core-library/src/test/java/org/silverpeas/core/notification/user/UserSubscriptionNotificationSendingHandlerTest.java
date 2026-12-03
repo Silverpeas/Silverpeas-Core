@@ -35,6 +35,8 @@ import org.silverpeas.kernel.util.StringUtil;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.nio.charset.StandardCharsets;
+
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.mock;
@@ -52,13 +54,13 @@ class UserSubscriptionNotificationSendingHandlerTest {
   private HttpServletRequest request;
 
   @BeforeEach
-  public void setup() {
+  void setup() {
     request = mock(HttpServletRequest.class);
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
   }
 
   @AfterEach
-  public void tearDown() {
+  void tearDown() {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
   }
 
@@ -166,6 +168,25 @@ class UserSubscriptionNotificationSendingHandlerTest {
     assertThat(handler.isSubscriptionNotificationEnabledForCurrentRequest(), is(false));
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
     assertThat(handler.isSubscriptionNotificationEnabledForCurrentRequest(), is(true));
+  }
+
+  @Test
+  void accentedNoteFromHttpHeaderAsBase64OfUTF8BytesIsKeptAsIs() {
+    final String note = "Cœur de l'événement déplacé à 15 € 🎉";
+    when(request.getHeader(SUBSCRIPTION_NOTIFICATION_SENDING_CONFIRMATION_HTTP_PARAM))
+        .thenReturn(StringUtil.asBase64(
+            ("{\"skip\":false,\"note\":\"" + note + "\"}").getBytes(StandardCharsets.UTF_8)));
+    ContributionOperationContextPropertyHandler.parseRequest(request);
+    assertThat(handler.getSubscriptionNotificationUserNoteFromCurrentRequest(), is(note));
+  }
+
+  @Test
+  void accentedNoteFromHttpParameterIsKeptAsIs() {
+    final String note = "Cœur de l'événement déplacé à 15 € 🎉";
+    when(request.getParameter(SUBSCRIPTION_NOTIFICATION_SENDING_CONFIRMATION_HTTP_PARAM))
+        .thenReturn("{\"skip\":false,\"note\":\"" + note + "\"}");
+    ContributionOperationContextPropertyHandler.parseRequest(request);
+    assertThat(handler.getSubscriptionNotificationUserNoteFromCurrentRequest(), is(note));
   }
 
 }
