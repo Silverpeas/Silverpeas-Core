@@ -33,7 +33,7 @@ const source = fs.readFileSync(path.join(componentDir, 'silverpeas-user-notifica
 const template = fs.readFileSync(
     path.join(componentDir, 'silverpeas-user-notification-templates.jsp'), 'utf8');
 
-function contentClickHandler() {
+function notificationClickHandler() {
   const components = new Map();
   function extend(definition) {
     return Object.assign(function() {
@@ -52,47 +52,41 @@ function contentClickHandler() {
     VuejsApiMixin: {},
     SpVue: {component: (name, definition) => components.set(name, definition)}
   });
-  const content = template.match(/<div class="user-notification-content"[^>]*>/)[0];
-  const binding = content.match(/v-on:click="(\w+)"/);
-  assert.ok(binding, 'The notification body must handle clicks before its parent');
-  return components.get('silverpeas-user-notification-list-item').methods[binding[1]];
+  const binding = template.match(/v-on:click\.native\.stop="(\w+)\(\$event, notification\)"/);
+  assert.ok(binding, 'The notification row must stop propagation without canceling navigation');
+  return components.get('silverpeas-user-notifications').methods[binding[1]];
 }
 
-for (const href of ['http://example.org/', 'HTTPS://example.org/']) {
-  test(`clicking ${href} in notification content preserves native navigation`, () => {
-    assert.equal(clickOnLink(href), true);
-  });
-}
-
-for (const href of ['/resource', '//example.org/', 'mailto:info@example.org']) {
-  test(`clicking ${href} still reaches the notification row`, () => {
-    assert.equal(clickOnLink(href), false);
-  });
-}
-
-function clickOnLink(href) {
-  const anchor = {getAttribute: name => {
-    assert.equal(name, 'href');
-    return href;
-  }};
-  let stopped = false;
-  contentClickHandler()({
+function clickNotification(href, notification = {resourceViewUrl: '/contribution'}) {
+  const anchor = href === null ? null : {getAttribute: () => href};
+  const result = {prevented: false, opened: undefined};
+  notificationClickHandler().call({
+    viewResourceOf(item) { result.opened = item.resourceViewUrl; }
+  }, {
     target: {closest: selector => {
-      assert.equal(selector, 'a[href]');
+      assert.equal(selector, '.user-notification-content a[href]');
       return anchor;
     }},
     currentTarget: {contains: element => element === anchor},
-    stopPropagation() { stopped = true; },
-    preventDefault() { assert.fail('The link must remain clickable'); }
-  });
-  return stopped;
+    preventDefault() { result.prevented = true; }
+  }, notification);
+  return result;
 }
 
-test('clicking ordinary notification content still reaches the notification row', () => {
-  contentClickHandler()({
-    target: {closest: () => null},
-    currentTarget: {contains: () => false},
-    stopPropagation() { assert.fail('The row must still receive the click'); },
-    preventDefault() { assert.fail('The handler must not cancel the click'); }
-  });
+test('clicking explicit HTTP(S) links preserves native navigation', () => {
+  for (const href of ['http://example.org/', 'HTTPS://example.org/']) {
+    assert.deepEqual(clickNotification(href), {prevented: false, opened: undefined});
+  }
+});
+
+test('other clicks still open the associated resource when present', () => {
+  for (const href of [null, '/resource', '//example.org/', 'mailto:info@example.org']) {
+    assert.deepEqual(clickNotification(href), {prevented: true, opened: '/contribution'});
+  }
+});
+
+test('clicking a row with no accessible resource cancels the default action', () => {
+  for (const notification of [{}, {deleted: true, resourceViewUrl: '/contribution'}]) {
+    assert.deepEqual(clickNotification(null, notification), {prevented: true, opened: undefined});
+  }
 });

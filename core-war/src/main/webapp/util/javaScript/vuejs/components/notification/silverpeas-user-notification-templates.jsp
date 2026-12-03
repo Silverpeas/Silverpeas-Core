@@ -67,7 +67,7 @@
               v-on:notification-read="markAsRead(notification)"
               v-on:notification-delete="markAsDeleted(notification)"
               v-on:notification-cancel-deletion="unmarkAsDeleted(notification)"
-              v-on:click.native.prevent.stop="!notification.deleted && notification.resourceViewUrl ? viewResourceOf(notification) : undefined"
+              v-on:click.native.stop="handleNotificationClick($event, notification)"
               v-bind:notification="notification"></silverpeas-user-notification-list-item>
         </silverpeas-list-item>
       </silverpeas-list>
@@ -110,9 +110,6 @@
          v-if="displayCancelDeletion"
          v-on:click.prevent.stop="$emit('notification-cancel-deletion',notification)">${cancelDeletionLabel}</a>
     </silverpeas-fade-transition>
-    <div class="user-notification-content"
-         v-if="displayContent"
-         v-on:click="handleContentClick"
-         v-html="notification.content"></div>
+    <div class="user-notification-content" v-if="displayContent" v-html="notification.content"></div>
   </div>
 </silverpeas-component-template>
