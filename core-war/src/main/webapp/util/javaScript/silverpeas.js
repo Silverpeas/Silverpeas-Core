@@ -1545,11 +1545,28 @@ if (typeof window.sp === 'undefined') {
           });
         });
       },
+      /**
+       * Encodes in Base64 the UTF-8 bytes of the given text. Unlike window.btoa(), which takes
+       * each character as a Latin-1 byte, any Unicode text is supported.
+       * @param str the text to encode.
+       * @returns {string} the Base64 representation of the text encoded in UTF-8.
+       */
       encode : function(str) {
-        return window.btoa(str);
+        const utf8Bytes = new TextEncoder().encode(str);
+        return window.btoa(Array.from(utf8Bytes, function(byte) {
+          return String.fromCharCode(byte);
+        }).join(''));
       },
+      /**
+       * Decodes the given Base64 representation of a text encoded in UTF-8.
+       * @param str the Base64 representation of a text encoded in UTF-8.
+       * @returns {string} the decoded text.
+       */
       decode : function(str) {
-        return window.atob(str);
+        const utf8Bytes = Uint8Array.from(window.atob(str), function(byte) {
+          return byte.charCodeAt(0);
+        });
+        return new TextDecoder().decode(utf8Bytes);
       }
     },
     anim : new function() {

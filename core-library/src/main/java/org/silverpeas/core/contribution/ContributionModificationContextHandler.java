@@ -36,6 +36,7 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -131,7 +132,7 @@ public class ContributionModificationContextHandler
       if (value.startsWith("{")) {
         decodedValue = value;
       } else {
-        decodedValue = new String(fromBase64(value));
+        decodedValue = new String(fromBase64(value), StandardCharsets.UTF_8);
       }
     } else {
       decodedValue = "{}";
