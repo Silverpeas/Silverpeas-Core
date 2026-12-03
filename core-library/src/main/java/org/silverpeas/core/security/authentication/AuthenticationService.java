@@ -59,11 +59,11 @@ import javax.inject.Singleton;
 import javax.naming.InitialContext;
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.Random;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -93,7 +93,7 @@ public class AuthenticationService implements Authentication {
   private static final String USER_ID_COLUMN_NAME;
   private static final String USER_LOGIN_COLUMN_NAME;
   private static final String USER_DOMAIN_COLUMN_NAME;
-  private static int autoInc = 1;
+  private static final SecureRandom KEY_GENERATOR = new SecureRandom();
 
   @Inject
   private AdminController adminController;
@@ -355,7 +355,7 @@ public class AuthenticationService implements Authentication {
 
  @Override
   public String getAuthToken(AuthenticationCredential credential) {
-    String authKey = generateTokenFor(credential.getLogin());
+    String authKey = generateToken();
     storeAuthenticationKey(credential.getLogin(), credential.getDomainId(), authKey);
     return authKey;
   }
@@ -400,17 +400,13 @@ public class AuthenticationService implements Authentication {
   }
 
   /**
-   * Builds a random authentication key.
-   * @param login a user login
+   * Builds a random authentication key. The key is drawn from a cryptographically strong random
+   * number generator shared by all the authentications, so that the keys generated at the same
+   * time, even for the same user, are distinct and unpredictable.
    * @return the generated authentication key.
    */
-  private static String generateTokenFor(String login) {
-    // Random key generation
-    long nStart = login.hashCode() * new Date().getTime() * (autoInc++);
-    Random rand = new Random(nStart);
-    int key = rand.nextInt();
-
-    return String.valueOf(key);
+  static String generateToken() {
+    return String.valueOf(KEY_GENERATOR.nextInt());
   }
 
   private void storeAuthenticationKey(String login, String domainId, String sKey) {
