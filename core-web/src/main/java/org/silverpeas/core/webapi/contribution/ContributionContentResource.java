@@ -28,10 +28,15 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
+import org.silverpeas.core.ApplicationServiceProvider;
 import org.silverpeas.core.annotation.WebService;
 import org.silverpeas.core.contribution.content.form.*;
+import org.silverpeas.core.contribution.model.Contribution;
+import org.silverpeas.core.contribution.model.ContributionIdentifier;
+import org.silverpeas.core.contribution.model.CoreContributionType;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplate;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplateException;
+import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 import org.silverpeas.core.rs.doc.NotFound;
 import org.silverpeas.kernel.util.StringUtil;
@@ -76,6 +81,38 @@ public class ContributionContentResource extends AbstractContributionResource {
   @Override
   public String getContributionId() {
     return contributionId;
+  }
+
+  /**
+   * Validates the authorization of the user to request the content of the targeted contribution.
+   * <p>
+   * The user has first to be authorized to access the component instance (the default rule of a
+   * {@link org.silverpeas.core.web.rs.ProtectedWebResource}). But, because this resource serves
+   * the form content of a precise contribution identified by its id in the URI, the access rule
+   * defined by the application on that contribution has also to be satisfied: otherwise any user
+   * accessing the application could read, by its id, the content of a contribution the application
+   * itself wouldn't let him access (for example, in formsOnline, a request submitted by another
+   * sender). So, when the application is able to resolve the contribution, the user is required to
+   * be authorized to access it ({@link Contribution#canBeAccessedBy(org.silverpeas.core.admin.user.model.User)}).
+   * When the contribution cannot be resolved (the application defines no transverse service or the
+   * id doesn't map any contribution), only the access to the component instance is checked, as
+   * before.
+   * </p>
+   * @param validation the validation instance to use.
+   */
+  @Override
+  public void validateUserAuthorization(final UserPrivilegeValidation validation) {
+    super.validateUserAuthorization(validation);
+    final ContributionIdentifier id = ContributionIdentifier.from(getComponentId(),
+        getContributionId(), CoreContributionType.UNKNOWN);
+    ApplicationServiceProvider.get()
+        .getApplicationServiceById(getComponentId())
+        .flatMap(s -> s.<Contribution>getContributionById(id))
+        .ifPresent(contribution -> {
+          if (!contribution.canBeAccessedBy(getUser())) {
+            throw new WebApplicationException(Response.Status.FORBIDDEN);
+          }
+        });
   }
 
   /**
