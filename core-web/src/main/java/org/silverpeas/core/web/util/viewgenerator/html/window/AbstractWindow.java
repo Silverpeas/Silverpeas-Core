@@ -38,6 +38,7 @@ import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.template.SilverpeasTemplate;
 import org.silverpeas.core.template.SilverpeasTemplates;
 import org.silverpeas.core.util.ArrayUtil;
+import org.silverpeas.core.util.URLUtil;
 import org.silverpeas.kernel.bundle.LocalizationBundle;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.util.StringUtil;
@@ -334,6 +335,7 @@ public abstract class AbstractWindow implements Window {
    * <ul>
    * <li>display space or application manager</li>
    * <li>add space or application to user bookmarks</li>
+   * <li>copy the space or application permalink</li>
    * </ul>
    */
   protected void addSpaceOrComponentOperations() {
@@ -351,6 +353,7 @@ public abstract class AbstractWindow implements Window {
       }
 
       // verify if current component is used as space homepage
+      boolean componentIsSpaceHomepage = false;
       if (getGEF().isCurrentRequestFromSpaceHomepage() && StringUtil.isDefined(currentSpaceId) &&
           StringUtil.isDefined(currentComponentId)) {
         final SpaceHomepageProxy space = SpaceHomepageProxyManager.get()
@@ -358,6 +361,7 @@ public abstract class AbstractWindow implements Window {
         if (space.getFirstPageType() == SpaceInst.FP_TYPE_COMPONENT_INST &&
             currentComponentId.equals(space.getFirstPageExtraParam())) {
           getOperationPane().setType(OperationPaneType.space);
+          componentIsSpaceHomepage = true;
         }
       }
 
@@ -369,7 +373,8 @@ public abstract class AbstractWindow implements Window {
       String currentUserId = getGEF().getMainSessionController().getUserId();
       LocalizationBundle bundle = ResourceLocator.getGeneralLocalizationBundle(
           getGEF().getMultilang().getLocale().getLanguage());
-      if (OperationPaneType.space.equals(getOperationPane().getType())) {
+      boolean isSpace = OperationPaneType.space.equals(getOperationPane().getType());
+      if (isSpace) {
         viewMgrLabel = bundle.getString("GML.space.responsibles").replaceAll("''", "'");
         viewMgrAction =
             "displaySpaceResponsibles('" + currentUserId + "','" + currentSpaceId + "')";
@@ -392,6 +397,15 @@ public abstract class AbstractWindow implements Window {
       }
       getOperationPane().addOperation("", viewMgrLabel, "javascript:" + viewMgrAction + ";",
           "space-or-component-responsibles-operation");
+      if (isSpace && StringUtil.isDefined(currentSpaceId)) {
+        getOperationPane().addOperation("", bundle.getString("GML.permalink.copy.space"),
+            URLUtil.getSimpleURL(URLUtil.URL_SPACE, currentSpaceId), "copy-space-permalink");
+      }
+      if (isComponentInstanceIdDefinedShareable && (!isSpace || componentIsSpaceHomepage)) {
+        getOperationPane().addOperation("", bundle.getString("GML.permalink.copy.application"),
+            URLUtil.getSimpleURL(URLUtil.URL_COMPONENT, currentComponentId),
+            "copy-application-permalink");
+      }
     }
   }
 
