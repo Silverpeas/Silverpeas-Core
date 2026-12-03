@@ -31,6 +31,7 @@ import org.silverpeas.kernel.test.extension.EnableSilverTestEnv;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.Month;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -55,7 +56,8 @@ class ContentManagementEngineGenericSearchTest {
     assertThat(statement.getWhere(),
         is(" CMC.authorId = ? AND  CMC.creationDate < ?  AND  CMC.creationDate > ? "));
     assertThat(statement.getWhereParameters(), contains(2,
-        Date.valueOf(LocalDate.of(2026, 12, 31)), Date.valueOf(LocalDate.of(2026, 1, 1))));
+        Date.valueOf(LocalDate.of(2026, Month.DECEMBER, 31)),
+        Date.valueOf(LocalDate.of(2026, Month.JANUARY, 1))));
   }
 
   @Test
@@ -68,6 +70,6 @@ class ContentManagementEngineGenericSearchTest {
   @Test
   void anAuthorThatIsNotAnIdentifierIsRejected() {
     assertThrows(IllegalArgumentException.class,
-        () -> engine.getPositionsByGenericSearch("2 OR 1=1", null, null));
+        () -> engine.getPositionsByGenericSearch("jdoe", null, null));
   }
 }
