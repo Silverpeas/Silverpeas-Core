@@ -110,6 +110,9 @@
          v-if="displayCancelDeletion"
          v-on:click.prevent.stop="$emit('notification-cancel-deletion',notification)">${cancelDeletionLabel}</a>
     </silverpeas-fade-transition>
-    <div class="user-notification-content" v-if="displayContent" v-html="notification.content"></div>
+    <div class="user-notification-content"
+         v-if="displayContent"
+         v-on:click="handleContentClick"
+         v-html="notification.content"></div>
   </div>
 </silverpeas-component-template>
