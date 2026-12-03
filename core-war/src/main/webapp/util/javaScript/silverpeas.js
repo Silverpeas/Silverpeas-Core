@@ -3041,26 +3041,32 @@ if (typeof window.sp === 'undefined') {
   };
   sp.listPane = sp.arrayPane;
 
-  document.addEventListener('click', function(event) {
-    if (event.defaultPrevented || !(event.target instanceof Element)) {
-      return;
+  sp.copyPermalink = async function(path) {
+    const permalink = new URL(path, window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(permalink);
+    } catch (error) {
+      // The Clipboard API may be unavailable on HTTP or blocked by browser permissions.
+      const input = document.createElement('textarea');
+      input.value = permalink;
+      input.readOnly = true;
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      try {
+        input.select();
+        if (!document.execCommand('copy')) {
+          throw new Error('Clipboard copy failed');
+        }
+      } catch (copyError) {
+        window.prompt('', permalink);
+        return;
+      } finally {
+        input.remove();
+      }
     }
-    const link = event.target.closest('#copy-space-permalink a, #copy-application-permalink a');
-    if (!link) {
-      return;
-    }
-    event.preventDefault();
-    const showLink = function() {
-      window.prompt(link.textContent.trim(), link.href);
-    };
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(link.href).then(function() {
-        notyInfo(sp.i18n.get('GML.permalink.copy.ok'));
-      }, showLink);
-    } else {
-      showLink();
-    }
-  }, true);
+    notyInfo(sp.i18n.get('GML.permalink.copy.ok'));
+  };
 
   /**
    * @deprecated use instead sp.formRequest

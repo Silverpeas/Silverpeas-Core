@@ -39,6 +39,7 @@ import org.silverpeas.core.template.SilverpeasTemplate;
 import org.silverpeas.core.template.SilverpeasTemplates;
 import org.silverpeas.core.util.ArrayUtil;
 import org.silverpeas.core.util.URLUtil;
+import org.silverpeas.core.util.WebEncodeHelper;
 import org.silverpeas.kernel.bundle.LocalizationBundle;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.util.StringUtil;
@@ -399,14 +400,21 @@ public abstract class AbstractWindow implements Window {
           "space-or-component-responsibles-operation");
       if (isSpace && StringUtil.isDefined(currentSpaceId)) {
         getOperationPane().addOperation("", bundle.getString("GML.permalink.copy.space"),
-            URLUtil.getSimpleURL(URLUtil.URL_SPACE, currentSpaceId), "copy-space-permalink");
+            copyPermalinkAction(URLUtil.URL_SPACE, currentSpaceId), "copy-space-permalink");
       }
       if (isComponentInstanceIdDefinedShareable && (!isSpace || componentIsSpaceHomepage)) {
         getOperationPane().addOperation("", bundle.getString("GML.permalink.copy.application"),
-            URLUtil.getSimpleURL(URLUtil.URL_COMPONENT, currentComponentId),
+            copyPermalinkAction(URLUtil.URL_COMPONENT, currentComponentId),
             "copy-application-permalink");
       }
     }
+  }
+
+  private static String copyPermalinkAction(int urlType, String id) {
+    String permalink = URLUtil.getSimpleURL(urlType, id);
+    String encoded = WebEncodeHelper.javaStringToHtmlString(
+        WebEncodeHelper.javaStringToJsString(permalink));
+    return "javascript:sp.copyPermalink('" + encoded + "');";
   }
 
   @Override

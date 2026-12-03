@@ -80,7 +80,7 @@ class AbstractWindowTest {
     window.addSpaceOrComponentOperations();
 
     verify(pane).addOperation("", "Copier le lien de l'espace",
-        "/silverpeas/Space/WA12", "copy-space-permalink");
+        "javascript:sp.copyPermalink('\\/silverpeas\\/Space\\/WA12');", "copy-space-permalink");
     verify(pane, never()).addOperation(anyString(), anyString(), anyString(),
         eq("copy-application-permalink"));
   }
@@ -94,7 +94,8 @@ class AbstractWindowTest {
     window.addSpaceOrComponentOperations();
 
     verify(pane).addOperation("", "Copier le lien de l'application",
-        "/silverpeas/Component/kmelia42", "copy-application-permalink");
+        "javascript:sp.copyPermalink('\\/silverpeas\\/Component\\/kmelia42');",
+        "copy-application-permalink");
     verify(pane, never()).addOperation(anyString(), anyString(), anyString(),
         eq("copy-space-permalink"));
   }
@@ -125,8 +126,9 @@ class AbstractWindowTest {
 
     verify(pane).setType(OperationPaneType.space);
     verify(pane).addOperation("", "Copier le lien de l'espace",
-        "/silverpeas/Space/WA12", "copy-space-permalink");
+        "javascript:sp.copyPermalink('\\/silverpeas\\/Space\\/WA12');", "copy-space-permalink");
     verify(pane).addOperation("", "Copier le lien de l'application",
-        "/silverpeas/Component/kmelia42", "copy-application-permalink");
+        "javascript:sp.copyPermalink('\\/silverpeas\\/Component\\/kmelia42');",
+        "copy-application-permalink");
   }
 }
