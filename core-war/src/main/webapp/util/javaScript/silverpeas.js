@@ -3041,6 +3041,27 @@ if (typeof window.sp === 'undefined') {
   };
   sp.listPane = sp.arrayPane;
 
+  document.addEventListener('click', function(event) {
+    if (event.defaultPrevented || !(event.target instanceof Element)) {
+      return;
+    }
+    const link = event.target.closest('#copy-space-permalink a, #copy-application-permalink a');
+    if (!link) {
+      return;
+    }
+    event.preventDefault();
+    const showLink = function() {
+      window.prompt(link.textContent.trim(), link.href);
+    };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(link.href).then(function() {
+        notyInfo(sp.i18n.get('GML.permalink.copy.ok'));
+      }, showLink);
+    } else {
+      showLink();
+    }
+  }, true);
+
   /**
    * @deprecated use instead sp.formRequest
    */
