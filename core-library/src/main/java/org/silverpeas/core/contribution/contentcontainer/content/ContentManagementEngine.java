@@ -516,7 +516,7 @@ public class ContentManagementEngine implements Serializable {
 
   private static java.sql.Date asSQLDate(final String date) {
     try {
-      return new java.sql.Date(DateUtil.parseDate(date).getTime());
+      return new java.sql.Date(Objects.requireNonNull(DateUtil.parseDate(date)).getTime());
     } catch (ParseException e) {
       throw new IllegalArgumentException(e);
     }

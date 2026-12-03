@@ -103,6 +103,7 @@ import static org.silverpeas.core.webapi.pdc.PdcClassificationEntity.*;
 @Authorized
 public class PdcPredefinedClassificationResource extends RESTWebService {
 
+  private static final String NODE_ID_PARAM = "nodeId";
   private static final String BASE_URI_PATH = PdcClassificationResource.PATH +
       "/{componentId:[a-zA-Z]+[0-9]+}";
   @Inject
@@ -137,7 +138,7 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
     super.validateUserAuthorization(validation);
     HttpServletRequest request = getHttpServletRequest();
     if (!HttpMethod.GET.equals(request.getMethod()) &&
-        !rights.canPredefineClassification(getUser(), request.getParameter("nodeId"),
+        !rights.canPredefineClassification(getUser(), request.getParameter(NODE_ID_PARAM),
             getComponentId())) {
       throw new WebApplicationException(Status.FORBIDDEN);
     }
@@ -178,7 +179,7 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
   @GET
   @Produces({MediaType.APPLICATION_JSON})
   public PdcClassificationEntity getPredefinedPdCClassificationForContentsInNode(
-      @QueryParam("nodeId") String nodeId) {
+      @QueryParam(NODE_ID_PARAM) String nodeId) {
     try {
       PdcClassification theClassification = pdcServiceProvider().
           findPredefinedClassificationForContentsIn(nodeId, getComponentId());
@@ -213,7 +214,7 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
   @POST
   @Produces(MediaType.APPLICATION_JSON)
   @Consumes(MediaType.APPLICATION_JSON)
-  public Response createPredefinedPdcClassification(@QueryParam("nodeId") String nodeId,
+  public Response createPredefinedPdcClassification(@QueryParam(NODE_ID_PARAM) String nodeId,
       final PdcClassificationEntity classification) {
     PdcClassification alreadyExistingClassification =
         pdcServiceProvider().getPredefinedClassification(nodeId, getComponentId());
@@ -271,7 +272,7 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
   @Produces(MediaType.APPLICATION_JSON)
   @Consumes(MediaType.APPLICATION_JSON)
   public PdcClassificationEntity updatePredefinedPdcClassification(
-      @QueryParam("nodeId") String nodeId, final PdcClassificationEntity classification) {
+      @QueryParam(NODE_ID_PARAM) String nodeId, final PdcClassificationEntity classification) {
     try {
       PdcClassification classificationToUpdate = pdcServiceProvider().
           findPredefinedClassificationForContentsIn(nodeId, getComponentId());
@@ -315,7 +316,7 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
   }
 
   private PdcClassification fromWebEntity(final PdcClassificationEntity entity) {
-    String nodeId = getUri().getQueryParameters().getFirst("nodeId");
+    String nodeId = getUri().getQueryParameters().getFirst(NODE_ID_PARAM);
     PdcClassification classification =
         aPredefinedPdcClassificationForComponentInstance(getComponentId()).
             forNode(nodeId).
@@ -340,7 +341,7 @@ public class PdcPredefinedClassificationResource extends RESTWebService {
     URI uri;
     if (classification.isPredefinedForANode()) {
       uri = getUri().getBaseUriBuilder().path(BASE_URI_PATH)
-          .queryParam("nodeId", classification.getNodeId())
+          .queryParam(NODE_ID_PARAM, classification.getNodeId())
           .build(classification.getComponentInstanceId());
     } else {
       uri = getUri().getBaseUriBuilder().path(BASE_URI_PATH).build(classification.
