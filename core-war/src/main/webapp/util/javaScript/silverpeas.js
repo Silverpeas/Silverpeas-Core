@@ -3043,27 +3043,16 @@ if (typeof window.sp === 'undefined') {
 
   sp.copyPermalink = async function(path) {
     const permalink = new URL(path, window.location.origin).href;
+    if (!navigator.clipboard) {
+      window.prompt('', permalink);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(permalink);
-    } catch (error) {
-      // The Clipboard API may be unavailable on HTTP or blocked by browser permissions.
-      const input = document.createElement('textarea');
-      input.value = permalink;
-      input.readOnly = true;
-      input.style.position = 'fixed';
-      input.style.opacity = '0';
-      document.body.appendChild(input);
-      try {
-        input.select();
-        if (!document.execCommand('copy')) {
-          throw new Error('Clipboard copy failed');
-        }
-      } catch (copyError) {
-        window.prompt('', permalink);
-        return;
-      } finally {
-        input.remove();
-      }
+    } catch {
+      // If the browser denies clipboard access, let the user copy the link manually.
+      window.prompt('', permalink);
+      return;
     }
     notyInfo(sp.i18n.get('GML.permalink.copy.ok'));
   };
