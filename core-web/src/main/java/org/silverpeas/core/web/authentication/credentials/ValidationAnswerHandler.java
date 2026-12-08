@@ -28,6 +28,7 @@ import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.security.encryption.cipher.CryptMD5;
 import org.silverpeas.core.web.util.VolatileSecurityTokenSupplier;
 import org.silverpeas.kernel.logging.SilverLogger;
+import org.silverpeas.kernel.util.StringUtil;
 
 import javax.inject.Inject;
 import javax.servlet.http.HttpServletRequest;
@@ -38,6 +39,13 @@ import javax.servlet.http.HttpServletRequest;
  */
 @Service
 public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler {
+
+  /**
+   * Name of the session attribute carrying the unique identifier of the user who has correctly
+   * answered its personal question, and then whose the password can be reset.
+   */
+  static final String PASSWORD_RESET_USER_ID = "Silverpeas.PasswordReset.UserId";
+  private static final String LOGIN_ERROR_DESTINATION = "/Login?ErrorCode=2";
 
   @Inject
   private VolatileSecurityTokenSupplier tokenSupplier;
@@ -52,21 +60,23 @@ public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler
     String login = request.getParameter("Login");
     String domainId = request.getParameter("DomainId");
     String answer = request.getParameter("answer");
-    boolean encryptedAnswer = getAuthenticationSettings().getBoolean("loginAnswerEncrypted", false);
+    if (!isPasswordResetByPersonalQuestionEnabled()) {
+      return LOGIN_ERROR_DESTINATION;
+    }
 
     try {
       String userId = getAdminService().getUserIdByLoginAndDomain(login, domainId);
       UserDetail userDetail = getAdminService().getUserDetail(userId);
+      if (!hasPersonalQuestion(userDetail)) {
+        // the password of a user without any personal question cannot be reset this way
+        return LOGIN_ERROR_DESTINATION;
+      }
       request.setAttribute("userDetail", userDetail);
       request.setAttribute("userLanguage", userDetail.getUserPreferences().getLanguage());
 
-      // encrypt answer if needed
-      if (encryptedAnswer) {
-        answer = CryptMD5.encrypt(answer);
-      }
-
-      if (answer.equals(userDetail.getLoginAnswer())) {
+      if (isTheAnswerToThePersonalQuestion(answer, userDetail)) {
         var tokens = tokenSupplier.generate();
+        request.getSession().setAttribute(PASSWORD_RESET_USER_ID, userId);
         request.setAttribute("token1", tokens.getFirst());
         request.setAttribute("token2", tokens.getSecond());
         return getGeneral().getString("userResetPasswordPage");
@@ -78,7 +88,21 @@ public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler
     } catch (Exception e) {
       SilverLogger.getLogger(this)
           .error("validation answer error with login {0}", new String[]{login}, e);
-      return "/Login?ErrorCode=2";
+      return LOGIN_ERROR_DESTINATION;
     }
+  }
+
+  private static boolean hasPersonalQuestion(UserDetail user) {
+    return StringUtil.isDefined(user.getLoginQuestion()) &&
+        StringUtil.isDefined(user.getLoginAnswer());
+  }
+
+  private boolean isTheAnswerToThePersonalQuestion(String answer, UserDetail user) {
+    if (!StringUtil.isDefined(answer)) {
+      return false;
+    }
+    boolean encryptedAnswer = getAuthenticationSettings().getBoolean("loginAnswerEncrypted", false);
+    String givenAnswer = encryptedAnswer ? CryptMD5.encrypt(answer) : answer;
+    return givenAnswer.equals(user.getLoginAnswer());
   }
 }

@@ -25,6 +25,8 @@ package org.silverpeas.core.web.authentication.credentials;
 
 import javax.inject.Inject;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
+import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.security.authentication.AuthenticationCredential;
 import org.silverpeas.core.web.util.VolatileSecurityTokenSupplier;
@@ -37,6 +39,8 @@ import org.silverpeas.kernel.logging.SilverLogger;
 @Service
 public class ChangePasswordHandler extends ChangePasswordFunctionHandler {
 
+  private static final String LOGIN_DESTINATION = "/Login";
+
   @Inject
   private VolatileSecurityTokenSupplier tokenSupplier;
 
@@ -47,28 +51,37 @@ public class ChangePasswordHandler extends ChangePasswordFunctionHandler {
 
   @Override
   public String doAction(HttpServletRequest request) {
-    String login = request.getParameter("Login");
-    String domainId = request.getParameter("DomainId");
     String password = request.getParameter("password");
     String checkId = request.getParameter("checkId");
     String token1 = request.getParameter("token1");
     String token2 = request.getParameter("token2");
+    if (!isPasswordResetByPersonalQuestionEnabled()) {
+      return LOGIN_DESTINATION;
+    }
+    // the password reset is only for the user who has answered its personal question before, and
+    // not for the one whose the login is passed in the request
+    HttpSession session = request.getSession();
+    String userId = (String) session.getAttribute(ValidationAnswerHandler.PASSWORD_RESET_USER_ID);
+    if (userId == null) {
+      SilverLogger.getLogger(this).error("password reset without any answer validated before");
+      return LOGIN_DESTINATION;
+    }
     try {
       // Reset password.
       assertPasswordHasBeenCorrectlyChecked(checkId, password);
       tokenSupplier.consume(token1, token2);
-
+      session.removeAttribute(ValidationAnswerHandler.PASSWORD_RESET_USER_ID);
+      UserDetail user = getAdminService().getUserDetail(userId);
       AuthenticationCredential credential = AuthenticationCredential
-          .newWithAsLogin(login)
-          .withAsDomainId(domainId);
+          .newWithAsLogin(user.getLogin())
+          .withAsDomainId(user.getDomainId());
       getAuthenticator().resetPassword(credential, password);
-
-      return "/AuthenticationServlet?Login=" + login + "&Password=" + password
-          + "&DomainId=" + domainId;
+      return "/AuthenticationServlet?Login=" + user.getLogin() + "&Password=" + password
+          + "&DomainId=" + user.getDomainId();
     } catch (Exception e) {
       SilverLogger.getLogger(this)
-          .error("change password error with login {0}. Error: {1}", login, e.getMessage());
-      return "/Login";
+          .error("change password error for user {0}. Error: {1}", userId, e.getMessage());
+      return LOGIN_DESTINATION;
     }
   }
 }

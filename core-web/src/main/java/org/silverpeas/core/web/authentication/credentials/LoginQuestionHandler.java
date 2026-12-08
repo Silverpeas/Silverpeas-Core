@@ -38,6 +38,8 @@ import javax.servlet.http.HttpServletRequest;
 @Service
 public class LoginQuestionHandler extends CredentialsFunctionHandler {
 
+  private static final String LOGIN_ERROR_DESTINATION = "/Login?ErrorCode=2";
+
   @Override
   public String getFunction() {
     return "LoginQuestion";
@@ -47,6 +49,9 @@ public class LoginQuestionHandler extends CredentialsFunctionHandler {
   public String doAction(HttpServletRequest request) {
     String login = request.getParameter("Login");
     String domainId = request.getParameter("DomainId");
+    if (!isPasswordResetByPersonalQuestionEnabled()) {
+      return LOGIN_ERROR_DESTINATION;
+    }
     try {
       String userId = getAdminService().getUserIdByLoginAndDomain(login, domainId);
       UserDetail userDetail = UserDetail.getById(userId);
@@ -56,12 +61,12 @@ public class LoginQuestionHandler extends CredentialsFunctionHandler {
         return getGeneral().getString("userLoginQuestionPage");
       } else {
         // page d'erreur : veuillez contacter votre admin
-        return "/Login?ErrorCode=2";
+        return LOGIN_ERROR_DESTINATION;
       }
     } catch (AdminException e) {
       SilverLogger.getLogger(this)
           .error("login question error with login {0}", new String[]{login}, e);
-      return "/Login?ErrorCode=2";
+      return LOGIN_ERROR_DESTINATION;
     }
   }
 }
