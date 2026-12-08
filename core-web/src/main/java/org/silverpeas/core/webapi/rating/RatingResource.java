@@ -23,8 +23,11 @@
  */
 package org.silverpeas.core.webapi.rating;
 
+import org.silverpeas.core.ApplicationServiceProvider;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.annotation.WebService;
+import org.silverpeas.core.contribution.model.Contribution;
+import org.silverpeas.core.contribution.model.ContributionIdentifier;
 import org.silverpeas.core.contribution.rating.model.ContributionRating;
 import org.silverpeas.core.contribution.rating.model.ContributionRatingPK;
 import org.silverpeas.core.contribution.rating.model.RaterRating;
@@ -33,6 +36,7 @@ import org.silverpeas.core.contribution.rating.service.RatingService;
 import org.silverpeas.core.notification.message.MessageNotifier;
 import org.silverpeas.kernel.util.StringUtil;
 import org.silverpeas.core.web.rs.RESTWebService;
+import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 
 import javax.ws.rs.GET;
@@ -79,6 +83,55 @@ public class RatingResource extends RESTWebService {
   }
 
   /**
+   * Gets the identifier of the rated contribution.
+   * @return the local identifier of the contribution in its component instance.
+   */
+  protected String getContributionId() {
+    return contributionId;
+  }
+
+  /**
+   * Gets the type of the rated contribution.
+   * @return the type of the contribution.
+   */
+  protected String getContributionType() {
+    return contributionType;
+  }
+
+  /**
+   * Validates the authorization of the user to read or to set the rating of the targeted
+   * contribution.
+   * <p>
+   * The user has first to be authorized to access the component instance (the default rule of a
+   * {@link org.silverpeas.core.web.rs.ProtectedWebResource}). But, because the rating is the one
+   * of a precise contribution identified in the URI, the access rule defined by the application on
+   * that contribution has also to be satisfied: otherwise any user accessing the application could
+   * rate, by its id, a contribution the application itself wouldn't let him access (for example,
+   * in kmelia, a draft publication of another user). So, when the application is able to resolve
+   * the contribution, the user is required to be authorized to access it
+   * ({@link Contribution#canBeAccessedBy(org.silverpeas.core.admin.user.model.User)}). When the
+   * contribution cannot be resolved (the application defines no transverse service or the id
+   * doesn't map any contribution), only the access to the component instance is checked, as
+   * before.
+   * </p>
+   * @param validation the validation instance to use.
+   */
+  @Override
+  public void validateUserAuthorization(final UserPrivilegeValidation validation) {
+    super.validateUserAuthorization(validation);
+    final ContributionIdentifier id = ContributionIdentifier.from(getComponentId(),
+        getContributionId(), getContributionType());
+    ApplicationServiceProvider.get()
+        .getApplicationServiceById(getComponentId())
+        .flatMap(s -> s.<Contribution>getContributionById(id))
+        .ifPresent(contribution -> {
+          if (!contribution.canBeAccessedBy(getUser())) {
+            throw new WebApplicationException(Status.FORBIDDEN);
+          }
+        });
+  }
+
+  /**
    * Gets the JSON representation of the rating associated to defined content.
    * @return the response to the HTTP GET request with the JSON representation of the rating.
    */
@@ -109,11 +162,11 @@ public class RatingResource extends RESTWebService {
   }
 
   private ContributionRatingPK getRatingPK() {
-    return new ContributionRatingPK(contributionId, componentId, contributionType);
+    return new ContributionRatingPK(getContributionId(), getComponentId(), getContributionType());
   }
 
   private RaterRatingPK getRaterRatingPK() {
-    return new RaterRatingPK(contributionId, componentId, contributionType,
+    return new RaterRatingPK(getContributionId(), getComponentId(), getContributionType(),
         UserDetail.from(getUser()));
   }
 
