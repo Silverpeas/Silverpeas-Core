@@ -48,6 +48,13 @@ public class UserCalendarResource extends CalendarResource {
 
   static final String USER_CALENDAR_BASE_URI = "usercalendar";
 
+  /**
+   * Any authenticated user can request the personal calendar of another user: the attendees of
+   * the events planned in it read these events and answer to them through this resource. The
+   * access to the calendars themselves, and then to all their events, is reserved to the owner of
+   * the personal calendar and is checked by the resources reading them.
+   * @param validation the validator of the user privileges.
+   */
   @Override
   public void validateUserAuthorization(final UserPrivilegeValidation validation) {
     if (PersonalComponentInstance.from(getComponentId()).isEmpty() ||
