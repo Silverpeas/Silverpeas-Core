@@ -44,6 +44,7 @@ import org.silverpeas.core.security.authorization.ComponentAccessControl;
 import org.silverpeas.core.security.token.exception.TokenException;
 import org.silverpeas.core.security.token.exception.TokenRuntimeException;
 import org.silverpeas.core.security.token.persistent.PersistentResourceToken;
+import org.silverpeas.core.util.security.SecuritySettings;
 import org.silverpeas.core.ui.DisplayI18NHelper;
 import org.silverpeas.kernel.cache.model.SimpleCache;
 import org.silverpeas.kernel.util.Mutable;
@@ -53,10 +54,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.time.*;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -90,6 +94,8 @@ public class Calendar extends SilverpeasJpaEntity<Calendar, UuidIdentifier> impl
    * The reference to identify the main calendar of an instance
    */
   private static final String MAIN_TITLE_REF = "###main###";
+  private static final Set<String> SUPPORTED_EXTERNAL_PROTOCOLS = Set.of("http", "https");
+  private static final String ALL_DOMAINS = "*";
 
   @Column(name = "instanceId", nullable = false)
   private String componentInstanceId;
@@ -302,11 +308,58 @@ public class Calendar extends SilverpeasJpaEntity<Calendar, UuidIdentifier> impl
 
   /**
    * Sets the URL of an external calendar with which this calendar will be synchronized. The URL
-   * will be used to get the content of the external calendar.
+   * will be used to get the content of the external calendar. Only external calendars accessible
+   * by HTTP or by HTTPS, and whose domain is allowed, are supported.
    * @param calendarUrl the URL of a calendar external to Silverpeas.
+   * @throws IllegalArgumentException if the URL isn't an HTTP or an HTTPS one of an allowed
+   * domain.
+   * @see #isAllowedExternalCalendarUrl(URL)
    */
   public void setExternalCalendarUrl(final URL calendarUrl) {
+    if (!isAllowedExternalCalendarUrl(calendarUrl)) {
+      throw new IllegalArgumentException(
+          "Only the external calendars of an allowed domain, by HTTP or by HTTPS, are supported");
+    }
     this.externalUrl = calendarUrl.toString();
+  }
+
+  /**
+   * Is the specified URL the one of an external calendar with which a calendar can be
+   * synchronized? Only external calendars accessible by HTTP or by HTTPS are supported, so that
+   * no other resource of the server, like a local file, is fetched. Moreover, the origin of the URL
+   * (its scheme, its host and its port) must be among the domains allowed in the security settings,
+   * unless all of them are allowed.
+   * @param calendarUrl the URL of a calendar external to Silverpeas.
+   * @return true if the URL is an HTTP or an HTTPS one of an allowed domain, false otherwise.
+   * @see SecuritySettings#getAllowedDomainsForExternalCalendars()
+   */
+  public static boolean isAllowedExternalCalendarUrl(final URL calendarUrl) {
+    if (calendarUrl == null || !SUPPORTED_EXTERNAL_PROTOCOLS.contains(calendarUrl.getProtocol())) {
+      return false;
+    }
+    final List<String> allowedDomains = SecuritySettings.getAllowedDomainsForExternalCalendars();
+    final String origin =
+        originOf(calendarUrl.getProtocol(), calendarUrl.getHost(), calendarUrl.getPort());
+    return allowedDomains.contains(ALL_DOMAINS) || allowedDomains.stream()
+        .map(Calendar::originOf)
+        .anyMatch(origin::equals);
+  }
+
+  private static String originOf(final String domain) {
+    try {
+      final URI uri = new URI(domain);
+      return uri.getScheme() == null || uri.getHost() == null ? "" :
+          originOf(uri.getScheme(), uri.getHost(), uri.getPort());
+    } catch (URISyntaxException e) {
+      return "";
+    }
+  }
+
+  private static String originOf(final String scheme, final String host, final int port) {
+    final String protocol = scheme.toLowerCase(Locale.ROOT);
+    final int defaultPort = "https".equals(protocol) ? 443 : 80;
+    final String portPart = port == -1 || port == defaultPort ? "" : ":" + port;
+    return protocol + "://" + host.toLowerCase(Locale.ROOT) + portPart;
   }
 
   /**
@@ -540,18 +593,27 @@ public class Calendar extends SilverpeasJpaEntity<Calendar, UuidIdentifier> impl
 
   @Override
   public boolean canBeModifiedBy(final User user) {
-    return AuthorizationRequestCache.canBeModifiedBy(user, getId(), u -> {
-      if (isMain()) {
-        return false;
-      }
-      final ComponentAccessControl componentAccessControl = ComponentAccessControl.get();
-      final Set<SilverpeasRole> roles = componentAccessControl
-          .getUserRoles(u.getId(), getComponentInstanceId(),
-              AccessControlContext.init().onOperationsOf(AccessControlOperation.MODIFICATION));
-      return componentAccessControl.isUserAuthorized(roles) &&
-          Optional.ofNullable(SilverpeasRole.getHighestFrom(roles))
-              .filter(r -> r.isGreaterThanOrEquals(ADMIN)).isPresent();
-    });
+    return AuthorizationRequestCache.canBeModifiedBy(user, getId(),
+        u -> !isMain() && canBeManagedBy(u));
+  }
+
+  /**
+   * Can the specified user manage this calendar? Managing a calendar is to create it, to modify
+   * its properties, to synchronize it with its external counterpart or to import events into it.
+   * Only the administrators of the component instance to which the calendar belongs can manage it;
+   * for a personal calendar, it is its owner. Unlike the modification, the main calendar of a
+   * component instance can be managed.
+   * @param user a user in Silverpeas.
+   * @return true if the user can manage this calendar, false otherwise.
+   */
+  public boolean canBeManagedBy(final User user) {
+    final ComponentAccessControl componentAccessControl = ComponentAccessControl.get();
+    final Set<SilverpeasRole> roles = componentAccessControl
+        .getUserRoles(user.getId(), getComponentInstanceId(),
+            AccessControlContext.init().onOperationsOf(AccessControlOperation.MODIFICATION));
+    return componentAccessControl.isUserAuthorized(roles) &&
+        Optional.ofNullable(SilverpeasRole.getHighestFrom(roles))
+            .filter(r -> r.isGreaterThanOrEquals(ADMIN)).isPresent();
   }
 
   private void notify(ResourceEvent.Type type, Calendar... events) {

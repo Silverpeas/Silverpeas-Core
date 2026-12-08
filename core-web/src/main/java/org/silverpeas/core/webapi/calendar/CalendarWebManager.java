@@ -291,6 +291,8 @@ public class CalendarWebManager {
    * Saves the given calendar.<br>
    * This method handles also a common behavior the UI must have between each way a calendar is
    * saved (from a controller, a WEB service...)
+   * <p>Throws a forbidden WEB application exception if the current user cannot create the
+   * calendar, or cannot modify it when it already exists.</p>
    * @param calendar the calendar to save.
    * @return the calendar.
    */
@@ -298,7 +300,9 @@ public class CalendarWebManager {
     User owner = User.getCurrentRequester();
     String successfulMessageKey = calendar.isPersisted() ? "calendar.message.calendar.updated" :
         "calendar.message.calendar.created";
-    if (calendar.isPersisted() && !calendar.canBeModifiedBy(User.getCurrentRequester())) {
+    boolean authorized = calendar.isPersisted() ? calendar.canBeModifiedBy(owner) :
+        calendar.canBeManagedBy(owner);
+    if (!authorized) {
       throw new WebApplicationException(Response.Status.FORBIDDEN);
     }
     calendar.save();
@@ -351,13 +355,17 @@ public class CalendarWebManager {
 
   /**
    * Synchronizes the given calendar.
-   * <p>Throws a forbidden WEB application exception if the calendar is not a synchronized one</p>
+   * <p>Throws a forbidden WEB application exception if the calendar is not a synchronized one or
+   * if the current user cannot modify it.</p>
    * @param calendar the calendar to synchronize.
    */
   protected void synchronizeCalendar(final Calendar calendar) throws ImportException {
     if (calendar.getExternalCalendarUrl() == null) {
       throw new WebApplicationException("aimed calendar is not a synchronized one",
           Response.Status.FORBIDDEN);
+    }
+    if (!calendar.canBeModifiedBy(User.getCurrentRequester())) {
+      throw new WebApplicationException(Response.Status.FORBIDDEN);
     }
     final String calendarTitle = calendar.getTitle();
     final String calendarId = calendar.getId();
@@ -375,10 +383,16 @@ public class CalendarWebManager {
 
   /**
    * Imports the calendar events into the specified calendar from the specified input stream.
+   * <p>Throws a forbidden WEB application exception if the current user cannot manage the
+   * calendar.</p>
+   * @param calendar the calendar into which the events are imported.
    * @param inputStream an input stream from which the serialized calendar events can be imported.
    */
   protected void importEventsAsICalendarFormat(final Calendar calendar, final InputStream inputStream)
       throws ImportException {
+    if (!calendar.canBeManagedBy(User.getCurrentRequester())) {
+      throw new WebApplicationException(Response.Status.FORBIDDEN);
+    }
     final String calendarTitle = calendar.getTitle();
     final String calendarId = calendar.getId();
     silverLogger.info("start event import into calendar {0} (id={1})", calendarTitle, calendarId);

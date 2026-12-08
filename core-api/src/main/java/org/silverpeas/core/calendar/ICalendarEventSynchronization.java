@@ -50,6 +50,7 @@ import org.silverpeas.kernel.logging.SilverLogger;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
 import java.text.ParseException;
 import java.time.Duration;
 import java.time.Instant;
@@ -154,15 +155,22 @@ public class ICalendarEventSynchronization implements Initialization {
    * @param calendar a synchronized calendar in Silverpeas.
    * @return the result of the synchronization with the number of events that was added, updated
    * and deleted in the calendar.
-   * @throws ImportException exception thrown if the synchronization fails.
+   * @throws ImportException exception thrown if the synchronization fails, among others when the
+   * URL of the external calendar isn't an HTTP or an HTTPS one of an allowed domain.
    */
   public ICalendarImportResult synchronize(final Calendar calendar) throws ImportException {
     if (!calendar.isSynchronized() || !calendar.isPersisted()) {
       throw new IllegalArgumentException(
           "The calendar " + calendar.getId() + " isn't a synchronized!");
     }
+    final URL externalCalendarUrl = calendar.getExternalCalendarUrl();
+    if (!Calendar.isAllowedExternalCalendarUrl(externalCalendarUrl)) {
+      throw new ImportException(format(SYNCHRONIZATION_ERROR_MSG, calendar.getId(),
+          calendar.getComponentInstanceId(),
+          "the synchronization link isn't an HTTP(S) one of an allowed domain"));
+    }
     try {
-      InputStream source = (InputStream) calendar.getExternalCalendarUrl().getContent();
+      InputStream source = (InputStream) externalCalendarUrl.getContent();
       return synchronizeCalendarFrom(calendar, source);
     } catch (IOException e) {
       final String message = format(SYNCHRONIZATION_ERROR_MSG, calendar.getId(),
