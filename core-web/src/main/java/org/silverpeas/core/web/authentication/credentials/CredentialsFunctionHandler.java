@@ -138,6 +138,17 @@ public abstract class CredentialsFunctionHandler implements HttpFunctionHandler 
     return authenticationSettings;
   }
 
+  /**
+   * Is the reset of a forgotten password by answering a personal question enabled? It is enabled
+   * only when the forgotten password feature is set with the personal question behaviour.
+   *
+   * @return true if the users can reset their forgotten password by answering their personal
+   * question, false otherwise.
+   */
+  protected boolean isPasswordResetByPersonalQuestionEnabled() {
+    return "personalQuestion".equalsIgnoreCase(getGeneral().getString("forgottenPwdActive", ""));
+  }
+
   protected void renewSecurityToken(HttpServletRequest request) {
     SynchronizerTokenService tokenService = SynchronizerTokenService.getInstance();
     tokenService.setUpNavigationTokens(request);
