@@ -51,6 +51,7 @@ import org.silverpeas.core.io.upload.UploadedFile;
 import org.silverpeas.core.pdc.pdc.model.PdcPosition;
 import org.silverpeas.core.reminder.DurationReminder;
 import org.silverpeas.core.reminder.Reminder;
+import org.silverpeas.core.security.authorization.ComponentAccessControl;
 import org.silverpeas.kernel.util.Mutable;
 import org.silverpeas.kernel.util.Pair;
 import org.silverpeas.kernel.util.StringUtil;
@@ -62,6 +63,7 @@ import org.silverpeas.core.rs.doc.BadRequest;
 import org.silverpeas.core.rs.doc.NotFound;
 import org.silverpeas.core.webapi.reminder.ReminderEntity;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -110,6 +112,9 @@ import static org.silverpeas.core.webapi.calendar.CalendarWebManager.assertEntit
 @Authorized
 public class CalendarResource extends AbstractCalendarResource {
 
+  @Inject
+  private ComponentAccessControl componentAccessControl;
+
   /**
    * Gets the JSON representation of a list of calendar.
    * If it doesn't exist, a 404 HTTP code is returned.
@@ -124,6 +129,7 @@ public class CalendarResource extends AbstractCalendarResource {
   @GET
   @Produces(MediaType.APPLICATION_JSON)
   public List<CalendarEntity> getCalendars() {
+    assertUserCanAccessCalendars();
     List<Calendar> calendars =
         process(() -> getCalendarWebManager().getCalendarsHandledBy(getComponentId())).execute();
     return asWebEntities(calendars);
@@ -249,6 +255,7 @@ public class CalendarResource extends AbstractCalendarResource {
   public Response exportCalendarAsICalendarFormat(@PathParam("calendarId") String calendarId) {
     final Calendar calendar = process(() -> Calendar.getById(calendarId)).execute();
     assertDataConsistency(getComponentId(), calendar);
+    assertUserCanAccess(calendar);
     return Response.ok((StreamingOutput) output -> {
       try {
         final ExportDescriptor descriptor = ExportDescriptor
@@ -352,6 +359,7 @@ public class CalendarResource extends AbstractCalendarResource {
   @Produces(MediaType.APPLICATION_JSON)
   public List<CalendarEventOccurrenceEntity> getNextEventOccurrences(
       @QueryParam("limit") Integer limit) {
+    assertUserCanAccessCalendars();
     return process(() -> {
       // read request parameters
       CalendarEventOccurrenceRequestParameters params = RequestParameterDecoder
@@ -361,7 +369,7 @@ public class CalendarResource extends AbstractCalendarResource {
           .getNextEventOccurrences(singletonList(getComponentId()),
               params.getCalendarIdsToExclude(), params.getUsers(), params.getCalendarIdsToInclude(),
               getZoneId(), limit);
-      return occurrences.map(this::asOccurrenceWebEntity).collect(Collectors.toList());
+      return occurrences.map(this::asOccurrenceWebEntity).toList();
     }).execute();
   }
 
@@ -382,6 +390,7 @@ public class CalendarResource extends AbstractCalendarResource {
       CalendarResourceURIs.CALENDAR_EVENT_OCCURRENCE_URI_PART)
   @Produces(MediaType.APPLICATION_JSON)
   public List<ParticipantCalendarEventOccurrencesEntity> getAllEventOccurrencesFrom() {
+    assertUserCanAccessCalendars();
     CalendarEventOccurrenceRequestParameters params = RequestParameterDecoder
         .decode(getHttpRequest(), CalendarEventOccurrenceRequestParameters.class);
     final LocalDate startDate = params.getStartDateOfWindowTime().toLocalDate();
@@ -412,6 +421,7 @@ public class CalendarResource extends AbstractCalendarResource {
       @PathParam("calendarId") String calendarId) {
     Calendar calendar = Calendar.getById(calendarId);
     assertDataConsistency(getComponentId(), calendar);
+    assertUserCanAccess(calendar);
     CalendarEventOccurrenceRequestParameters params = RequestParameterDecoder
         .decode(getHttpRequest(), CalendarEventOccurrenceRequestParameters.class);
     final LocalDate startDate = params.getStartDateOfWindowTime().toLocalDate();
@@ -870,7 +880,30 @@ public class CalendarResource extends AbstractCalendarResource {
     return "org.silverpeas.calendar.multilang.calendarBundle";
   }
 
-  private CalendarWebManager getCalendarWebManager() {
+  /**
+   * Asserts the current user can access the calendars of the component instance, and then all
+   * their events, otherwise an HTTP 403 error is sent back. For a personal component instance,
+   * only its owner can; the other users get only the events they are allowed to see, through the
+   * resources of these events.
+   */
+  private void assertUserCanAccessCalendars() {
+    if (!componentAccessControl.isUserAuthorized(getUser().getId(), getComponentId())) {
+      throw new WebApplicationException(FORBIDDEN);
+    }
+  }
+
+  /**
+   * Asserts the current user can access the specified calendar, and then all its events,
+   * otherwise an HTTP 403 error is sent back.
+   * @param calendar the calendar to access.
+   */
+  private void assertUserCanAccess(final Calendar calendar) {
+    if (!calendar.canBeAccessedBy(getUser())) {
+      throw new WebApplicationException(FORBIDDEN);
+    }
+  }
+
+  protected CalendarWebManager getCalendarWebManager() {
     return CalendarWebManager.get(getComponentId());
   }
 
