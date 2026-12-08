@@ -231,7 +231,9 @@ public class CalendarEntity implements WebEntity {
    * System data are not merged (id, creation date, update date, ...)
    * @param calendar the calendar which will get the new data.
    * @return the given calendar instance with merged data.
-   * @throw javax.ws.javax.ws.rs.WebApplicationException if given calendar does not exist.
+   * @throw javax.ws.javax.ws.rs.WebApplicationException if given calendar does not exist, or with
+   * a 400 HTTP code if the URL of the external calendar isn't an HTTP or an HTTPS one of an
+   * allowed domain.
    */
   public Calendar merge(Calendar calendar) {
     calendar.setTitle(getTitle());
@@ -240,6 +242,8 @@ public class CalendarEntity implements WebEntity {
         calendar.setExternalCalendarUrl(getExternalUrl().toURL());
       } catch (MalformedURLException e) {
         throw new WebApplicationException(e);
+      } catch (IllegalArgumentException e) {
+        throw new WebApplicationException(e.getMessage(), Response.Status.BAD_REQUEST);
       }
     }
     if (isDefined(getZoneId())) {

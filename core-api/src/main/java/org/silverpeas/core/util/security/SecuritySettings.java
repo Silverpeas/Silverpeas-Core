@@ -219,6 +219,17 @@ public class SecuritySettings {
   }
 
   /**
+   * Gets the domains of the external calendars with which the calendars in Silverpeas can be
+   * synchronized. A domain is an origin, that is to say a scheme, a host and optionally a port, like
+   * https://calendar.google.com. The * value allows them all, which is the default when the
+   * property isn't valued.
+   * @return a list of origins, or a list with only * if all the domains are allowed.
+   */
+  public static List<String> getAllowedDomainsForExternalCalendars() {
+    return getAllowedHosts("security.external.calendar.domains.allowed", "*");
+  }
+
+  /**
    * Are the scripts allowed to load their code from the files attached to the contributions?
    * Those files are uploaded by the users themselves, so their code is by default not trusted.
    * @return true only if such scripts are explicitly allowed, false otherwise.

@@ -23,10 +23,10 @@
  */
 package org.silverpeas.core.calendar;
 
-import org.apache.commons.io.FilenameUtils;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.arquillian.junit.Arquillian;
 import org.jboss.shrinkwrap.api.Archive;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -41,9 +41,17 @@ import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
 import org.silverpeas.core.test.integration.SQLRequester;
 
 import javax.inject.Inject;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.MalformedURLException;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URL;
-import java.text.MessageFormat;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -53,6 +61,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.greaterThan;
@@ -70,19 +79,20 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
    */
   private static final String CALENDAR_ID = "ID_CAL_WITHOUT_EVENT";
   /**
-   * URL of an external calendar without any events.
+   * Path of an external calendar without any events.
    */
-  private static final String EMPTY_EXTERNAL_URL =
-      "file://{0}/org/silverpeas/core/calendar/ICAL_EMPTY_TEST_SYNCHRO.ics";
+  private static final String EMPTY_EXTERNAL_CALENDAR =
+      "org/silverpeas/core/calendar/ICAL_EMPTY_TEST_SYNCHRO.ics";
   /**
-   * URL of an external calendar with at least two events.
+   * Path of an external calendar with at least two events.
    */
-  private static final String EXTERNAL_URL =
-      "file://{0}/org/silverpeas/core/calendar/ICAL_TEST_SYNCHRO.ics";
+  private static final String EXTERNAL_CALENDAR =
+      "org/silverpeas/core/calendar/ICAL_TEST_SYNCHRO.ics";
   /**
-   * URL pattern of an external calendar in the tests below.
+   * Path of an external calendar with a lot of events.
    */
-  private static final String PATTERN_EXTERNAL_URL = "file://{0}/org/silverpeas/core/calendar/{1}";
+  private static final String GOOGLE_EXTERNAL_CALENDAR =
+      "org/silverpeas/core/calendar/ICAL-EXPORT-SP-GOO-2017-05-03_00.ics";
   /**
    * Date time to set the last update date of an already imported event in order to simulate the
    * event was updated in the external calendar for some of the synchronization tests below. This
@@ -97,6 +107,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   @Inject
   private ICalendarEventSynchronization synchronization;
 
+  private ICalendarFileServer externalCalendarServer;
   private String emptyExternalUrl;
   private String externalUrl;
 
@@ -117,10 +128,17 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
     List<SQLRequester.ResultLine> events = getCalendarEventTableLinesByCalendarId(CALENDAR_ID);
     assertThat(events.isEmpty(), is(true));
 
-    emptyExternalUrl = getFilePath(EMPTY_EXTERNAL_URL);
-    externalUrl = getFilePath(EXTERNAL_URL);
+    externalCalendarServer =
+        new ICalendarFileServer(mavenTargetDirectoryRule.getResourceTestDirFile().toPath());
+    emptyExternalUrl = externalCalendarServer.getUrlOf(EMPTY_EXTERNAL_CALENDAR);
+    externalUrl = externalCalendarServer.getUrlOf(EXTERNAL_CALENDAR);
 
     OperationContext.fromUser("0");
+  }
+
+  @After
+  public void stopTheExternalCalendarServer() throws IOException {
+    externalCalendarServer.close();
   }
 
   @Test
@@ -273,8 +291,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   @Test
   public void synchronizeAllCalendars() throws Exception {
     Calendar calendar = Calendar.getById("ID_1");
-    String externalCalendarUrl =
-        getFilePath(PATTERN_EXTERNAL_URL, "ICAL-EXPORT-SP-GOO-2017-05-03_00.ics");
+    String externalCalendarUrl = externalCalendarServer.getUrlOf(GOOGLE_EXTERNAL_CALENDAR);
     calendar.setExternalCalendarUrl(new URL(externalCalendarUrl));
     calendar.save();
 
@@ -335,18 +352,67 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
     });
   }
 
-  private String getFilePath(String pattern) {
-    return getFilePath(pattern, "");
-  }
-
-  private String getFilePath(String pattern, String filename) {
-    return FilenameUtils.normalize(
-        MessageFormat.format(pattern, mavenTargetDirectoryRule.getResourceTestDirFile().getPath(),
-            filename), true);
-  }
-
   private LocalDate toLocalDate(final Instant instant) {
     return TemporalConverter.asLocalDate(instant, ZoneId.systemDefault());
   }
+
+  /**
+   * A minimal HTTP server serving the iCalendar files of the tests from a given directory: a
+   * calendar is synchronized only with an external calendar accessible by HTTP or by HTTPS.
+   */
+  private static class ICalendarFileServer implements AutoCloseable {
+
+    private final ServerSocket socket;
+    private final Path root;
+
+    ICalendarFileServer(final Path root) throws IOException {
+      this.root = root.toAbsolutePath().normalize();
+      this.socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+      Thread thread = new Thread(this::serve, "ICalendarFileServer");
+      thread.setDaemon(true);
+      thread.start();
+    }
+
+    String getUrlOf(final String path) {
+      return "http://127.0.0.1:" + socket.getLocalPort() + "/" + path;
+    }
+
+    private void serve() {
+      while (!socket.isClosed()) {
+        try (Socket client = socket.accept()) {
+          answer(client);
+        } catch (IOException e) {
+          // either the server is closed or the request is invalid: go on with the next one
+        }
+      }
+    }
+
+    private void answer(final Socket client) throws IOException {
+      BufferedReader request =
+          new BufferedReader(new InputStreamReader(client.getInputStream(), US_ASCII));
+      String requestLine = request.readLine();
+      String header = request.readLine();
+      while (header != null && !header.isEmpty()) {
+        header = request.readLine();
+      }
+      String[] requestParts = requestLine == null ? new String[0] : requestLine.split(" ");
+      Path file = requestParts.length < 2 ? root :
+          root.resolve(requestParts[1].substring(1)).normalize();
+      OutputStream response = client.getOutputStream();
+      if (file.startsWith(root) && Files.isRegularFile(file)) {
+        byte[] content = Files.readAllBytes(file);
+        response.write(("HTTP/1.0 200 OK\r\nContent-Type: text/calendar\r\nContent-Length: " +
+            content.length + "\r\n\r\n").getBytes(US_ASCII));
+        response.write(content);
+      } else {
+        response.write("HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\n\r\n".getBytes(US_ASCII));
+      }
+      response.flush();
+    }
+
+    @Override
+    public void close() throws IOException {
+      socket.close();
+    }
+  }
 }
-  
