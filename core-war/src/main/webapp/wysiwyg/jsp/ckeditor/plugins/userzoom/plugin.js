@@ -31,7 +31,7 @@ CKEDITOR.plugins.add( 'userzoom', {
 	  // as the name of the widget.
 	  icons: 'userzoom',
 
-	  lang: 'en,fr',
+	  lang: 'de,en,fr',
 
 	  // The plugin initialization logic goes inside this method.
 	  init: function( editor ) {

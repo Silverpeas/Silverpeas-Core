@@ -26,7 +26,7 @@ CKEDITOR.plugins.add('latestpublications', {
   requires: 'widget,dialog,button',
   icons: 'latestpublications',
   hidpi: true,
-  lang: 'en,fr',
+  lang: 'de,en,fr',
   onLoad: function() {
     CKEDITOR.document.appendStyleSheet(this.path + 'styles/toolbar.css');
   },

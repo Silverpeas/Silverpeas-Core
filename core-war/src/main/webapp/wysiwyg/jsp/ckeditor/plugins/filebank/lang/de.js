@@ -23,7 +23,7 @@
  */
 
 CKEDITOR.plugins.setLang( 'filebank', 'de', {
-  label: 'File stores',
-  onceLabel: 'File store',
-  title: 'Choose a file from the available file stores'
+  label: 'Dateiablagen',
+  onceLabel: 'Dateiablage',
+  title: 'Wählen Sie eine Datei aus den verfügbaren Dateiablagen'
 } );

@@ -56,7 +56,7 @@ CKEDITOR.plugins.add('identitycard', {
   // as the name of the widget.
   icons : 'identitycard',
 
-  lang : 'en,fr',
+  lang : 'de,en,fr',
 
   beforeInit : function() {
     // The DTD is shared by CKEditor instances. Empty spans carry identity-card field keys.

@@ -31,7 +31,7 @@ CKEDITOR.plugins.add( 'variables', {
 	  // as the name of the widget.
 	  icons: 'variables',
 
-	  lang: 'en,fr',
+	  lang: 'de,en,fr',
 
 	  // The plugin initialization logic goes inside this method.
 	  init: function( editor ) {

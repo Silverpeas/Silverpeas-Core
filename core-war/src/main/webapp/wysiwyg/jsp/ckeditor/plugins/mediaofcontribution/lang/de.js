@@ -23,6 +23,6 @@
  */
 
 CKEDITOR.plugins.setLang( 'mediaofcontribution', 'de', {
-  label: 'Media',
-  title: 'Choose a media'
+  label: 'Medien',
+  title: 'Wählen Sie ein Medium'
 } );

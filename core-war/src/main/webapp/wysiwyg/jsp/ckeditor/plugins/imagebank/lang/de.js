@@ -23,7 +23,7 @@
  */
 
 CKEDITOR.plugins.setLang( 'imagebank', 'de', {
-  label: 'Image banks',
-  onceLabel: 'Image bank',
-  title: 'Choose an image from the available image banks'
+  label: 'Bilddatenbanken',
+  onceLabel: 'Bilddatenbank',
+  title: 'Wählen Sie ein Bild aus den verfügbaren Bilddatenbanken'
 } );
