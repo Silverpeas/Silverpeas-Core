@@ -39,7 +39,7 @@ import org.silverpeas.core.util.file.FileUtil;
 import java.io.File;
 
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.isEmptyString;
+import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyString;
@@ -50,6 +50,7 @@ import static org.silverpeas.core.io.file.ImageResizingProcessor.IMAGE_CACHE_PAT
 class AttachmentUrlLinkProcessorTest {
 
   private static final String IMAGE_NAME = "image-test.jpg";
+  private static final String APPLICATION_URL = URLUtil.getApplicationURL().replaceFirst("/$", "");
 
   private File originalImage;
   private File originalImageWithResizeDirective;
@@ -61,16 +62,15 @@ class AttachmentUrlLinkProcessorTest {
   private String originalImageAttachmentUrlLinkWithResizeDirective;
 
   @BeforeEach
-  void variableInit() throws Exception {
-    originalImageNotAnAttachmentUrlLink = "dummy_begin" + URLUtil.getApplicationURL() +
-        "uriPart/notAnAttachmentId/09-ab-89/lang/en/whaou";
-    originalImageAttachmentUrlLink = "dummy_begin" + URLUtil.getApplicationURL() +
-        "uriPart/attachmentId/09-ab-89/lang/en/whaou";
-    originalImageAttachmentUrlLinkWithoutLang = "dummy_begin" + URLUtil.getApplicationURL() +
-        "uriPart/attachmentId/09-ab-89/whaou";
+  void variableInit() {
+    final String attachmentUrlPrefix =
+        APPLICATION_URL + "/attached_file/componentId/kmelia1/attachmentId/09-ab-89/";
+    originalImageNotAnAttachmentUrlLink = APPLICATION_URL +
+        "/attached_file/componentId/kmelia1/notAnAttachmentId/09-ab-89/lang/en/name/whaou.jpg";
+    originalImageAttachmentUrlLink = attachmentUrlPrefix + "lang/en/name/whaou.jpg";
+    originalImageAttachmentUrlLinkWithoutLang = attachmentUrlPrefix + "name/whaou.jpg";
     originalImageAttachmentUrlLinkWithResizeDirective =
-        "dummy_begin" + URLUtil.getApplicationURL() +
-            "uriPart/attachmentId/09-ab-89/lang/en/size/250x150/whaou";
+        attachmentUrlPrefix + "lang/en/size/250x150/name/whaou.jpg";
   }
 
   @BeforeEach
@@ -118,7 +118,7 @@ class AttachmentUrlLinkProcessorTest {
   }
 
   @Test
-  void notAnAttachmentUrlLink() throws Exception {
+  void notAnAttachmentUrlLink() {
     String actualPath = processor.processBefore(originalImageNotAnAttachmentUrlLink, SilverpeasFileProcessor.ProcessingContext.GETTING);
     assertThat(actualPath, is(originalImageNotAnAttachmentUrlLink));
   }
@@ -130,16 +130,16 @@ class AttachmentUrlLinkProcessorTest {
   }
 
   @Test
-  void anAttachmentUrlLinkOnWritingOperation() throws Exception {
+  void anAttachmentUrlLinkOnWritingOperation() {
     String actualPath = processor.processBefore(originalImageAttachmentUrlLink, SilverpeasFileProcessor.ProcessingContext.WRITING);
     assertThat(actualPath, is(originalImageAttachmentUrlLink));
   }
 
   @Test
-  void anAttachmentUrlLinkOnAttachmentThatDoesNotExist() throws Exception {
+  void anAttachmentUrlLinkOnAttachmentThatDoesNotExist() {
     reset(AttachmentServiceProvider.getAttachmentService());
     String actualPath = processor.processBefore(originalImageAttachmentUrlLink, SilverpeasFileProcessor.ProcessingContext.GETTING);
-    assertThat(actualPath, isEmptyString());
+    assertThat(actualPath, is(emptyString()));
   }
 
 
@@ -154,5 +154,58 @@ class AttachmentUrlLinkProcessorTest {
     String actualPath =
         processor.processBefore(originalImageAttachmentUrlLinkWithResizeDirective, SilverpeasFileProcessor.ProcessingContext.GETTING);
     assertThat(actualPath, is(originalImageWithResizeDirective.getCanonicalPath()));
+  }
+
+  @Test
+  void anAbsoluteAttachmentUrlLink() throws Exception {
+    String actualPath = processor.processBefore(
+        "https://www.toto.fr" + originalImageAttachmentUrlLink,
+        SilverpeasFileProcessor.ProcessingContext.GETTING);
+    assertThat(actualPath, is(originalImage.getCanonicalPath()));
+  }
+
+  @Test
+  void anAttachmentDownloadLink() throws Exception {
+    String actualPath = processor.processBefore(
+        APPLICATION_URL + "/File/09-ab-89?ContentLanguage=en",
+        SilverpeasFileProcessor.ProcessingContext.GETTING);
+    assertThat(actualPath, is(originalImage.getCanonicalPath()));
+  }
+
+  @Test
+  void anAbsoluteAttachmentDownloadLink() throws Exception {
+    String actualPath = processor.processBefore(
+        "http://www.toto.fr" + APPLICATION_URL + "/File/09-ab-89",
+        SilverpeasFileProcessor.ProcessingContext.GETTING);
+    assertThat(actualPath, is(originalImage.getCanonicalPath()));
+  }
+
+  @Test
+  void aFilePathEndingWithAnAttachmentUrlLinkIsNotAnAttachmentUrlLink() {
+    String filePath = "/opt/silverpeas/data/avatar" + originalImageAttachmentUrlLink;
+    String actualPath =
+        processor.processBefore(filePath, SilverpeasFileProcessor.ProcessingContext.GETTING);
+    assertThat(actualPath, is(filePath));
+    verifyNoInteractions(AttachmentServiceProvider.getAttachmentService());
+  }
+
+  @Test
+  void aFilePathEndingWithAnAttachmentDownloadLinkIsNotAnAttachmentUrlLink() {
+    String filePath =
+        "/opt/silverpeas/data/avatar" + APPLICATION_URL + "/File/09-ab-89/avatar.jpg";
+    String actualPath =
+        processor.processBefore(filePath, SilverpeasFileProcessor.ProcessingContext.GETTING);
+    assertThat(actualPath, is(filePath));
+    verifyNoInteractions(AttachmentServiceProvider.getAttachmentService());
+  }
+
+  @Test
+  void aFilePathInTheApplicationHomeIsNotAnAttachmentUrlLink() {
+    String filePath = APPLICATION_URL + "/data/avatar" + APPLICATION_URL +
+        "/File/09-ab-89/avatar.jpg";
+    String actualPath =
+        processor.processBefore(filePath, SilverpeasFileProcessor.ProcessingContext.GETTING);
+    assertThat(actualPath, is(filePath));
+    verifyNoInteractions(AttachmentServiceProvider.getAttachmentService());
   }
 }
