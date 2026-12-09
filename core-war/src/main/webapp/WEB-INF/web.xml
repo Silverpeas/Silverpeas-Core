@@ -617,10 +617,6 @@
     <servlet-class>org.silverpeas.core.web.http.PreparedDownloadServlet</servlet-class>
   </servlet>
   <servlet>
-    <servlet-name>AjaxServletRSS</servlet-name>
-    <servlet-class>org.silverpeas.web.look.AjaxServletRSS</servlet-class>
-  </servlet>
-  <servlet>
     <servlet-name>AutoRedirectServlet</servlet-name>
     <servlet-class>org.silverpeas.web.AutoRedirectServlet</servlet-class>
   </servlet>
@@ -1081,10 +1077,6 @@
   <servlet-mapping>
     <servlet-name>PreparedDownloadServlet</servlet-name>
     <url-pattern>/PreparedDownload/*</url-pattern>
-  </servlet-mapping>
-  <servlet-mapping>
-    <servlet-name>AjaxServletRSS</servlet-name>
-    <url-pattern>/RAjaxRSS/*</url-pattern>
   </servlet-mapping>
   <servlet-mapping>
     <servlet-name>TokenWebPageUpdater</servlet-name>
