@@ -29,6 +29,7 @@ import org.silverpeas.core.web.token.SynchronizerTokenService;
 import org.silverpeas.core.web.token.TokenSettingTemplate;
 import org.silverpeas.core.web.token.TokenSettingTemplate.Parameter;
 import org.silverpeas.core.web.util.VolatileSecurityTokenSupplier;
+import org.silverpeas.core.web.util.viewgenerator.html.JavascriptPluginInclusion;
 import org.silverpeas.core.web.util.viewgenerator.html.operationpanes.OperationsOfCreationAreaTag;
 import org.silverpeas.kernel.logging.SilverLogger;
 
@@ -71,19 +72,23 @@ public class ProtectedWebPageUpdater extends HttpServlet {
     response.setHeader("Pragma", "no-cache"); //HTTP 1.0
     response.setDateHeader("Expires", -1); //prevents caching at the proxy server
     response.setContentType("application/javascript");
-    try(PrintWriter out = response.getWriter()) {
+    // the token is checked before writing anything: once the response is committed, its status
+    // cannot be changed anymore
+    try {
       String key = request.getParameter("tkn1");
       String value = request.getParameter("tkn2");
-      tokenSupplier.consume(key, value);
-
+      tokenSupplier.consume(JavascriptPluginInclusion.SILVERPEAS_TOKENIZING, key, value);
+    } catch (ForbiddenRuntimeException e) {
+      SilverLogger.getLogger(this).error(e.getMessage());
+      response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+      return;
+    }
+    try (PrintWriter out = response.getWriter()) {
       String script = applyTemplate(new TokenSettingTemplate(), request);
       out.println(script);
     } catch (IOException e) {
       SilverLogger.getLogger(this).error(e);
       response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-    } catch (ForbiddenRuntimeException e) {
-      SilverLogger.getLogger(this).error(e.getMessage());
-      response.setStatus(HttpServletResponse.SC_FORBIDDEN);
     }
   }
 

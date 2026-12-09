@@ -98,17 +98,17 @@ class PasswordResetByPersonalQuestionTest {
 
   private final Map<String, Object> sessionAttributes = new HashMap<>();
   private UserDetail userWithQuestion;
-  private UserDetail userWithoutQuestion;
 
   @BeforeEach
   void setUpUsersAndTokens() throws Exception {
     userWithQuestion = aUser("1", "jdoe", "Name of my first pet?", "Rex");
-    userWithoutQuestion = aUser("2", "nobody", "", "");
+    aUser("2", "nobody", "", "");
 
-    when(tokenSupplier.generate()).thenReturn(Pair.of(TOKEN_ID, TOKEN_VALUE));
+    when(tokenSupplier.generate(ChangePasswordHandler.FUNCTION))
+        .thenReturn(Pair.of(TOKEN_ID, TOKEN_VALUE));
     doThrow(new ForbiddenRuntimeException("The security token doesn't match!"))
-        .when(tokenSupplier).consume(any(), any());
-    doNothing().when(tokenSupplier).consume(TOKEN_ID, TOKEN_VALUE);
+        .when(tokenSupplier).consume(any(), any(), any());
+    doNothing().when(tokenSupplier).consume(ChangePasswordHandler.FUNCTION, TOKEN_ID, TOKEN_VALUE);
     when(passwordRules.isChecked(CHECK_ID, NEW_PASSWORD)).thenReturn(true);
   }
 
@@ -196,7 +196,7 @@ class PasswordResetByPersonalQuestionTest {
 
   private void assertThePasswordResetIsNotAllowed(String destination) {
     assertThat(destination, is(not(RESET_PAGE)));
-    verify(tokenSupplier, never()).generate();
+    verify(tokenSupplier, never()).generate(any());
     assertThat(sessionAttributes.isEmpty(), is(true));
   }
 
