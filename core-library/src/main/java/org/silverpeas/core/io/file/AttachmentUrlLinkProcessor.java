@@ -36,6 +36,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import static org.apache.commons.lang3.StringUtils.stripEnd;
 import static org.silverpeas.core.util.StringDataExtractor.RegexpPatternDirective.regexp;
 import static org.silverpeas.core.util.StringDataExtractor.RegexpPatternDirective.regexps;
 import static org.silverpeas.core.util.StringDataExtractor.from;
@@ -51,20 +52,39 @@ import static org.silverpeas.kernel.util.StringUtil.isDefined;
 public class AttachmentUrlLinkProcessor extends AbstractSilverpeasFileProcessor {
 
   private static final int PRIORITY = MAX_PRIORITY - 20;
-  private static List<Pattern> ATTACHMENT_ID_FROM_LINK_PATTERNS = Arrays
+  /**
+   * An attachment URL link is either the download link of an attachment (/File/{id}) or its URL
+   * (/attached_file/componentId/{instanceId}/attachmentId/{id}/...), both being relative to the
+   * application or absolute.
+   */
+  private static final Pattern ATTACHMENT_URL_LINK_PATTERN = Pattern.compile(
+      "(?i)^(?:https?://[^/]+)?" + Pattern.quote(stripEnd(URLUtil.getApplicationURL(), "/")) +
+          "/+(?:File|attached_file)/");
+  private static final List<Pattern> ATTACHMENT_ID_FROM_LINK_PATTERNS = Arrays
       .asList(Pattern.compile("(?i)/attachmentId/([a-z\\-0-9]+)/"),
           Pattern.compile("(?i)/File/([a-z\\-0-9]+)"));
 
-  private static List<Pattern> ATTACHMENT_LANG_FROM_LINK_PATTERNS = Arrays
+  private static final List<Pattern> ATTACHMENT_LANG_FROM_LINK_PATTERNS = Arrays
       .asList(Pattern.compile("(?i)/lang/([a-z]+)/"),
           Pattern.compile("(?i)ContentLanguage=([a-z]+)"));
 
-  private static Pattern SIZE_DIRECTIVE_FROM_LINK = Pattern.compile("(?i)/size/([0-9 x]+)");
+  private static final Pattern SIZE_DIRECTIVE_FROM_LINK = Pattern.compile("(?i)/size/([0-9 x]+)");
 
+  /**
+   * Gets the path of the file of the attachment referred by the specified attachment URL link. The
+   * processing is done only for an attachment URL link (an URL starting with the application URL),
+   * and never for a file path, even if this path contains such a link: a file path can be built
+   * from data coming from a request and then can't be taken for a reference to an attachment,
+   * otherwise the file of any attachment could be got without any access control.
+   * @param attachmentLink the path to process.
+   * @param context the context of the processing.
+   * @return the path of the file of the referred attachment or the specified path if it isn't an
+   * attachment URL link.
+   */
   @Override
   public String processBefore(final String attachmentLink, final ProcessingContext context) {
     if (context == ProcessingContext.GETTING &&
-        attachmentLink.contains(URLUtil.getApplicationURL())) {
+        ATTACHMENT_URL_LINK_PATTERN.matcher(attachmentLink).find()) {
 
       // Identify the id of the attachment
       String attachmentId =

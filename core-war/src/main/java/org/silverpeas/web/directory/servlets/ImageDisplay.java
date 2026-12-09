@@ -42,7 +42,7 @@ public class ImageDisplay extends HttpServlet {
     SilverLogger logger = SilverLogger.getLogger(this);
     String avatarPath = getAvatar(req);
     ImageProfile profile = new ImageProfile(avatarPath);
-    if (!profile.exist()) {
+    if (!profile.isImage() || !profile.exist()) {
       logger.warn("The image {0} doesn't exist", avatarPath);
       res.setStatus(HttpServletResponse.SC_NOT_FOUND);
     } else {
