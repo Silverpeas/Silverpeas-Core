@@ -75,7 +75,7 @@ public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler
       request.setAttribute("userLanguage", userDetail.getUserPreferences().getLanguage());
 
       if (isTheAnswerToThePersonalQuestion(answer, userDetail)) {
-        var tokens = tokenSupplier.generate();
+        var tokens = tokenSupplier.generate(ChangePasswordHandler.FUNCTION);
         request.getSession().setAttribute(PASSWORD_RESET_USER_ID, userId);
         request.setAttribute("token1", tokens.getFirst());
         request.setAttribute("token2", tokens.getSecond());

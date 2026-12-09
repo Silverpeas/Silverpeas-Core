@@ -40,6 +40,11 @@ import jakarta.servlet.http.HttpSession;
 @Service
 public class ChangePasswordHandler extends ChangePasswordFunctionHandler {
 
+  /**
+   * Name of the function performed by this handler. It is also the function for which the volatile
+   * security tokens required by this handler are generated.
+   */
+  static final String FUNCTION = "ChangePassword";
   private static final String LOGIN_DESTINATION = "/Login";
 
   @Inject
@@ -47,7 +52,7 @@ public class ChangePasswordHandler extends ChangePasswordFunctionHandler {
 
   @Override
   public String getFunction() {
-    return "ChangePassword";
+    return FUNCTION;
   }
 
   @Override
@@ -70,7 +75,7 @@ public class ChangePasswordHandler extends ChangePasswordFunctionHandler {
     try {
       // Reset password.
       assertPasswordHasBeenCorrectlyChecked(checkId, password);
-      tokenSupplier.consume(token1, token2);
+      tokenSupplier.consume(FUNCTION, token1, token2);
       session.removeAttribute(ValidationAnswerHandler.PASSWORD_RESET_USER_ID);
       UserDetail user = getAdminService().getUserDetail(userId);
       AuthenticationCredential credential = AuthenticationCredential

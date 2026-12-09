@@ -178,7 +178,11 @@ public class JavascriptPluginInclusion {
   private static final String JQUERY_GAUGE = "justgage.min.js";
   private static final String SILVERPEAS_GAUGE = "silverpeas-gauge.js";
   private static final String JQUERY_AUTORESIZE = "autoresize.jquery.min.js";
-  private static final String SILVERPEAS_TOKENIZING = "silverpeas-tkn.js";
+  /**
+   * Name of the script setting the security tokens into the web pages. It is also the function for
+   * which the volatile security tokens required to get this script are generated.
+   */
+  public static final String SILVERPEAS_TOKENIZING = "silverpeas-tkn.js";
   private static final String RATEIT_JS = "rateit/jquery.rateit.min.js";
   private static final String RATEIT_CSS = "rateit/rateit.css";
   private static final String LIGHTSLIDESHOW_JS = "slideShow/slideshow.js";
@@ -945,7 +949,7 @@ public class JavascriptPluginInclusion {
   static ElementContainer includeSecurityTokenizing(final ElementContainer xhtml) {
     if (SecuritySettings.isWebSecurityByTokensEnabled()) {
       VolatileSecurityTokenSupplier tokenSupplier = VolatileSecurityTokenSupplier.get();
-      var token = tokenSupplier.generate();
+      var token = tokenSupplier.generate(SILVERPEAS_TOKENIZING);
 
       xhtml.addElement(new script().setType(JAVASCRIPT_TYPE)
           .setSrc(JAVASCRIPT_PATH + SILVERPEAS_TOKENIZING + "?tkn1=" + token.getFirst() +

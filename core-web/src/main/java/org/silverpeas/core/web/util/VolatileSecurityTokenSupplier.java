@@ -36,6 +36,7 @@ import org.silverpeas.kernel.cache.service.ApplicationCacheAccessor;
 import org.silverpeas.kernel.util.Pair;
 
 import jakarta.inject.Singleton;
+import java.util.UUID;
 
 /**
  * Supplier of volatile tokens used to secure some sensible functions. Such tokens must be generated
@@ -44,6 +45,11 @@ import jakarta.inject.Singleton;
  * the sensible function invocation. The verification consumes the token if valid. Otherwise, a
  * forbidden exception is thrown. The volatile security token is made up of a pair of two values,
  * strongly tied: the unique identifier of the token and its value.
+ * <p>
+ * A token is generated for a given function, the one it secures, and it can be consumed only for
+ * that function: a token issued for a function, for example in a page accessible without any
+ * authentication, cannot be used to perform another one.
+ * </p>
  *
  * @author mmoquillon
  */
@@ -67,35 +73,46 @@ public class VolatileSecurityTokenSupplier {
   }
 
   /**
-   * Generates and stores a new token for 10mn.
+   * Generates and stores for 10mn a new token securing the specified function.
    *
+   * @param function the name of the function the token secures. The token will be valid only for
+   * this function.
    * @return the pair of strongly tied token values. The first value is the unique identifier of the
    * token and the second value is the associated value.
    */
-  public Pair<String, String> generate() {
+  public Pair<String, String> generate(String function) {
     var generator = TokenGeneratorProvider.getTokenGenerator(SynchronizerToken.class);
     var token = generator.generate();
-    return Pair.of(cache.add(token, TIME_TO_LIVE), token.getValue());
+    String tokenId = UUID.randomUUID().toString();
+    cache.put(cacheKey(function, tokenId), token, TIME_TO_LIVE);
+    return Pair.of(tokenId, token.getValue());
   }
 
   /**
-   * Consumes the specified token with the given value. If no token exists with the specified
-   * identifier or if the token doesn't match with the specified token value, then a
-   * {@link ForbiddenRuntimeException} is thrown, otherwise the token is consumed (id est deleted).
+   * Consumes the specified token with the given value for the specified function. If no token
+   * exists with the specified identifier for this function or if the token doesn't match with the
+   * specified token value, then a {@link ForbiddenRuntimeException} is thrown, otherwise the token
+   * is consumed (id est deleted).
    *
+   * @param function the name of the function secured by the token.
    * @param tokenId the unique identifier of a token.
    * @param value the value of the token.
    * @throws ForbiddenRuntimeException if the verification fails.
    */
-  public void consume(String tokenId, String value) {
+  public void consume(String function, String tokenId, String value) {
     if (tokenId == null || value == null) {
       throw new ForbiddenRuntimeException("No security token is defined!");
     }
-    Token token = cache.get(tokenId, Token.class);
+    String key = cacheKey(function, tokenId);
+    Token token = cache.get(key, Token.class);
     if (token == null || !token.getValue().equals(value)) {
       throw new ForbiddenRuntimeException("The security token doesn't match!");
     }
-    cache.remove(tokenId);
+    cache.remove(key);
+  }
+
+  private static String cacheKey(String function, String tokenId) {
+    return VolatileSecurityTokenSupplier.class.getSimpleName() + "@" + function + "#" + tokenId;
   }
 
   private static class Provider {
