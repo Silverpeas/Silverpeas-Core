@@ -26,6 +26,7 @@ package org.silverpeas.core.web.util;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.silverpeas.core.security.authorization.ForbiddenRuntimeException;
+import org.silverpeas.kernel.test.annotations.TestManagedBean;
 import org.silverpeas.kernel.test.extension.EnableSilverTestEnv;
 import org.silverpeas.kernel.util.Pair;
 
@@ -44,12 +45,8 @@ class VolatileSecurityTokenSupplierTest {
   private static final String WEB_PAGE_PROTECTION = "silverpeas-tkn.js";
   private static final String PASSWORD_RESET = "ChangePassword";
 
+  @TestManagedBean
   private VolatileSecurityTokenSupplier tokenSupplier;
-
-  @BeforeEach
-  void createTheSupplier() {
-    tokenSupplier = new VolatileSecurityTokenSupplier();
-  }
 
   @Test
   void aTokenIsConsumedForTheFunctionForWhichItWasGenerated() {

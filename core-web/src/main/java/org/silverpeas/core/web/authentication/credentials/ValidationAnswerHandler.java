@@ -93,7 +93,7 @@ public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler
   }
 
   private static boolean hasPersonalQuestion(UserDetail user) {
-    return StringUtil.isDefined(user.getLoginQuestion()) &&
+    return user != null && StringUtil.isDefined(user.getLoginQuestion()) &&
         StringUtil.isDefined(user.getLoginAnswer());
   }
 
