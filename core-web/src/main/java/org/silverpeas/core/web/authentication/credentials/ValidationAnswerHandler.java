@@ -42,7 +42,7 @@ public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler
 
   /**
    * Name of the session attribute carrying the unique identifier of the user who has correctly
-   * answered its personal question, and then whose the password can be reset.
+   * answered its personal question, and then for which the password can be reset.
    */
   static final String PASSWORD_RESET_USER_ID = "Silverpeas.PasswordReset.UserId";
   private static final String LOGIN_ERROR_DESTINATION = "/Login?ErrorCode=2";
@@ -93,7 +93,7 @@ public class ValidationAnswerHandler extends ChangeQuestionAnswerFunctionHandler
   }
 
   private static boolean hasPersonalQuestion(UserDetail user) {
-    return StringUtil.isDefined(user.getLoginQuestion()) &&
+    return user != null && StringUtil.isDefined(user.getLoginQuestion()) &&
         StringUtil.isDefined(user.getLoginAnswer());
   }
 
