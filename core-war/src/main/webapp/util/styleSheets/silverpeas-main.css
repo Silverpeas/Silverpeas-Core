@@ -48,21 +48,29 @@ body {
   --color-lien-action:#3975b5;
   --color-text-label:#666;
   --color-titre-avec-deux-couleurs:#1c94d4;
+
   --color-action:#f1790f;
+  --color-text-result:#1a0dab;
   --color-text-date:#666666;
   --bgColor-bloc-date:#3975b5;
   --color-bloc-date:#FFF;
 
+  --bgColor-hover-highlighting:#ffffdc;
+
+  /* CADRE ET BLOC */
   --bgColor-bloc-fond-clair: #F5F5F5;
   --border-color-bloc-fond-clair: #D6D6D6;
   --border-color-bloc-fond-clair-hover: #9e9e9e;
   --radius-bloc:8px;
+  --bg-tableBoard:linear-gradient(90deg, rgba(255,255,255,1) 75%, rgba(229,229,229,1) 100%);
+  --border-tableBoard:1px solid #CCC;
+  --radius-tableBoard:4px;
 
   --bg-bloc-degrade:linear-gradient(to bottom, #fff 0%, #e5e5e5 100%);
   --border-bloc-degrade:1px solid #cdcdcd;
 
   --bgColor-dossier:#EAEAEAEA;
-  --bgColor-dossier-hover:#ffffdc;
+  --bgColor-dossier-hover:var(--bgColor-hover-highlighting);
   --radius-dossier:10px;
 
   --bgColor-thumb: #EEEEEE;
@@ -172,6 +180,10 @@ body {
 
   --bgColor-action-hover: #EAEAEA;
 
+  /* TABLEAU */
+  --bgColor-thead-arrayPane:#d6d7d9;
+  --color-text-thead-arrayPane:#000;
+
   /* COULEURS DES MESSAGES INFORMATION */
 
   --border-color-im-ok:#9BD94A;
@@ -188,7 +200,8 @@ body {
 
   /* color key pass by fill, here with 3975b5 the --color-lien-action */
   --ico-generate-key:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233975b5' d='M21 10h-8.35A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H13l2 2l2-2l2 2l4-4.04zM7 15c-1.65 0-3-1.35-3-3s1.35-3 3-3s3 1.35 3 3s-1.35 3-3 3'/%3E%3C/svg%3E");
-
+  --ico-help-input-and-label:url(/silverpeas/util/icons/information.svg);
+  --ico-undo:url('/silverpeas/util/icons/undo.svg');
 
   /* FORMULAIRE & CO */
   --height-input:22px;
@@ -1379,8 +1392,8 @@ Style Utilise par le ViewGenerator
 
 /* Objet board */
 .tableBoard {
-  border: 1px solid #CCC;
-  background: linear-gradient(90deg, rgba(255,255,255,1) 75%, rgba(229,229,229,1) 100%);
+  border: var(--border-tableBoard);
+  background: var(--bg-tableBoard);
   margin:0 auto 1em auto ;
   width:calc( 100% - 2em );
   padding:1em;
@@ -1399,21 +1412,21 @@ Style Utilise par le ViewGenerator
 }
 
 .tableArrayPane > tbody > tr > td{
-  background-color:#f5f5f5;
+  background-color:var(--bgColor-odd);
   vertical-align: top;
 }
 
 .tableArrayPane > tbody > tr:nth-child(2n+1) > td{
-  background-color:#fff
+  background-color:var(--bgColor-even);
 }
 
 .ArrayColumn, .tableArrayPane thead {
-  background-color: #d6d7d9;
-  color: #000;
+  background-color:var(--bgColor-thead-arrayPane);
+  color: var(--color-text-thead-arrayPane);
 }
 
 .ArrayColumn a {
-  color: #000;
+  color:var(--color-text-thead-arrayPane);
 }
 
 .ArrayCell, .ArrayCellHot {
@@ -3809,8 +3822,8 @@ select.mandatoryField option.emphasis {
 }
 
 .inlineMessage {
-  background-color:var(--border-color-im-info);
-  border-color:var(--bgColor-color-im-info);
+  background-color:var(--bgColor-color-im-info);
+  border-color:var(--border-color-im-info);
 }
 
 .componentInstanceIntro {

@@ -55,7 +55,7 @@
     message(key, error = false) {
       const node = this.element('message');
       node.textContent = key ? this.text(key) : '';
-      node.classList.toggle('configuration-error', error);
+      node.classList.toggle('inlineMessage-nok', error);
     }
 
     bindEvents() {
@@ -336,6 +336,7 @@
       content.id = 'configuration-help-' + this.rows.size;
       content.hidden = true;
       content.setAttribute('role', 'tooltip');
+      content.setAttribute('class', 'inlineMessage');
       button.setAttribute('aria-describedby', content.id);
       let pinned = false;
       const help = {

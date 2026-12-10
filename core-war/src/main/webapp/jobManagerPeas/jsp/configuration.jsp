@@ -51,14 +51,16 @@
   <link rel="stylesheet" href="<c:url value='/jobManagerPeas/css/configuration.css?v=15585-simple-actions-1'/>">
   <script src="<c:url value='/jobManagerPeas/js/configuration.js?v=15585-simple-actions-1'/>" defer></script>
 </head>
-<body>
+<body class="page_content_admin">
 <main id="configuration-console" data-api="${configurationApi}">
   <header class="configuration-heading">
-    <h1><fmt:message key="title"/></h1>
+    <div id="browseBar">
+      <div id="breadCrumb"><fmt:message key="title"/></div>
+    </div>
     <p><fmt:message key="intro"/></p>
   </header>
-  <p><output id="configuration-message" aria-live="polite"></output></p>
-  <div id="configuration-search" class="configuration-filters" role="search">
+  <p><output id="configuration-message" class="inlineMessage-ok" aria-live="polite"></output></p>
+  <div id="configuration-search" class="container-filter" role="search">
     <label for="configuration-global-key"><fmt:message key="globalSearch"/></label>
     <input id="configuration-global-key" type="search" autocomplete="off" required>
     <button id="configuration-search-button" type="button" class="sp_button configuration-command"><fmt:message key="search"/></button>
@@ -85,7 +87,7 @@
         </label>
       </div>
       <div class="configuration-table-scroll">
-        <table id="configuration-properties">
+        <table id="configuration-properties" class="tableArrayPane">
           <thead><tr>
             <th scope="col"><fmt:message key="key"/></th>
             <th scope="col"><fmt:message key="value"/></th>
@@ -99,7 +101,7 @@
         <p><fmt:message key="conflictExplanation"/></p>
         <button id="configuration-compare" class="simple-button configuration-command" type="button"><fmt:message key="compare"/></button>
         <div id="configuration-comparison" hidden>
-          <table>
+          <table  class="tableArrayPane">
             <thead><tr>
               <th scope="col"><fmt:message key="key"/></th>
               <th scope="col"><fmt:message key="original"/></th>
