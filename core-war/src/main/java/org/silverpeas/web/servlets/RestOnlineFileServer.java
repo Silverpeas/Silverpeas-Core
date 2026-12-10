@@ -94,8 +94,16 @@ public class RestOnlineFileServer extends AbstractFileSender {
       SilverLogger.getLogger(this)
           .warn("Forbidden file access from ''{0}'' by user ''{1}''", req.getRequestURI(), userId,
               ex);
-      res.setStatus(HttpServletResponse.SC_FORBIDDEN);
-      res.sendError(res.getStatus());
+      String componentId = restRequest.getElementValue("componentId");
+      if (currentUser != null && req.getSession(false) != null &&
+          req.getSession(false).getAttribute("SilverSessionController") != null &&
+          componentId != null && componentId.startsWith("discussion") &&
+          req.getHeader("Accept") != null && req.getHeader("Accept").contains("text/html")) {
+        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        req.getRequestDispatcher("/admin/jsp/accessForbidden.jsp").forward(req, res);
+      } else {
+        res.sendError(HttpServletResponse.SC_FORBIDDEN);
+      }
     } catch (Exception ex) {
       throw new ServletException(ex);
     }

@@ -78,8 +78,11 @@ public class SimpleDocumentAccessController extends AbstractAccessController<Sim
   @Override
   public boolean isUserAuthorized(String userId, SimpleDocument object,
       final AccessControlContext context) {
-    getComponentExtension(object.getInstanceId()).beforeComputingAuthorizations(userId, object,
-        context);
+    var extension = getComponentExtension(object.getInstanceId());
+    if (!extension.allowsAccess(userId, object, context)) {
+      return false;
+    }
+    extension.beforeComputingAuthorizations(userId, object, context);
     Set<SilverpeasRole> componentUserRoles = null;
     boolean componentAccessAuthorized = false;
 

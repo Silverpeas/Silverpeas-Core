@@ -28,7 +28,8 @@ package org.silverpeas.core.admin;
  */
 public enum ProfiledObjectType {
   NONE(null),
-  NODE("O");
+  NODE("O"),
+  DISCUSSION_CHANNEL("C");
 
   private final String code;
 
@@ -36,6 +37,8 @@ public enum ProfiledObjectType {
     final ProfiledObjectType type;
     if ("O".equals(code)) {
       type = NODE;
+    } else if ("C".equals(code)) {
+      type = DISCUSSION_CHANNEL;
     } else if (code == null) {
       type = NONE;
     } else {
