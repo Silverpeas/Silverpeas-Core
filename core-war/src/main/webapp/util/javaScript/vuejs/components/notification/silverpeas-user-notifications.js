@@ -271,6 +271,17 @@
         notificationDomId : function(notification) {
           return 'notification-' + notification.id;
         },
+        handleNotificationClick : function(event, notification) {
+          const link = event.target.closest('.user-notification-content a[href]');
+          if (link && event.currentTarget.contains(link) &&
+              /^https?:\/\//i.test(link.getAttribute('href'))) {
+            return;
+          }
+          event.preventDefault();
+          if (!notification.deleted && notification.resourceViewUrl) {
+            this.viewResourceOf(notification);
+          }
+        },
         viewResourceOf : function(notification) {
           spWindow.loadLink(notification.resourceViewUrl);
           let close = notification.read;
