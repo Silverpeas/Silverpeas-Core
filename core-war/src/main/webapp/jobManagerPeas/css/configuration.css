@@ -1,0 +1,380 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#configuration-console {
+  padding: 2rem 1.5rem 1.5rem 1rem;
+}
+
+.configuration-heading p,
+.configuration-application-note,
+.configuration-persistence-note {
+  color: var(--color-text-second-niveau);
+  line-height: 1.5;
+}
+
+#configuration-message:empty { display: none; }
+
+.configuration-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 28%) minmax(0, 1fr);
+  border:var(--border-tableBoard);
+  border-radius: var(--radius-tableBoard);
+  background: var(--bg-tableBoard);
+}
+
+.configuration-files {
+  padding: 1rem;
+  border-right: var(--border-tableBoard);
+}
+
+.configuration-files > label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+#configuration-file-filter {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+#configuration-tree ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+#configuration-tree > ul {
+  padding-left: 0;
+}
+
+#configuration-tree summary {
+  padding: 0.35rem 0;
+  cursor: pointer;
+}
+
+#configuration-tree button {
+  background: transparent;
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  width: 100%;
+  padding: 0.45rem;
+  color: inherit;
+}
+
+#configuration-tree button[aria-current="true"] {
+  background:var(--bgColor-filtre-select);
+  color: var(--color-text-filtre-select);
+  border-radius: var(--radius-filtre);
+}
+
+.configuration-editor {
+  min-width: 0;
+  padding: 1rem;
+}
+
+#configuration-path {
+  overflow-wrap: anywhere;
+  font-size: 1.1rem;
+  margin: 0 0 1rem;
+}
+
+.configuration-filters,
+.configuration-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+#configuration-console table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#configuration-console th,
+#configuration-console td {
+  padding: 0.7rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom:var(--border-tableBoard);
+  background-color: inherit;
+}
+
+#configuration-console thead th {
+  background-color:var(--bgColor-thead-arrayPane);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+#configuration-properties tbody th {
+  width: 35%;
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+
+
+#configuration-properties textarea,
+#configuration-properties input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+#configuration-properties textarea {
+  resize: vertical;
+  min-height: 2.3rem;
+}
+
+#configuration-console button {
+  cursor: pointer;
+}
+
+#configuration-console button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+#configuration-properties .configuration-modified {
+  background:var(--bgColor-hover-highlighting);
+}
+
+.configuration-help {
+  display: inline-block;
+  position: relative;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.configuration-help pre,
+#configuration-file-help pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.configuration-help pre {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: min(26rem, calc(100vw - 2em - 4px));
+  max-height: 50vh;
+  overflow: auto;
+  margin: 0;
+}
+
+#configuration-file-help {
+  padding: 0.75rem;
+  background: #f3f6f8;
+}
+
+.configuration-value-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.configuration-value-control input {
+  flex: 1;
+  min-width: 0;
+}
+
+.configuration-actions {
+  border-top:var(--border-tableBoard);
+  padding-top: 1rem;
+}
+
+#configuration-count {
+  margin-right: auto;
+}
+
+#configuration-conflict {
+  padding: 1rem;
+  background:var(--bgColor-color-im-info);
+  border: 1px solid var(--border-color-im-info);
+}
+
+#configuration-comparison {
+  overflow-x: auto;
+  margin-top:1em;
+}
+
+#configuration-comparison > table {
+  margin-bottom:1em;
+}
+
+#configuration-comparison td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .configuration-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .configuration-files {
+    border-right: 0;
+    border-bottom:var(--border-tableBoard);
+  }
+}
+
+#configuration-console .configuration-command {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.25em;
+  margin: 0;
+}
+
+.configuration-icon-button::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: var(--ico-help-input-and-label) center / contain no-repeat;
+}
+
+#configuration-console .configuration-icon-button {
+  flex: 0 0 2.25em;
+  width: 2.25em;
+  padding: 0.4em;
+}
+
+#configuration-console .configuration-icon-button:focus-visible {
+  outline: 2px solid var(--color-flashy-principale);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.configuration-command-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-right: 0.4rem;
+  background: currentColor;
+  mask: url('/silverpeas/util/icons/undo.svg') center / contain no-repeat;
+}
+
+.configuration-modified-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  line-height: normal;
+}
+
+.configuration-modified-filter input[type="checkbox"] {
+  margin: 0;
+}
+
+.configuration-key-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.configuration-key-control > label {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 1.4;
+}
+
+.configuration-key-control .configuration-help {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+#configuration-search > label {
+  margin: 0;
+}
+
+#configuration-global-key {
+  flex: 1 1 16rem;
+  max-width: 30rem;
+  min-width: 0;
+}
+
+#configuration-search-results {
+  margin-bottom: 1rem;
+}
+
+#configuration-search-results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border:var(--border-tableBoard);
+  background: #fff;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#configuration-search-results li + li {
+  border-top:var(--border-tableBoard);
+}
+
+#configuration-search-results a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.8rem 1rem;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.configuration-result-key {
+  flex: 0 1 40ch;
+  color:var(--color-text-result);
+}
+
+.configuration-result-path {
+  flex: 1 1 62ch;
+  color: var(--color-text-second-niveau);
+  font-size: 0.95em;
+}
+
+#configuration-search-results a:hover,
+#configuration-search-results a:focus-visible {
+  background:var(--bgColor-hover-highlighting);
+}
+
+#configuration-search-results a:focus-visible {
+  outline: 2px solid var(--color-flashy-principale);
+  outline-offset: -2px;
+}
+
+#configuration-console [hidden] {
+  display: none;
+}
