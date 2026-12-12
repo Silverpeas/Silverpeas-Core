@@ -30,38 +30,23 @@
 
 <fmt:setLocale value="${sessionScope['SilverSessionController'].favoriteLanguage}"/>
 <view:setBundle bundle="${requestScope.resources.multilangBundle}"/>
-<view:setBundle bundle="${requestScope.resources.iconsBundle}" var="icons"/>
 
 <c:set var="startSpaceId" value="${requestScope.CurrentSpaceId}"/>
 <c:set var="startSubSpaceId" value="${requestScope.CurrentSubSpaceId}"/>
 
-<fmt:message var="domainsLabel" key="GML.domains"/>
-<fmt:message var="chooseLabel" key="JSPP.Choose"/>
-<fmt:message var="pxUrl" key="JSPP.px" bundle="${icons}"/>
-<c:url var="pxUrl" value="${pxUrl}"/>
-<fmt:message var="homeSpaceIconUrl" key="JSPP.homeSpaceIcon" bundle="${icons}"/>
-<c:url var="homeSpaceIconUrl" value="${homeSpaceIconUrl}"/>
-<fmt:message var="backToMainSpaceLabel" key="JSPP.BackToMainSpacePage"/>
+<fmt:message var="spacesLabel" key="GML.spaces"/>
 
+<%@ page import="org.silverpeas.web.jobstartpage.NavBarJsonEncoder" %>
 <%@ include file="check.jsp" %>
 <adminTags:refreshSpaceNavigation/>
 
 <view:script src="/jobStartPagePeas/jsp/javascript/vuejs/admin-navigation.js"/>
 
-<style>
-  .component-icon {
-    margin: 1px;
-    vertical-align: middle;
-  }
-
-  #space-icon {
-    vertical-align: middle;
-  }
-</style>
 <div class="intfdcolor">
-  <span class="treeview-label">${domainsLabel} : </span>
+  <span class="treeview-label">${spacesLabel}</span>
 </div>
-<div id="admin-navigation">
+<c:set var="initialNavigation" value="<%=NavBarJsonEncoder.with(jobStartPageSC).encode()%>"/>
+<div id="admin-navigation" data-navigation="<c:out value='${initialNavigation}'/>">
   <admin-navigation v-on:api="apiAvailable"></admin-navigation>
 </div>
 <script type="text/javascript">
