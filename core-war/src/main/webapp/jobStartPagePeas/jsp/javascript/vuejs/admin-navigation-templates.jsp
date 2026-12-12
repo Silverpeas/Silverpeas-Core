@@ -24,100 +24,45 @@
 
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
-<%@ taglib uri="silverpeas.tags.silverFunctions" prefix="silfn" %>
 <%@ taglib uri="silverpeas.tags.viewGenerator" prefix="view" %>
 
 <fmt:setLocale value="${sessionScope['SilverSessionController'].favoriteLanguage}"/>
 <view:setBundle basename="org.silverpeas.jobStartPagePeas.multilang.jobStartPagePeasBundle"/>
-<view:setBundle basename="org.silverpeas.jobStartPagePeas.settings.jobStartPagePeasIcons" var="icons"/>
-<c:set var="lookHelper" value="${sessionScope['Silverpeas_LookHelper']}"/>
-<view:setBundle bundle="${lookHelper.localizedBundle}" var="lookBundle"/>
+<fmt:message var="backLabel" key="GML.back"/>
+<fmt:message var="spacesLabel" key="GML.spaces"/>
+<fmt:message var="noSpacesLabel" key="JSPP.noSpaces"/>
+<c:url var="componentIcons" value="/util/icons/component"/>
 
-<fmt:message var="pxUrl" key="JSPP.px" bundle="${icons}"/>
-<c:url var="pxUrl" value="${pxUrl}"/>
-<fmt:message var="homeSpaceIconUrl" key="JSPP.homeSpaceIcon" bundle="${icons}"/>
-<c:url var="homeSpaceIconUrl" value="${homeSpaceIconUrl}"/>
-<fmt:message var="chooseLabel" key="JSPP.Choose"/>
-<fmt:message var="backToMainSpaceLabel" key="JSPP.BackToMainSpacePage"/>
-<c:url var="iconsPrefix" value="/util/icons"/>
-
-<!-- ########################################################################################### -->
 <silverpeas-component-template name="root">
-  <div class="admin-navigation">
-    <admin-navigation-space-selector
-        v-if="selectorSpaces"
-        v-on:space-select="loadSelectedSpace"
-        v-bind:spaces="selectorSpaces"
-        v-bind:currentSpace="selectorCurrentSpace"></admin-navigation-space-selector>
-    <admin-navigation-tree-level
-        v-if="tree"
-        v-on:space-select="loadSelectedSpace"
-        v-on:application-select="loadSelectedApplication"
-        v-bind:tree="tree"></admin-navigation-tree-level>
-  </div>
-</silverpeas-component-template>
-
-<!-- ########################################################################################### -->
-<silverpeas-component-template name="space-selector">
-  <div class="intfdcolor51">
-    <div class="treeview_selectSpace">
-      <input name="privateSubDomain" type="hidden"/>
-      <img src="${pxUrl}" height="20" width="0" alt=""/>
-      <span class="selectNS">
-        <select size=1 v-model="selectedSpaceId" v-on:change="selected">
-          <option value="none">${chooseLabel}</option>
-          <option value="none">--------------------</option>
-          <option v-for="space in spaces" v-bind:value="space.id">
-            {{space.label}}
-          </option>
-        </select>
-      </span>
-      <a href="javascript:void(0)" v-on:click="selected">
-        <img id="space-icon" src="${homeSpaceIconUrl}" alt="${backToMainSpaceLabel}" title="${backToMainSpaceLabel}"/>
-      </a>
+  <nav v-if="navigation" ref="panel" class="admin-navigation" aria-label="${spacesLabel}">
+    <div v-if="currentSpace" class="admin-navigation-space-header">
+      <button type="button" class="admin-navigation-row admin-navigation-up"
+          aria-label="${backLabel}" title="${backLabel}" v-on:click="goBack"></button>
+      <button type="button" ref="currentSpaceControl" class="admin-navigation-row admin-navigation-current-space"
+          v-bind:aria-current="navigation.currentApplication ? null : 'true'"
+          v-on:click="openSpace(currentSpace)">
+        <span>{{ currentSpace.label }}</span>
+      </button>
     </div>
-  </div>
-</silverpeas-component-template>
-
-<!-- ########################################################################################### -->
-<silverpeas-component-template name="tree-level">
-  <div class="intfdcolor51">
-    <div class="treeview_contentSpace">
-      <div v-if="spacePath.length" class="treeview_path">
-        <div v-for="(pathItem, depth) in spacePath" v-bind:key="pathItem.id" v-on:click="$emit('space-select', pathItem)">
-          <a href="javascript:void(0)">
-            <template v-for="index in depth"><span class="space"></span></template>
-            <img src="${iconsPrefix}/treeview/trait-virage.gif" alt=""><span>{{pathItem.label}}</span>
-          </a>
-        </div>
-      </div>
-      <admin-navigation-tree-space
-          v-for="space in spaces" v-bind:key="space.id"
-          v-bind:space="space" v-bind:level="spacePath.length"
-          v-on:space-select="$emit('space-select', $event)"></admin-navigation-tree-space>
-      <admin-navigation-tree-application
-          v-for="application in applications" v-bind:key="application.id"
-          v-bind:application="application" v-bind:level="spacePath.length"
-          v-bind:class="{'selected':currentApplication.id === application.id}"
-          v-on:application-select="$emit('application-select', $event)"></admin-navigation-tree-application>
-    </div>
-  </div>
-</silverpeas-component-template>
-
-<!-- ########################################################################################### -->
-<silverpeas-component-template name="tree-space">
-  <div id="domId" v-bind:name="space.id" v-on:click="$emit('space-select', space)">
-    <a href="javascript:void(0)">
-      <img src="${iconsPrefix}/treeview/plus.gif" alt="">{{space.label}}
-    </a>
-  </div>
-</silverpeas-component-template>
-
-<!-- ########################################################################################### -->
-<silverpeas-component-template name="tree-application">
-  <div v-on:click="$emit('application-select', application)">
-    <a href="javascript:void(0)">
-      <img v-bind:src="iconUrl" class="component-icon" alt="">{{application.label}}
-    </a>
-  </div>
+    <ul class="admin-navigation-list">
+      <li v-for="space in visibleSpaces" v-bind:key="space.id">
+        <button type="button" class="admin-navigation-row" v-on:click="openSpace(space)">
+          <span>{{ space.label }}</span>
+        </button>
+      </li>
+    </ul>
+    <p v-if="!currentSpace && !visibleSpaces.length" class="admin-navigation-empty">${noSpacesLabel}</p>
+    <template v-if="currentSpace && navigation.applications.length">
+      <ul class="admin-navigation-list">
+        <li v-for="application in navigation.applications" v-bind:key="application.id">
+          <button type="button" class="admin-navigation-row admin-navigation-application"
+              v-bind:aria-current="navigation.currentApplication?.id === application.id ? 'true' : null"
+              v-on:click="openApplication(application)">
+            <img v-bind:src="'${componentIcons}/' + application.name + 'Small.gif'" alt=""/>
+            <span>{{ application.label }}</span>
+          </button>
+        </li>
+      </ul>
+    </template>
+  </nav>
 </silverpeas-component-template>

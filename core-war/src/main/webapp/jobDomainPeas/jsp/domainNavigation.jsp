@@ -24,6 +24,11 @@
 
 --%>
 <%@page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="java.util.Map" %>
+<%@ page import="org.silverpeas.core.admin.domain.driver.ldapdriver.LDAPDriver" %>
+<%@ page import="org.silverpeas.core.admin.domain.driver.sqldriver.SQLDriver" %>
+<%@ page import="org.silverpeas.core.admin.domain.driver.scimdriver.SCIMDriver" %>
+<%@ page import="org.silverpeas.core.admin.domain.driver.googledriver.GoogleDriver" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
 <%@ taglib uri="jakarta.tags.fmt" prefix="fmt" %>
 <%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
@@ -40,7 +45,11 @@
 <c:url var="groupIconUrl" value="${groupIconUrl}"/>
 <fmt:message var="synchronizedGroupIconUrl" key="JDP.groupSynchronized" bundle="${icons}"/>
 <c:url var="synchronizedGroupIconUrl" value="${synchronizedGroupIconUrl}"/>
-<fmt:message var="selectLabel" key="GML.select"/>
+<c:set var="domainTypeKeys" value="<%=Map.of(
+    LDAPDriver.class.getName(), "JDP.domainType.ldap",
+    SQLDriver.class.getName(), "JDP.localDomain",
+    SCIMDriver.class.getName(), "JDP.domainType.scim",
+    GoogleDriver.class.getName(), "JDP.domainType.google")%>"/>
 <fmt:message var="groupLabel" key="GML.groupe"/>
 
 <c:set var="allDomains" value="${requestScope.allDomains}"/>
@@ -57,10 +66,6 @@
 <%@ include file="check.jsp" %>
 
 <script type="text/javascript">
-  function viewDomain(domainId) {
-    spAdminWindow.loadDomain(domainId);
-  }
-
   function viewGroup(groupId) {
     spAdminWindow.loadGroup(groupId);
   }
@@ -72,33 +77,26 @@
 <div class="intfdcolor">
   <span class="domains-label">${domainsLabel} : </span>
 </div>
-<div class="intfdcolor51">
-  <c:choose>
-    <c:when test="${fn:length(allDomains) > 1}">
-      <form class="domainsNamesForm" name="domainsNamesForm" action="javascript:viewDomain(document.domainsNamesForm.Iddomain.value)" Method="POST">
-        <span class="selectNS">
-        <select name="Iddomain" size="1" onchange="document.domainsNamesForm.submit()">
-          <option value="">${selectLabel}</option>
-          <c:forEach var="domain" items="${allDomains}">
-            <c:set var="domainName" value="${domain.name}"/>
-            <c:if test="${domain.mixedOne}">
-              <c:set var="domainName" value="${mixedDomainLabel}"/>
-              <option value="">-----------------</option>
+<nav class="admin-navigation" aria-label="${domainsLabel}">
+  <ul id="admin-domain-list" class="admin-navigation-list">
+    <c:forEach var="domain" items="${allDomains}">
+      <c:set var="domainName" value="${domain.mixedOne ? mixedDomainLabel : domain.name}"/>
+      <li>
+        <button type="button" class="admin-navigation-row" data-domain-id="<c:out value='${domain.id}'/>"
+            aria-current="${domain.id eq currentDomainId}">
+          <span>
+            <c:out value="${domainName}"/>
+            <c:set var="domainTypeKey" value="${domainTypeKeys[domain.driverClassName]}"/>
+            <c:if test="${not empty domainTypeKey}">
+              <small><fmt:message key="${domainTypeKey}"/></small>
             </c:if>
-            <option value="${domain.id}" ${domain.id eq currentDomainId ? 'selected' : ''}>${domainName}</option>
-            <c:if test="${domain.mixedOne}">
-              <option value="">-----------------</option>
-            </c:if>
-          </c:forEach>
-        </select>
-        </span>
-      </form>
-    </c:when>
-    <c:otherwise>
-      <span class="txtlibform">${allDomains[0].name}</span>
-    </c:otherwise>
-  </c:choose>
-</div>
+          </span>
+        </button>
+      </li>
+    </c:forEach>
+  </ul>
+</nav>
+<view:script src="/jobDomainPeas/js/domain-navigation.js"/>
 <c:if test="${fn:length(domainRootGroups) > 0}">
   <div class="intfdcolor51 domain-group-list">
     <c:forEach var="group" items="${domainRootGroups}">

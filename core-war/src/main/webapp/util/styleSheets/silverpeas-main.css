@@ -665,72 +665,116 @@ Definition des class de style Silverpeas
   padding: 0em 0.25em 1em 0.25em;
   display: inline-block;
 }
-#sp-admin-layout-body-part-layout-navigation-part .domainsNamesForm{
-  padding: 1em 0.25em;
+.admin-navigation {
+  background: #fff;
+  border: 1px solid #d6d6d6;
+  border-radius: 2px;
 }
 
-.treeview_selectSpace{
-  padding: 1em 0.25em 0.25em;
-}
-.treeview_selectSpace select{
-  width: 90% !important;
-}
-
-.treeview_contentSpace {
-  margin: 0 0.75em 1em 0.75em;
-  padding: 0 0 1em;
+.admin-navigation-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.treeview_path {
-  background-color: #fbfbfb;
-  border-bottom: 1px solid #cccccc;
-  border-top: 1px solid #cccccc;
-  padding: 0.5em;
-  margin-bottom: 0.75em;
+.admin-navigation-list li + li {
+  border-top: 1px solid #e5e5e5;
 }
 
-.treeview_path div a,
-.treeview_contentSpace div a {
+.admin-navigation-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65em 1em;
+  border: 0;
+  background: transparent;
+  color: #212121;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.admin-navigation-row::after {
+  content: "";
+  flex: 0 0 0.5em;
+  height: 0.5em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+
+.admin-navigation-row::after {
+  margin-inline-start: auto;
+}
+
+.admin-navigation-row:hover {
+  background: #ececec;
+}
+
+.admin-navigation-row[aria-current="true"] {
+  font-weight: bold;
+}
+
+.admin-navigation-space-header:has(.admin-navigation-current-space[aria-current="true"]),
+.admin-navigation-row[aria-current="true"]:not(.admin-navigation-current-space) {
+  background: #f7f7f7;
+  box-shadow: inset 3px 0 #dd4b39;
+}
+
+.admin-navigation-row:focus-visible {
+  outline: 2px solid #525252;
+  outline-offset: -3px;
+}
+
+.admin-navigation-space-header {
+  display: flex;
+  align-items: center;
+}
+
+.admin-navigation-up {
+  flex: 0 0 48px;
+  justify-content: center;
+  padding: 0;
+}
+
+.admin-navigation-up::after {
+  margin-inline-start: 0;
+  transform: rotate(-135deg);
+}
+
+.admin-navigation-current-space {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.admin-navigation-current-space::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  height: 1.5em;
+  border-inline-start: 1px solid #dcdcdc;
+}
+
+.admin-navigation-application::after,
+.admin-navigation-current-space::after {
+  content: none;
+}
+
+.admin-navigation-row small {
   display: block;
+  margin-top: 0.25em;
+  color: #525252;
 }
 
-.treeview_contentSpace div a:hover {
-  background-color: rgba(0, 0, 0, 0.1);
-}
-
-.treeview_path div a img {
-  margin-right: 0.5em;
-}
-
-.treeview_path span.space {
-  width: 11px;
-  display: inline-block;
-  margin-right: 0.25em;
-}
-
-.treeview_path a span {
-  color:var(--color-lien-action);
-  text-decoration: underline;
-}
-
-.admin-navigation div a {
-  line-height: 100%;
-  padding: 0.25em 0;
-}
-
-.treeview_path div:last-child a span {
-  color: #000;
-  text-decoration: none;
-  font-weight:normal;
-}
-
-#domId img {
-  margin-right: 0.5em;
-}
-
-.treeview_contentSpace .component-icon {
-  margin-right: 0.5em;
-  vertical-align: text-bottom !important;
+.admin-navigation-empty {
+  margin: 0;
+  padding: 0.65em 1em;
+  font-size: inherit;
+  overflow-wrap: anywhere;
 }
 
 .domain-group-list{

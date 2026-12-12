@@ -25,164 +25,65 @@
 //# sourceURL=/jobStartPagePeas/jsp/javascript/vuejs/admin-navigation.js
 
 (function() {
-
-  sp.i18n.load('org.silverpeas.mylinks.multilang.myLinksBundle');
-
-  const adminNavigationAsyncComponentRepository = new VueJsAsyncComponentTemplateRepository(
+  const repository = new VueJsAsyncComponentTemplateRepository(
       webContext + '/jobStartPagePeas/jsp/javascript/vuejs/admin-navigation-templates.jsp');
 
-  SpVue.component('admin-navigation',
-      adminNavigationAsyncComponentRepository.get('root', {
-        mixins : [VuejsApiMixin],
-        data : function() {
-          return {
-            selectorSpaces : undefined,
-            selectorCurrentSpace : undefined,
-            tree : undefined
-          };
-        },
-        created : function() {
-          this.extendApiWith({
-            injectData : function(data) {
-              data = extendsObject({
-                rootSpaces : undefined,
-                currentRootSpace : undefined,
-                spacePath : undefined,
-                spaces : undefined,
-                applications : undefined,
-                currentApplication : undefined
-              }, data);
-              this.selectorSpaces = data.rootSpaces;
-              this.selectorCurrentSpace = data.currentRootSpace;
-              const currentTreeLevel = [];
-              currentTreeLevel.spacePath = data.spacePath;
-              currentTreeLevel.currentApplication = data.currentApplication;
-              Array.prototype.push.apply(currentTreeLevel, data.spaces);
-              Array.prototype.push.apply(currentTreeLevel, data.applications);
-              this.tree = currentTreeLevel;
+  SpVue.component('admin-navigation', repository.get('root', {
+    mixins : [VuejsApiMixin],
+    data : function() {
+      return {
+        navigation : JSON.parse(document.getElementById('admin-navigation').dataset.navigation)
+      };
+    },
+    created : function() {
+      this.extendApiWith({
+        injectData : function(data) {
+          this.navigation = data;
+        }
+      });
+    },
+    computed : {
+      spacePath : function() {
+        if (!this.navigation.currentRootSpace) {
+          return [];
+        }
+        return [this.navigation.currentRootSpace, ...(this.navigation.spacePath || [])];
+      },
+      currentSpace : function() {
+        return this.spacePath.at(-1);
+      },
+      visibleSpaces : function() {
+        return this.currentSpace ? this.navigation.spaces : this.navigation.rootSpaces;
+      }
+    },
+    watch : {
+      navigation : function() {
+        if (this.$refs.panel?.contains(document.activeElement)) {
+          this.$nextTick(function() {
+            if (document.activeElement === document.body) {
+              const nextControl = this.$refs.currentSpaceControl ||
+                  this.$refs.panel.querySelector('button');
+              nextControl?.focus();
             }
           });
-        },
-        methods : {
-          loadSelectedSpace : function(space) {
-            if (!space) {
-              jumpToSpace();
-            } else if (space.type === 2) {
-              jumpToSpace(space.id);
-            } else {
-              jumpToSubSpace(space.id);
-            }
-          },
-          loadSelectedApplication : function(application) {
-            jumpToComponent(application.id);
-          }
         }
-      }));
-
-  SpVue.component('admin-navigation-space-selector',
-      adminNavigationAsyncComponentRepository.get('space-selector', {
-        emits : ['space-select'],
-        props : {
-          spaces : {
-            'type' : Array,
-            'required' : true
-          },
-          currentSpace : {
-            'type' : Object
-          }
-        },
-        data : function() {
-          return {
-            selectedSpaceId : "none"
-          }
-        },
-        mounted : function() {
-          this.updateSelectedSpaceId();
-        },
-        methods : {
-          selected : function() {
-            const space = this.selectedSpaceId === 'none' ? undefined : this.spaces.filter(function(s) {
-              return s.id === this.selectedSpaceId;
-            }.bind(this))[0];
-            this.$emit('space-select', space);
-          },
-          updateSelectedSpaceId : function() {
-            this.selectedSpaceId = this.currentSpace ? this.currentSpace.id : "none";
-          }
-        },
-        watch : {
-          currentSpace : function() {
-            this.updateSelectedSpaceId();
-          }
+      }
+    },
+    methods : {
+      openSpace : function(space) {
+        if (!space || !this.navigation.currentRootSpace ||
+            space.id === this.navigation.currentRootSpace.id) {
+          jumpToSpace(space?.id);
+        } else {
+          jumpToSubSpace(space.id);
         }
-      }));
-
-  SpVue.component('admin-navigation-tree-level',
-      adminNavigationAsyncComponentRepository.get('tree-level', {
-        emits : ['space-select', 'application-select'],
-        props : {
-          tree : {
-            'type' : Array,
-            'required' : true
-          }
-        },
-        computed : {
-          spacePath : function() {
-            return this.tree.spacePath || [];
-          },
-          spaces : function() {
-            return this.tree.filter(function(item) {
-              return item.type === 2 || item.type === 3;
-            });
-          },
-          applications : function() {
-            return this.tree.filter(function(item) {
-              return !item.type;
-            });
-          },
-          currentApplication : function() {
-            return this.tree.currentApplication ? this.tree.currentApplication : {}
-          }
-        }
-      }));
-
-  SpVue.component('admin-navigation-tree-space',
-      adminNavigationAsyncComponentRepository.get('tree-space', {
-        emits : ['space-select'],
-        props : {
-          space : {
-            'type' : Object,
-            'required' : true
-          },
-          level : {
-            'type' : Number,
-            'required' : true
-          }
-        },
-        computed : {
-          domId : function() {
-            return 'navSpace' + this.space.id;
-          }
-        }
-      }));
-
-  SpVue.component('admin-navigation-tree-application',
-      adminNavigationAsyncComponentRepository.get('tree-application', {
-        emits : ['application-select'],
-        props : {
-          application : {
-            'type' : Object,
-            'required' : true
-          },
-          level : {
-            'type' : Number,
-            'required' : true
-          }
-        },
-        computed : {
-          iconUrl : function() {
-            return webContext + '/util/icons/component/' + this.application.name + 'Small.gif';
-          }
-        }
-      }));
+      },
+      goBack : function() {
+        this.openSpace(this.spacePath.at(-2));
+      },
+      openApplication : function(application) {
+        jumpToComponent(application.id);
+      }
+    }
+  }));
 })();
