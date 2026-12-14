@@ -62,7 +62,7 @@ body {
   --border-color-bloc-fond-clair: #D6D6D6;
   --border-color-bloc-fond-clair-hover: #9e9e9e;
   --radius-bloc:8px;
-  --bg-tableBoard:linear-gradient(90deg, rgba(255,255,255,1) 75%, rgba(229,229,229,1) 100%);
+  --bg-tableBoard:#f7f7f7;
   --border-tableBoard:1px solid #CCC;
   --radius-tableBoard:4px;
 
@@ -657,8 +657,7 @@ Definition des class de style Silverpeas
 
 #sp-admin-layout-header-part .sp_back_front{
   background: #f7f7f7 url(../../util/icons/back.png) 1em center no-repeat;
-  line-height: 1em;
-  padding: 1.25em 1em 1.25em 3.5em;
+  padding: 0 1.5em 0 3.5em;
   font-weight: bold;
   display: inline-block;
   text-align: center;
@@ -666,6 +665,8 @@ Definition des class de style Silverpeas
   border-right: 1px solid #ccc;
   margin-right: 2em;
   border-left: 1px solid #ccc;
+  height: 46px;
+  line-height: 46px;
 }
 
 #sp-admin-layout-body-part-layout-navigation-part {
@@ -3137,20 +3138,6 @@ div#publicProfileContenu > div#settings > form > p.twoFA_infos {
   margin: 0 0 1em 0;
   border-radius:var(--radius-zone-filtre);
   border:1px solid var(--border-color-zone-filtre);
-}
-
-.sousNavBulle:after, .container-filter:after,
-#directory #indexAndSearch:after {
-  content: '';
-  display: inline-block;
-  height: 0;
-  width: 0;
-  border-top: 11px solid var(--bgColor-zone-filtre);
-  border-right: 9px solid transparent;
-  border-left: 6px solid transparent;
-  position: absolute;
-  bottom:-11px;
-  left: 15px;
 }
 
 .sousNavBulle p, .content-container-filter {
