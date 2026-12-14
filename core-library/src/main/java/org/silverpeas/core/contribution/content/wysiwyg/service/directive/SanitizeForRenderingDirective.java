@@ -61,7 +61,12 @@ import java.util.regex.Pattern;
  *   source is explicitly allowed: those files are uploaded by the users themselves;</li>
  *   <li>the scripts, but for the ones loading their code from an allowed source, according again
  *   to the rule applied by the filtering of the incoming requests. Whatever such a script carries
- *   by itself is dropped.</li>
+ *   by itself is dropped;</li>
+ *   <li>the links, but for the stylesheets loaded from a source allowed for the scripts, as the
+ *   image galleries proposed by the templates of the WYSIWYG editor do. A stylesheet can't run any
+ *   code, but it can take over the rendering of the page and leak its content through its
+ *   selectors, hence the very rule of the scripts. Such a stylesheet brings nothing more than the
+ *   style elements, which are kept.</li>
  * </ul>
  * <p>
  * The parsing is delegated to the HTML tokenizer of the OWASP sanitizer, so the content is read the
@@ -73,7 +78,11 @@ public class SanitizeForRenderingDirective implements WysiwygContentTransformerD
 
   private static final String IFRAME = "iframe";
   private static final String SCRIPT = "script";
+  private static final String LINK = "link";
   private static final String SRC = "src";
+  private static final String HREF = "href";
+  private static final String REL = "rel";
+  private static final String STYLESHEET = "stylesheet";
   private static final String POSTER = "poster";
   private static final String SRCDOC = "srcdoc";
   private static final String EVENT_CALLBACK_PREFIX = "on";
@@ -86,10 +95,10 @@ public class SanitizeForRenderingDirective implements WysiwygContentTransformerD
 
   /**
    * The elements dropped along with their content: they either run code or take over the document
-   * the content is rendered into. The scripts are handled apart.
+   * the content is rendered into. The scripts and the links are handled apart.
    */
   private static final Set<String> FORBIDDEN_ELEMENTS = setOf("applet", "base", "embed", "frame",
-      "frameset", "link", "math", "meta", "object", "svg");
+      "frameset", "math", "meta", "object", "svg");
 
   private static final Set<String> MEDIA_ELEMENTS = setOf("audio", "img", "source", "track",
       "video");
@@ -97,6 +106,7 @@ public class SanitizeForRenderingDirective implements WysiwygContentTransformerD
   private static final Set<String> URL_ATTRIBUTES = setOf("action", "background", "cite", "data",
       "formaction", "href", "longdesc", POSTER, "src");
 
+  private static final Pattern WHITESPACES = Pattern.compile("\\s+");
   private static final Pattern SCRIPTING_SCHEME =
       Pattern.compile("(?i)^\\s*(javascript|vbscript|livescript|mocha|about)\\s*:");
   private static final Pattern DATA_SCHEME = Pattern.compile("(?i)^\\s*data\\s*:");
@@ -198,7 +208,10 @@ public class SanitizeForRenderingDirective implements WysiwygContentTransformerD
 
     private boolean isEmbeddingANonAllowedSource(final String element,
         final List<String> attributes) {
-      final String src = valueOf(attributes);
+      if (LINK.equals(element)) {
+        return !isAStylesheet(attributes) || !scriptSources.isAllowed(valueOf(attributes, HREF));
+      }
+      final String src = valueOf(attributes, SRC);
       if (IFRAME.equals(element)) {
         // an iframe without any source has nothing to embed
         return !iframeSources.isAllowed(src);
@@ -244,9 +257,19 @@ public class SanitizeForRenderingDirective implements WysiwygContentTransformerD
       return POSTER.equals(name) && isNotAllowedMedia(value);
     }
 
-    private static String valueOf(final List<String> attributes) {
+    /**
+     * Does the link load a stylesheet? A link can be of several types at once, among which the
+     * alternate stylesheets.
+     */
+    private static boolean isAStylesheet(final List<String> attributes) {
+      final String types = valueOf(attributes, REL);
+      return types != null && WHITESPACES.splitAsStream(types.trim())
+          .anyMatch(STYLESHEET::equalsIgnoreCase);
+    }
+
+    private static String valueOf(final List<String> attributes, final String name) {
       for (int i = 0; i < attributes.size() - 1; i += 2) {
-        if (SanitizeForRenderingDirective.SRC.equalsIgnoreCase(attributes.get(i))) {
+        if (name.equalsIgnoreCase(attributes.get(i))) {
           return attributes.get(i + 1);
         }
       }

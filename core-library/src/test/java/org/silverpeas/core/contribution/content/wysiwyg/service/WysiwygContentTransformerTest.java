@@ -120,6 +120,8 @@ public class WysiwygContentTransformerTest {
     urlSettings.put("mail.mime.multipart", "relative");
     filesWithResize = new ArrayList<>();
     mailSettings.put("image.resize.min-width", "0");
+    // the stub is shared by all the tests, as SecuritySettings keeps the bundle it got first
+    securitySettings.removeAll();
     securitySettings.put("security.external.iframe.hosts.allowed", "www.youtube.com");
     securitySettings.put("security.external.media.hosts.allowed", "www.youtube.com");
     securitySettings.put("security.external.script.hosts.allowed", "scripts.example.org");
@@ -444,6 +446,76 @@ public class WysiwygContentTransformerTest {
   }
 
   /**
+   * The rendering keeps the stylesheets loaded from an allowed source, as the image galleries
+   * proposed by the templates of the WYSIWYG editor do. The rule on their source is the one of the
+   * scripts.
+   */
+  @Test
+  void sanitizeForRenderingKeepsOnlyTheStylesheetsReferringAnAllowedSource() {
+    assertThat(sanitizedForRendering(
+            "<link href=\"/silverpeas/wysiwyg/jsp/gallery/css/gallery.css\" rel=\"stylesheet\">" +
+                "<ul class=\"sp-gallery-Patchwork\"><li>image</li></ul>"),
+        is("<link href=\"/silverpeas/wysiwyg/jsp/gallery/css/gallery.css\" rel=\"stylesheet\" />" +
+            "<ul class=\"sp-gallery-Patchwork\"><li>image</li></ul>"));
+    assertThat(sanitizedForRendering("<link rel=\"StyleSheet\" href=\"/weblib/custom.css\">after"),
+        is("<link rel=\"StyleSheet\" href=\"/weblib/custom.css\" />after"));
+    assertThat(sanitizedForRendering(
+            "<link rel=\"alternate stylesheet\" href=\"https://scripts.example.org/a.css\">"),
+        is("<link rel=\"alternate stylesheet\" href=\"https://scripts.example.org/a.css\" />"));
+    assertThat(sanitizedForRendering(
+            "<link rel=\"stylesheet\" href=\"/weblib/custom.css\" onload=\"alert(1)\">"),
+        is("<link rel=\"stylesheet\" href=\"/weblib/custom.css\" />"));
+    assertThat(sanitizedForRendering("<link rel=\"stylesheet\" href=\"/other/evil.css\">after"),
+        is("after"));
+    assertThat(
+        sanitizedForRendering("<link rel=\"stylesheet\" href=\"/weblib/../other/evil.css\">after"),
+        is("after"));
+    assertThat(
+        sanitizedForRendering("<link rel=\"stylesheet\" href=\"https://www.evil.org/a.css\">after"),
+        is("after"));
+    assertThat(sanitizedForRendering(
+            "<link rel=\"stylesheet\" href=\"http://scripts.example.org/a.css\">after"),
+        is("after"));
+    assertThat(sanitizedForRendering(
+            "<link rel=\"stylesheet\" href=\"data:text/css,p{color:red}\">after"),
+        is("after"));
+    assertThat(sanitizedForRendering("<link rel=\"stylesheet\">after"), is("after"));
+  }
+
+  /**
+   * The other links are always dropped, even when they refer an allowed source: they aren't
+   * meant to be within a content and some of them load resources or run code.
+   */
+  @Test
+  void sanitizeForRenderingDropsTheLinksOtherThanStylesheets() {
+    assertThat(sanitizedForRendering("<link href=\"/weblib/custom.css\">after"), is("after"));
+    assertThat(sanitizedForRendering(
+            "<link rel=\"preload\" as=\"script\" href=\"/weblib/custom.js\">after"),
+        is("after"));
+    assertThat(sanitizedForRendering("<link rel=\"import\" href=\"/weblib/page.html\">after"),
+        is("after"));
+    assertThat(sanitizedForRendering("<link rel=\"icon\" href=\"/weblib/favicon.ico\">after"),
+        is("after"));
+    assertThat(sanitizedForRendering("<link rel=\"stylesheets\" href=\"/weblib/custom.css\">after"),
+        is("after"));
+  }
+
+  /**
+   * A stylesheet loaded from a file attached to a contribution is uploaded by the users as are the
+   * scripts: it is kept only once the scripts from the attached files are explicitly allowed.
+   */
+  @Test
+  void sanitizeForRenderingKeepsTheStylesheetsLoadedFromAnAttachedFileOnlyOnceExplicitlyEnabled() {
+    final String stylesheet = "<link rel=\"stylesheet\" href=\"" +
+        "/silverpeas/attached_file/componentId/kmelia1/attachmentId/7088b9d6/lang/fr/name/" +
+        "custom.css\" />";
+    assertThat(sanitizedForRendering(stylesheet + "after"), is("after"));
+
+    securitySettings.put("security.script.attachments.allowed", "true");
+    assertThat(sanitizedForRendering(stylesheet + "after"), is(stylesheet + "after"));
+  }
+
+  /**
    * Whereas an attached file is always kept as the source of an image and of an iframe, by which
    * the PDF documents are commonly embedded within the contents: the document an iframe embeds is
    * served by Silverpeas along with a content security policy forbidding it any script.
@@ -487,7 +559,7 @@ public class WysiwygContentTransformerTest {
   TOOL METHODS
    */
 
-  private synchronized static String getContentOfDocumentNamed(final String name) {
+  private static synchronized String getContentOfDocumentNamed(final String name) {
     try {
       return FileUtil.readFileToString(Objects.requireNonNull(getDocumentNamed(name)));
     } catch (IOException e) {
@@ -495,7 +567,7 @@ public class WysiwygContentTransformerTest {
     }
   }
 
-  private synchronized static File getDocumentNamed(final String name) {
+  private static synchronized File getDocumentNamed(final String name) {
     final URL documentLocation = WysiwygContentTransformerTest.class.getResource(name);
     try {
       return new File(Objects.requireNonNull(documentLocation).toURI());
