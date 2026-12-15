@@ -57,6 +57,7 @@ import org.silverpeas.core.notification.user.model.NotificationResourceData;
 import org.silverpeas.core.notification.user.server.NotificationData;
 import org.silverpeas.core.notification.user.server.NotificationServer;
 import org.silverpeas.core.notification.user.server.NotificationServerException;
+import org.silverpeas.core.security.authorization.ForbiddenRuntimeException;
 import org.silverpeas.core.util.EmailAddress;
 import org.silverpeas.kernel.bundle.LocalizationBundle;
 import org.silverpeas.kernel.bundle.ResourceLocator;
@@ -263,8 +264,7 @@ public class DefaultNotificationManager
   public Properties getNotifPreference(final String aPrefId, final String aUserId)
       throws NotificationException {
     try {
-      NotifPreferenceTable npt = schema.notifPreference();
-      NotifPreferenceRow npr = npt.getNotifPreference(Integer.parseInt(aPrefId));
+      NotifPreferenceRow npr = getOwnPreference(aPrefId, aUserId);
       return (notifPreferencesRowToProperties(aUserId, npr));
     } catch (SQLException e) {
       throw new NotificationException(
@@ -281,6 +281,7 @@ public class DefaultNotificationManager
 
       int uId = Integer.parseInt(aUserId);
       int nId = Integer.parseInt(aNotificationAddressId);
+      checkAddressIsUsableBy(nId, uId);
       ndars = ndat.getAllByUserId(uId);
       if (ndars.length > 0) {
         if (ndars[0].getNotifAddressId() != nId) {
@@ -301,9 +302,11 @@ public class DefaultNotificationManager
   public void addDefaultAddress(final String aNotificationAddressId, final String aUserId)
       throws NotificationException {
     try {
+      int uId = Integer.parseInt(aUserId);
+      int nId = Integer.parseInt(aNotificationAddressId);
+      checkAddressIsUsableBy(nId, uId);
       NotifDefaultAddressTable ndat = schema.notifDefaultAddress();
-      NotifDefaultAddressRow newRow = new NotifDefaultAddressRow(-1, Integer.parseInt(aUserId),
-          Integer.parseInt(aNotificationAddressId));
+      NotifDefaultAddressRow newRow = new NotifDefaultAddressRow(-1, uId, nId);
       ndat.create(newRow);
     } catch (SQLException e) {
       throw new NotificationException(
@@ -324,6 +327,7 @@ public class DefaultNotificationManager
       NotifPreferenceRow npr =
           npt.getByUserIdAndComponentInstanceIdAndMessageType(uId, instanceLocalId, messageType);
       int nId = Integer.parseInt(notifAddressId);
+      checkAddressIsUsableBy(nId, uId);
       if (nId == BuiltInNotifAddress.DEFAULT.getId()) {
         // it is the default address
         if (npr != null) {
@@ -352,6 +356,10 @@ public class DefaultNotificationManager
       throws NotificationException {
     try {
       final NotifAddressTable nat = schema.notifAddress();
+      if (notificationAddress.getRawId() != -1) {
+        getOwnAddress(notificationAddress.getRawId(),
+            Integer.parseInt(notificationAddress.getUserId()));
+      }
       final NotifAddressRow row =
           new NotifAddressRow(notificationAddress.getRawId(), notificationAddress.getUserId(),
               notificationAddress.getName(), notificationAddress.getRawChannelId(),
@@ -366,10 +374,11 @@ public class DefaultNotificationManager
   }
 
   @Override
-  public void deletePreference(final String aPreferenceId) throws NotificationException {
+  public void deletePreference(final String aPreferenceId, final String aUserId)
+      throws NotificationException {
     try {
-      NotifPreferenceTable npt = schema.notifPreference();
-      npt.delete(Integer.parseInt(aPreferenceId));
+      NotifPreferenceRow npr = getOwnPreference(aPreferenceId, aUserId);
+      schema.notifPreference().delete(npr.getId());
     } catch (SQLException e) {
       throw new NotificationException("Cannot delete the notification preference " + aPreferenceId,
           e);
@@ -377,12 +386,14 @@ public class DefaultNotificationManager
   }
 
   @Override
-  public void deleteNotifAddress(final String aNotificationAddressId) throws NotificationException {
+  public void deleteNotifAddress(final String aNotificationAddressId, final String aUserId)
+      throws NotificationException {
     try {
+      NotifAddressRow nar =
+          getOwnAddress(Integer.parseInt(aNotificationAddressId), Integer.parseInt(aUserId));
       List<NotifChannel> channels = getDefaultNotificationChannels();
       NotifAddressTable nat = schema.notifAddress();
-      nat.deleteAndPropagate(Integer.parseInt(aNotificationAddressId),
-          channels.get(0).getMediaType().getId());
+      nat.deleteAndPropagate(nar.getId(), channels.get(0).getMediaType().getId());
     } catch (SQLException e) {
       throw new NotificationException(
           "Cannot delete the notification address " + aNotificationAddressId, e);
@@ -404,12 +415,14 @@ public class DefaultNotificationManager
   public void testNotifAddress(final String addressId, final String aUserId)
       throws NotificationException {
     try {
+      final int nId = Integer.parseInt(addressId);
+      checkAddressIsUsableBy(nId, Integer.parseInt(aUserId));
       final NotificationMetaData metaData = new NotificationMetaData(
           NotificationParameters.PRIORITY_NORMAL,
           multilang.getString("testMsgTitle"),
           multilang.getString("testMsgBody"));
       NotificationParameters params = new NotificationParameters();
-      params.setAddressId(Integer.parseInt(addressId))
+      params.setAddressId(nId)
           .setTitle(metaData.getTitle())
           .setMessage(metaData.getContent())
           .setFromUserId(Integer.parseInt(aUserId))
@@ -672,6 +685,60 @@ public class DefaultNotificationManager
     p.setProperty("usageId", getSureString(nar.getUsage()));
     p.setProperty("usage", getSureString(multilang.getString(getSureString(nar.getUsage()))));
     return setCommonNotifPrefsProperties(canEdit, canDelete, canTest, isDefault, p);
+  }
+
+  /**
+   * Checks the specified notification address can be used by the given user: it is either a
+   * built-in address or a custom address of this user.
+   * @param addressId the unique identifier of a notification address.
+   * @param userId the unique identifier of a user.
+   * @throws SQLException if an error occurs while getting the address.
+   * @throws ForbiddenRuntimeException if the address is neither a built-in one nor an address of
+   * the user.
+   */
+  private void checkAddressIsUsableBy(final int addressId, final int userId) throws SQLException {
+    if (BuiltInNotifAddress.decode(addressId).isEmpty()) {
+      getOwnAddress(addressId, userId);
+    }
+  }
+
+  /**
+   * Gets the specified custom notification address of the given user.
+   * @param addressId the unique identifier of a custom notification address.
+   * @param userId the unique identifier of the user owning the address.
+   * @return the custom notification address.
+   * @throws SQLException if an error occurs while getting the address.
+   * @throws ForbiddenRuntimeException if there is no such custom address for the user.
+   */
+  @Nonnull
+  private NotifAddressRow getOwnAddress(final int addressId, final int userId)
+      throws SQLException {
+    final NotifAddressRow nar = schema.notifAddress().getNotifAddress(addressId);
+    if (nar == null || nar.getUserId() != userId) {
+      throw new ForbiddenRuntimeException(
+          "The user " + userId + " has no notification address " + addressId);
+    }
+    return nar;
+  }
+
+  /**
+   * Gets the specified notification preference of the given user.
+   * @param preferenceId the unique identifier of a notification preference.
+   * @param userId the unique identifier of the user owning the preference.
+   * @return the notification preference.
+   * @throws SQLException if an error occurs while getting the preference.
+   * @throws ForbiddenRuntimeException if there is no such preference for the user.
+   */
+  @Nonnull
+  private NotifPreferenceRow getOwnPreference(final String preferenceId, final String userId)
+      throws SQLException {
+    final NotifPreferenceRow npr =
+        schema.notifPreference().getNotifPreference(Integer.parseInt(preferenceId));
+    if (npr == null || npr.getUserId() != Integer.parseInt(userId)) {
+      throw new ForbiddenRuntimeException(
+          "The user " + userId + " has no notification preference " + preferenceId);
+    }
+    return npr;
   }
 
   private NotifAddressRow getNotifAddressRow(final NotificationParameters params,
