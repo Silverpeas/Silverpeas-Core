@@ -24,6 +24,7 @@
 package org.silverpeas.web.personalization.servlets;
 
 import org.silverpeas.kernel.bundle.LocalizationBundle;
+import org.silverpeas.core.security.authorization.ForbiddenRuntimeException;
 import org.silverpeas.core.util.WebEncodeHelper;
 import org.silverpeas.core.web.http.HttpRequest;
 import org.silverpeas.core.web.mvc.controller.ComponentContext;
@@ -84,6 +85,8 @@ public class PersoPeasRequestRouter extends
         destination = "/personalizationPeas/jsp/" + function;
       }
       performDelayedNotificationFrequency(personalizationScc, request);
+    } catch (final ForbiddenRuntimeException e) {
+      throw forbidden(e.getMessage());
     } catch (final Exception e) {
       request.setAttribute("jakarta.servlet.jsp.jspException", e);
       destination = "/admin/jsp/errorpageMain.jsp";
@@ -94,23 +97,24 @@ public class PersoPeasRequestRouter extends
 
   private void addChannel(final PersonalizationSessionController personalizationScc,
       final HttpServletRequest request) throws PeasCoreException {
-    setChannel(request, personalizationScc, VALIDATION_ADD_KEY);
+    setChannel(request, personalizationScc, null, VALIDATION_ADD_KEY);
     request.setAttribute("Action","AddChannel");
   }
 
-  private void setChannel(HttpServletRequest request, PersonalizationSessionController personalizationScc, String validationAddKey) throws PeasCoreException {
-    String id = request.getParameter("id");
+  private void setChannel(HttpServletRequest request,
+      PersonalizationSessionController personalizationScc, String id, String validationKey)
+      throws PeasCoreException {
     final String notifName = WebEncodeHelper.htmlStringToJavaString(request.getParameter("txtNotifName"));
     final String channelId = request.getParameter("channelId");
     final String address = WebEncodeHelper.htmlStringToJavaString(request.getParameter("txtAddress")) ;
     personalizationScc.saveNotifAddress(id, notifName, channelId, address, null) ;
     request.setAttribute(VALIDATION_MESSAGE,
-        personalizationScc.getMultilang().getString(validationAddKey));
+        personalizationScc.getMultilang().getString(validationKey));
   }
 
   private void updateChannel(final PersonalizationSessionController personalizationScc,
       final HttpServletRequest request) throws PeasCoreException {
-    setChannel(request, personalizationScc, VALIDATION_UPDATE_KEY);
+    setChannel(request, personalizationScc, request.getParameter("id"), VALIDATION_UPDATE_KEY);
     request.setAttribute("Action","UpdateChannel");
   }
 

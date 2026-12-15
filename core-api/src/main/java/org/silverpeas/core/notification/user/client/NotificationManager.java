@@ -154,22 +154,27 @@ public interface NotificationManager {
   void saveNotifAddress(final NotificationAddress notificationAddress) throws NotificationException;
 
   /**
-   * Deletes the specified preference. A preference is always related to a user and it is unique to
-   * that user.
+   * Deletes the specified preference of the given user. A preference is always related to a user
+   * and it is unique to that user: the preference of another user cannot be deleted.
    * @param aPreferenceId the unique identifier of a preference.
+   * @param aUserId the unique identifier of the user owning the preference.
    * @throws NotificationException if an error occurs while deleting the notification preference.
    */
-  void deletePreference(final String aPreferenceId) throws NotificationException;
+  void deletePreference(final String aPreferenceId, final String aUserId)
+      throws NotificationException;
 
   /**
    * Deletes the specified custom notification address. If this address was set as a default one,
    * then it is replaced by the first channel that values the property
    * <code>notif.defaultChannels</code> in the <code>NotificationManagerSettings.properties</code>
    * properties file.
+   * Only a custom address of the given user can be deleted.
    * @param aNotificationAddressId the unique identifier of a custom notification address.
+   * @param aUserId the unique identifier of the user owning the address.
    * @throws NotificationException if an error occurs while deleting the notification address.
    */
-  void deleteNotifAddress(final String aNotificationAddressId) throws NotificationException;
+  void deleteNotifAddress(final String aNotificationAddressId, final String aUserId)
+      throws NotificationException;
 
   /**
    * Deletes all the notification addresses set as default for the specified user.

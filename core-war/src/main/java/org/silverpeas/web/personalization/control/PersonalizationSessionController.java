@@ -77,18 +77,6 @@ public class PersonalizationSessionController extends AbstractComponentSessionCo
     }
   }
 
-  public Properties getNotificationAddressProperties(String aNotificationAddressId)
-      throws PeasCoreException {
-    try {
-      return notificationManager.getNotifAddressProperties(aNotificationAddressId, getUserId());
-    } catch (NotificationException e) {
-      throw new PeasCoreException(
-          "PersonalizationSessionController.getNotificationAddressProperties()",
-          SilverpeasException.ERROR, "personalizationPeas.EX_CANT_GET_NOTIFICATION_ADDRESS", "Id="
-          + aNotificationAddressId, e);
-    }
-  }
-
   public List<Properties> getNotifChannels() throws PeasCoreException {
     try {
       return notificationManager.getNotifChannels();
@@ -146,7 +134,7 @@ public class PersonalizationSessionController extends AbstractComponentSessionCo
   public void deleteNotifAddress(String aNotifAddressId)
       throws PeasCoreException {
     try {
-      notificationManager.deleteNotifAddress(aNotifAddressId);
+      notificationManager.deleteNotifAddress(aNotifAddressId, getUserId());
     } catch (NotificationException e) {
       throw new PeasCoreException(
           "PersonalizationSessionController.deleteNotifAddress()",
@@ -158,7 +146,7 @@ public class PersonalizationSessionController extends AbstractComponentSessionCo
 
   public void deletePreference(String aPreferenceId) throws PeasCoreException {
     try {
-      notificationManager.deletePreference(aPreferenceId);
+      notificationManager.deletePreference(aPreferenceId, getUserId());
     } catch (NotificationException e) {
       throw new PeasCoreException(
           "PersonalizationSessionController.deletePreference()",
