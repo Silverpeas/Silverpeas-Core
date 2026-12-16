@@ -76,23 +76,30 @@ public class DefaultServerMessageService implements ServerMessageService {
 
   @Transactional
   @Override
-  public void deleteById(String msgId) {
+  public void deleteById(String userId, String msgId) {
     ServerMessageBeanRepository repository = getRepository();
     ServerMessageBean toDel = repository.getById(msgId);
-    if (toDel != null) {
-      try {
-        int longTextId = Integer.parseInt(toDel.getBody());
-        LongText.removeLongText(longTextId);
-      } catch (NumberFormatException ignore) {
-        // Nothing to do
-      } catch (Exception e) {
-        SilverLogger.getLogger(this).error("Cannot delete message {0}", new String[]{msgId}, e);
-      }
-      try {
-        repository.delete(toDel);
-      } catch (Exception e) {
-        SilverLogger.getLogger(this).error("Cannot delete message {0}", new String[]{msgId}, e);
-      }
+    if (toDel == null) {
+      return;
+    }
+    if (!String.valueOf(toDel.getUserId()).equals(userId)) {
+      SilverLogger.getLogger(this)
+          .warn("User {0} is not the recipient of the server message {1}: not deleted", userId,
+              msgId);
+      return;
+    }
+    try {
+      int longTextId = Integer.parseInt(toDel.getBody());
+      LongText.removeLongText(longTextId);
+    } catch (NumberFormatException ignore) {
+      // Nothing to do
+    } catch (Exception e) {
+      SilverLogger.getLogger(this).error("Cannot delete message {0}", new String[]{msgId}, e);
+    }
+    try {
+      repository.delete(toDel);
+    } catch (Exception e) {
+      SilverLogger.getLogger(this).error("Cannot delete message {0}", new String[]{msgId}, e);
     }
   }
 

@@ -26,115 +26,73 @@ package org.silverpeas.core.notification.user.server.channel.popup;
 import org.silverpeas.core.admin.service.OrganizationControllerProvider;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.exception.SilverpeasException;
-import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.LongText;
-import org.silverpeas.core.persistence.jdbc.bean.IdPK;
+import org.silverpeas.core.security.authorization.ForbiddenRuntimeException;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.kernel.logging.SilverLogger;
 
 public class POPUPPersistence {
 
-  protected static POPUPMessageBeanRepository getRepository() {
+  private POPUPPersistence() {
+  }
+
+  private static POPUPMessageBeanRepository getRepository() {
     return ServiceProvider.getService(POPUPMessageBeanRepository.class);
   }
 
-  public static void addMessage(POPUPMessage popupMsg) throws POPUPException {
-    POPUPMessageBean smb = new POPUPMessageBean();
-    if (popupMsg != null) {
-      try {
-        smb.setUserId(popupMsg.getUserId());
-        smb.setSenderId(popupMsg.getSenderId());
-        smb.setSenderName(popupMsg.getSenderName());
-        smb.setBody(Integer.toString(LongText.addLongText(popupMsg.getBody())));
-        smb.setAnswerAllowed(popupMsg.isAnswerAllowed());
-        smb.setUrl(popupMsg.getUrl());
-        smb.setSource(popupMsg.getSource());
-        smb.setMsgDate(popupMsg.getDate());
-        smb.setMsgTime(popupMsg.getTime());
-        Transaction.performInOne(() -> getRepository().save(smb));
-      } catch (Exception e) {
-        throw new POPUPException("POPUPPersistence.addMessage()",
-            SilverpeasException.ERROR, "POPUP.EX_CANT_WRITE_MESSAGE", e);
-      }
+  /**
+   * Gets the popup message with the specified identifier that was sent to the given user.
+   * @param userId the identifier of the user who is the recipient of the message.
+   * @param msgId the identifier of the message.
+   * @return the popup message.
+   * @throws ForbiddenRuntimeException if no such message was sent to the given user.
+   * @throws POPUPException if the message cannot be read.
+   */
+  public static POPUPMessage getMessage(String userId, long msgId) throws POPUPException {
+    POPUPMessageBean smb = getRepository().getById(String.valueOf(msgId));
+    if (smb == null || !String.valueOf(smb.getUserId()).equals(userId)) {
+      throw new ForbiddenRuntimeException(
+          "User " + userId + " isn't the recipient of the popup message " + msgId);
     }
-  }
-
-  public static POPUPMessage getMessage(long msgId) throws POPUPException {
-    POPUPMessage result = null;
-    POPUPMessageBean smb;
-    IdPK pk = new IdPK();
-
     try {
-      pk.setIdAsLong(msgId);
-      smb = getRepository().getById(String.valueOf(msgId));
-      if (smb != null) {
-        String body = "";
-        result = new POPUPMessage();
-        result.setId(Long.parseLong(smb.getId()));
-        result.setUserId(smb.getUserId());
-        result.setUserLogin(getUserLogin(smb.getUserId()));
-        result.setSenderId(smb.getSenderId());
-        result.setSenderName(smb.getSenderName());
-        // Look if it is a LongText ID
-        try {
-          int longTextId = -1;
-
-          longTextId = Integer.parseInt(smb.getBody());
-          body = LongText.getLongText(longTextId);
-        } catch (Exception e) {
-          SilverLogger.getLogger(POPUPPersistence.class).error(e);
-          body = smb.getBody();
-        }
-        result.setBody(body);
-        result.setAnswerAllowed(smb.getAnswerAllowed());
-        result.setUrl(smb.getUrl());
-        result.setSource(smb.getSource());
-        result.setDate(smb.getMsgDate());
-        result.setTime(smb.getMsgTime());
-      }
+      POPUPMessage result = new POPUPMessage();
+      result.setId(Long.parseLong(smb.getId()));
+      result.setUserId(smb.getUserId());
+      result.setUserLogin(getUserLogin(smb.getUserId()));
+      result.setSenderId(smb.getSenderId());
+      result.setSenderName(smb.getSenderName());
+      result.setBody(getBody(smb));
+      result.setAnswerAllowed(smb.getAnswerAllowed());
+      result.setUrl(smb.getUrl());
+      result.setSource(smb.getSource());
+      result.setDate(smb.getMsgDate());
+      result.setTime(smb.getMsgTime());
+      return result;
     } catch (Exception e) {
       throw new POPUPException("POPUPPersistence.getMessage()",
-          SilverpeasException.ERROR, "POPUP.EX_CANT_READ_MSG", "MsgId="
-          + Long.toString(msgId), e);
-    }
-    return result;
-  }
-
-  public static void deleteMessage(long msgId) throws POPUPException {
-    try {
-      Transaction.performInOne(() -> {
-        POPUPMessageBeanRepository repository = getRepository();
-        POPUPMessageBean toDel = repository.getById(String.valueOf(msgId));
-        if (toDel != null) {
-          try {
-            int longTextId = Integer.parseInt(toDel.getBody());
-            LongText.removeLongText(longTextId);
-          } catch (Exception e) {
-          }
-          repository.delete(toDel);
-        }
-        return null;
-      });
-    } catch (Exception e) {
-      throw new POPUPException("POPUPPersistence.deleteMessage()", SilverpeasException.ERROR,
-          "POPUP.EX_CANT_DEL_MSG", "MsgId=" + Long.toString(msgId), e);
+          SilverpeasException.ERROR, "POPUP.EX_CANT_READ_MSG", "MsgId=" + msgId, e);
     }
   }
 
-  protected static String getUserLogin(long userId) throws POPUPException {
-    String result = "";
-
+  /**
+   * Gets the body of the specified message: either the long text it refers to or, if the body
+   * isn't a reference to a long text, the body itself.
+   */
+  private static String getBody(POPUPMessageBean smb) {
     try {
-      UserDetail ud = OrganizationControllerProvider.getOrganisationController().getUserDetail(
-          Long.toString(userId));
-      if (ud != null) {
-        result = ud.getLogin();
-      }
+      int longTextId = Integer.parseInt(smb.getBody());
+      return LongText.getLongText(longTextId);
+    } catch (NumberFormatException e) {
+      return smb.getBody();
     } catch (Exception e) {
-      throw new POPUPException("POPUPPersistence.getUserLogin()",
-          SilverpeasException.ERROR, "POPUP.EX_CANT_GET_USER_LOGIN", "UserId="
-          + Long.toString(userId), e);
+      SilverLogger.getLogger(POPUPPersistence.class).error(e);
+      return smb.getBody();
     }
-    return result;
+  }
+
+  private static String getUserLogin(long userId) {
+    UserDetail ud = OrganizationControllerProvider.getOrganisationController()
+        .getUserDetail(Long.toString(userId));
+    return ud != null ? ud.getLogin() : "";
   }
 }
