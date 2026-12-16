@@ -38,7 +38,6 @@ import org.silverpeas.core.web.mvc.controller.MainSessionController;
  */
 public class POPUPSessionController extends AbstractComponentSessionController {
   protected String currentFunction;
-  protected long currentMessageId = -1;
 
   /**
    * Constructor declaration
@@ -75,31 +74,15 @@ public class POPUPSessionController extends AbstractComponentSessionController {
   }
 
   /**
-   * Method declaration
-   * @param messageId
-   * @return
-   * @see
+   * Gets the popup message with the specified identifier that was sent to the current user.
+   * @param messageId the identifier of the message.
+   * @return the popup message.
+   * @throws org.silverpeas.core.security.authorization.ForbiddenRuntimeException if no such
+   * message was sent to the current user.
+   * @throws POPUPException if the message cannot be read.
    */
   public POPUPMessage getMessage(long messageId) throws POPUPException {
-    return POPUPPersistence.getMessage(messageId);
-  }
-
-  /**
-   * Method declaration
-   * @return
-   * @see
-   */
-  public long getCurrentMessageId() {
-    return currentMessageId;
-  }
-
-  /**
-   * Method declaration
-   * @param value
-   * @see
-   */
-  public void setCurrentMessageId(long value) {
-    currentMessageId = value;
+    return POPUPPersistence.getMessage(getUserId(), messageId);
   }
 
 }

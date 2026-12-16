@@ -105,9 +105,9 @@ public class ClipboardSessionController extends AbstractComponentSessionControll
       String messageType = request.getParameter("messageTYPE");
       if (StringUtil.isDefined(messageId)) {
         if ("SERVER".equals(messageType)) {
-          ServerMessageService.get().deleteById(messageId);
+          ServerMessageService.get().deleteById(getUserId(), messageId);
         } else if ("POPUP".equals(messageType)) {
-          PopupMessageService.get().deleteById(messageId);
+          PopupMessageService.get().deleteById(getUserId(), messageId);
         }
       }
       js = "";

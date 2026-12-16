@@ -49,7 +49,7 @@
     </html>
   </c:when>
   <c:otherwise>
-    <c:set var="popupMsg" value="<%=popupScc.getMessage(popupScc.getCurrentMessageId())%>"/>
+    <c:set var="popupMsg" value="${requestScope.popupMessage}"/>
     <c:set var="popupMsgId" value="${popupMsg.id}"/>
     <c:set var="popupMsgDate" value="${popupMsg.date}"/>
     <c:set var="popupMsgTime" value="${popupMsg.time}"/>

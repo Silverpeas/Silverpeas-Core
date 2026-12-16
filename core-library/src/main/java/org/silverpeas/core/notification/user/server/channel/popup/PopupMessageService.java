@@ -45,11 +45,13 @@ public interface PopupMessageService {
   PopupMsg read(String userId);
 
   /**
-   * Deletes the message which is referenced by the given identifier.
+   * Deletes the message which is referenced by the given identifier and that was sent to the
+   * specified user. Nothing is done if no such message was sent to this user.
+   * @param userId the identifier of the user who is the recipient of the message.
    * @param msgId the identifier of the message to delete.
    */
   @Transactional
-  void deleteById(String msgId);
+  void deleteById(String userId, String msgId);
 
   /**
    * Deletes all the messages linked to the user and the session represented by given identifiers.

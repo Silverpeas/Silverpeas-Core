@@ -32,6 +32,8 @@ package org.silverpeas.web.notificationserver.channel.popup;
  * @version 1.0
  */
 
+import org.silverpeas.core.notification.user.server.channel.popup.POPUPException;
+import org.silverpeas.core.security.authorization.ForbiddenRuntimeException;
 import org.silverpeas.core.web.mvc.controller.ComponentContext;
 import org.silverpeas.core.web.mvc.controller.MainSessionController;
 import org.silverpeas.core.web.mvc.route.ComponentRequestRouter;
@@ -74,8 +76,15 @@ public class POPUPRequestRouter extends ComponentRequestRouter<POPUPSessionContr
       destination = "/POPUP/jsp/main.jsp";
     } else if (function.startsWith("ReadMessage")) {
       long messageId = Long.parseLong(request.getParameter("MessageID"));
-      popupSC.setCurrentMessageId(messageId);
-      destination = "/POPUP/jsp/readMessage.jsp";
+      try {
+        request.setAttribute("popupMessage", popupSC.getMessage(messageId));
+        destination = "/POPUP/jsp/readMessage.jsp";
+      } catch (ForbiddenRuntimeException e) {
+        throwHttpForbiddenError();
+      } catch (POPUPException e) {
+        request.setAttribute("javax.servlet.jsp.jspException", e);
+        destination = "/admin/jsp/errorpageMain.jsp";
+      }
     }
     return destination;
   }
