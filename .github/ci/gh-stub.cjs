@@ -54,6 +54,7 @@ case $command in
   'run list') [[ -f "$STUB_DIR/run-\${commit}.txt" ]] && cat "$STUB_DIR/run-\${commit}.txt" ;;
   'run view') echo completed ;;
   'run download')
+    [[ -f "$STUB_DIR/no-artifacts-\${positional[0]}" ]] && { echo "no artifact matches" >&2; exit 1; }
     mkdir -p "$directory/content"
     echo "\${positional[0]}" > "$directory/content/run"
     tar -czf "$directory/$artifact.tar.gz" -C "$directory/content" run
@@ -76,6 +77,9 @@ function createGhStub() {
     },
     lastRun(commit, id, status, conclusion = '') {
       writeFileSync(join(dir, `run-${commit}.txt`), `${id} ${status} ${conclusion}\n`);
+    },
+    withoutArtifacts(run) {
+      writeFileSync(join(dir, `no-artifacts-${run}`), '');
     },
     calls(pattern) {
       return existsSync(log)
