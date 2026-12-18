@@ -101,12 +101,21 @@ test('fetching fails while the build of the upstream pull request is running', (
   assert.equal(fetchedRun(), undefined);
 });
 
-test('fetching fails when the build of the upstream pull request has failed', () => {
+test('fetching fails when the build of the upstream pull request has failed before publishing its artifacts', () => {
   gh.lastRun('c10', 100, 'completed', 'failure');
+  gh.withoutArtifacts(100);
   const result = fetchUpstream('Silverpeas/Silverpeas-Core');
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Silverpeas\/Silverpeas-Core#10 has failed/);
+  assert.match(result.stderr, /Silverpeas\/Silverpeas-Core#10 has failed before publishing/);
   assert.equal(fetchedRun(), undefined);
+});
+
+test('the artifacts of the upstream pull request are fetched when only its quality analysis has failed', () => {
+  gh.lastRun('c10', 100, 'completed', 'failure');
+  const result = fetchUpstream('Silverpeas/Silverpeas-Core');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fetchedRun(), '100');
+  assert.match(result.stdout, /Silverpeas\/Silverpeas-Core#10 has failed after publishing/);
 });
 
 test('fetching fails when the upstream pull request is not built yet', () => {
