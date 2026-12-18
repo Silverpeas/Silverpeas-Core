@@ -83,7 +83,7 @@ function createGhStub() {
         : [];
     },
     run(script, args, extraEnv = {}) {
-      return spawnSync('bash', [script, ...args], { encoding: 'utf8', env: { ...this.env, ...extraEnv } });
+      return spawnSync('/bin/bash', [script, ...args], { encoding: 'utf8', env: { ...this.env, ...extraEnv } });
     },
     remove() {
       rmSync(dir, { recursive: true, force: true });
