@@ -10,6 +10,10 @@
 # The rerun of the dependent builds requires the secret SILVERPEAS_CI_TOKEN: a token with the
 # actions:write permission on the dependent repositories. It isn't available to the pull requests
 # coming from a fork, whose dependent builds have then to be rerun by hand.
+#
+# The code is then analysed by SonarCloud, the pull request failing if its quality gate isn't
+# passed. The analysis requires the secret SONAR_TOKEN, a token of the SonarCloud organization
+# silverpeas; without it (pull requests coming from a fork), the analysis is skipped.
 name: PR build
 
 on:
@@ -39,8 +43,12 @@ jobs:
       MAVEN_ARGS: --batch-mode --no-transfer-progress --settings /home/silverbuild/.m2/settings.xml
     outputs:
       key: ${{ steps.version.outputs.key }}
+      published: ${{ steps.publish.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the whole history is required by SonarCloud to detect the new code
+          fetch-depth: 0
 
       - name: Restore the local Maven repository
         uses: actions/cache@v4
@@ -96,6 +104,7 @@ jobs:
         run: .github/ci/pack-maven-artifacts.sh "$VERSION" maven-artifacts.tar.gz
 
       - name: Publish the artifacts for the dependent projects
+        id: publish
         if: steps.version.outputs.version != ''
         uses: actions/upload-artifact@v4
         with:
@@ -103,6 +112,22 @@ jobs:
           path: maven-artifacts.tar.gz
           retention-days: 14
           compression-level: 0
+
+      - name: Quality analysis with SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [[ -z $SONAR_TOKEN ]]; then
+            echo "::notice::No SONAR_TOKEN (pull request from a fork?): the quality analysis is skipped"
+            exit 0
+          fi
+          # the workspace isn't owned by root, the user running the job
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.projectKey=Silverpeas_Silverpeas-Core2 \
+            -Dsonar.organization=silverpeas \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.timeout=1800
 
       - name: Keep the artifacts of the pull request out of the cache
         if: always() && steps.version.outputs.version != ''
@@ -112,7 +137,9 @@ jobs:
 
   rerun-downstream:
     needs: build
-    if: needs.build.outputs.key != ''
+    # the artifacts are published before the quality analysis, whose failure doesn't prevent the
+    # dependent pull requests from being built against them
+    if: ${{ !cancelled() && needs.build.outputs.published == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
