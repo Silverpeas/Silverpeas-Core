@@ -54,17 +54,28 @@ class WysiwygFCKFieldDisplayerTest {
 
   private static final String DD_UPLOAD = "configureCkEditorDdUpload";
 
+  /**
+   * The WYSIWYG settings are kept in a static field of the displayer: they are stubbed in this
+   * field, as it may have been initialized by another test before this one. Their file isn't
+   * among the test resources, so all the settings read by the displayer are given.
+   */
   @RegisterExtension
-  SettingBundleStub wysiwygSettings =
-      new SettingBundleStub("org.silverpeas.wysiwyg.settings.wysiwygSettings")
-          .put("configFile", "wysiwyg/jsp/ckeditor/silverconfig.js");
+  final SettingBundleStub wysiwygSettings =
+      new SettingBundleStub(WysiwygFCKFieldDisplayer.class, "settings")
+          .put("configFile", "wysiwyg/jsp/ckeditor/silverconfig.js")
+          .put("baseHref", "https://intranet.silverpeas.org")
+          .put("skin", "moonocolor");
 
   @RegisterExtension
-  SettingBundleStub formSettings = new SettingBundleStub("org.silverpeas.form.settings.form")
+  final SettingBundleStub formSettings = new SettingBundleStub("org.silverpeas.form.settings.form")
       .put("form.field.wysiwyg.toolbar.startupExpanded", "true");
 
   private final FieldTemplate template = mock(FieldTemplate.class);
   private final TextField field = mock(TextField.class);
+
+  WysiwygFCKFieldDisplayerTest() throws IllegalAccessException {
+    // the WYSIWYG settings are stubbed in the static field of the displayer
+  }
 
   @BeforeEach
   void setUp() {
