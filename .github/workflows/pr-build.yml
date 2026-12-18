@@ -1,0 +1,166 @@
+# Builds a pull request: compilation, unit and integration tests, JavaScript tests.
+#
+# When the title of the pull request starts with a Redmine ticket or a label (Feature #15535 ...,
+# [Jakarta EE 11] ...), the project is built with the version <next.release>-<key> (for example
+# 6.5-feature15535) and the Silverpeas artifacts it produces are published as the artifact
+# maven-artifacts of the run. The builds of the pull requests of the dependent projects about the
+# same development (same key in their title) are then rerun so that they install these artifacts
+# in their local Maven repository and are built against them.
+#
+# The rerun of the dependent builds requires the secret SILVERPEAS_CI_TOKEN: a token with the
+# actions:write permission on the dependent repositories. It isn't available to the pull requests
+# coming from a fork, whose dependent builds have then to be rerun by hand.
+#
+# The code is then analysed by SonarCloud, the pull request failing if its quality gate isn't
+# passed. The analysis requires the secret SONAR_TOKEN, a token of the SonarCloud organization
+# silverpeas; without it (pull requests coming from a fork), the analysis is skipped.
+name: PR build
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    container:
+      image: silverpeas/silverbuild:latest
+      # the workspace mounted by the runner isn't writable by the silverbuild user of the image
+      options: --user root
+    env:
+      # the runner sets HOME to /github/home: the Maven settings of the image have to be given
+      MAVEN_ARGS: --batch-mode --no-transfer-progress --settings /home/silverbuild/.m2/settings.xml
+      # Maven takes the home directory of the user (root) from the system, not from HOME
+      MAVEN_LOCAL_REPOSITORY: /root/.m2/repository
+    outputs:
+      key: ${{ steps.version.outputs.key }}
+      published: ${{ steps.publish.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the whole history is required by SonarCloud to detect the new code
+          fetch-depth: 0
+
+      # the key is computed before the build: at the end of the job, the files written by root in
+      # the workspace can't be hashed by the runner any more, which then fails to save the cache
+      - name: Compute the key of the local Maven repository cache
+        id: cache-key
+        run: echo "key=maven-${{ hashFiles('**/pom.xml') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the local Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MAVEN_LOCAL_REPOSITORY }}
+          key: ${{ steps.cache-key.outputs.key }}
+          restore-keys: maven-
+
+      - name: Compute the version of the artifacts
+        id: version
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          next_release=$(mvn -q help:evaluate -Dexpression=next.release -DforceStdout)
+          key=$(node .github/ci/pr-version.cjs key "$TITLE")
+          version=$(node .github/ci/pr-version.cjs version "$next_release" "$TITLE")
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Key: '${key}', version of the artifacts: '${version:-unchanged}'"
+
+      - name: JavaScript tests
+        run: node --test core-war/src/test/javascript/*.test.cjs .github/ci/*.test.cjs
+
+      - name: Set the version of the artifacts
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: mvn versions:set -DgenerateBackupPoms=false -DnewVersion="$VERSION"
+
+      - name: Start WildFly for the integration tests
+        run: |
+          nohup /opt/wildfly-for-tests/wildfly-*.Final/bin/standalone.sh -c standalone-full.xml \
+            > "$RUNNER_TEMP/wildfly.log" 2>&1 &
+
+      - name: Build and test
+        run: mvn -U clean install -Pdeployment -Djava.awt.headless=true -Dcontext=ci
+
+      - name: Keep the test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            **/target/surefire-reports/
+            **/target/failsafe-reports/
+            ${{ runner.temp }}/wildfly.log
+          retention-days: 14
+
+      - name: Pack the artifacts for the dependent projects
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/ci/pack-maven-artifacts.sh "$VERSION" maven-artifacts.tar.gz
+
+      - name: Publish the artifacts for the dependent projects
+        id: publish
+        if: steps.version.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-artifacts
+          path: maven-artifacts.tar.gz
+          retention-days: 14
+          compression-level: 0
+
+      - name: Quality analysis with SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [[ -z $SONAR_TOKEN ]]; then
+            echo "::notice::No SONAR_TOKEN (pull request from a fork?): the quality analysis is skipped"
+            exit 0
+          fi
+          # the workspace isn't owned by root, the user running the job
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.projectKey=Silverpeas_Silverpeas-Core2 \
+            -Dsonar.organization=silverpeas \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.timeout=1800
+
+      - name: Keep the artifacts of the pull request out of the cache
+        if: always() && steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: find "$MAVEN_LOCAL_REPOSITORY/org/silverpeas" -type d -name "$VERSION" -prune -exec rm -rf {} +
+
+  rerun-downstream:
+    needs: build
+    # the artifacts are published before the quality analysis, whose failure doesn't prevent the
+    # dependent pull requests from being built against them
+    if: ${{ !cancelled() && needs.build.outputs.published == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
+
+      - name: Rerun the builds of the dependent pull requests
+        env:
+          GH_TOKEN: ${{ secrets.SILVERPEAS_CI_TOKEN }}
+          KEY: ${{ needs.build.outputs.key }}
+        run: |
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::notice::No SILVERPEAS_CI_TOKEN: the builds of the dependent pull requests about '$KEY' aren't rerun"
+            exit 0
+          fi
+          .github/ci/rerun-downstream.sh "$KEY" pr-build.yml Silverpeas/Silverpeas-Components
