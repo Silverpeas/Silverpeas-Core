@@ -1,0 +1,131 @@
+# Builds a pull request: compilation, unit and integration tests, JavaScript tests.
+#
+# When the title of the pull request starts with a Redmine ticket or a label (Feature #15535 ...,
+# [Jakarta EE 11] ...), the project is built with the version <next.release>-<key> (for example
+# 6.5-feature15535) and the Silverpeas artifacts it produces are published as the artifact
+# maven-artifacts of the run. The builds of the pull requests of the dependent projects about the
+# same development (same key in their title) are then rerun so that they install these artifacts
+# in their local Maven repository and are built against them.
+#
+# The rerun of the dependent builds requires the secret SILVERPEAS_CI_TOKEN: a token with the
+# actions:write permission on the dependent repositories. It isn't available to the pull requests
+# coming from a fork, whose dependent builds have then to be rerun by hand.
+name: PR build
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    container:
+      image: silverpeas/silverbuild:latest
+      # the workspace mounted by the runner isn't writable by the silverbuild user of the image
+      options: --user root
+    env:
+      # the runner sets HOME to /github/home: the Maven settings of the image have to be given
+      MAVEN_ARGS: --batch-mode --no-transfer-progress --settings /home/silverbuild/.m2/settings.xml
+    outputs:
+      key: ${{ steps.version.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore the local Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-
+
+      - name: Compute the version of the artifacts
+        id: version
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          next_release=$(mvn -q help:evaluate -Dexpression=next.release -DforceStdout)
+          key=$(node .github/ci/pr-version.cjs key "$TITLE")
+          version=$(node .github/ci/pr-version.cjs version "$next_release" "$TITLE")
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Key: '${key}', version of the artifacts: '${version:-unchanged}'"
+
+      - name: JavaScript tests
+        run: node --test core-war/src/test/javascript/*.test.cjs .github/ci/*.test.cjs
+
+      - name: Set the version of the artifacts
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: mvn versions:set -DgenerateBackupPoms=false -DnewVersion="$VERSION"
+
+      - name: Start WildFly for the integration tests
+        run: |
+          nohup /opt/wildfly-for-tests/wildfly-*.Final/bin/standalone.sh -c standalone-full.xml \
+            > "$RUNNER_TEMP/wildfly.log" 2>&1 &
+
+      - name: Build and test
+        run: mvn -U clean install -Pdeployment -Djava.awt.headless=true -Dcontext=ci
+
+      - name: Keep the test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            **/target/surefire-reports/
+            **/target/failsafe-reports/
+            ${{ runner.temp }}/wildfly.log
+          retention-days: 14
+
+      - name: Pack the artifacts for the dependent projects
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/ci/pack-maven-artifacts.sh "$VERSION" maven-artifacts.tar.gz
+
+      - name: Publish the artifacts for the dependent projects
+        if: steps.version.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-artifacts
+          path: maven-artifacts.tar.gz
+          retention-days: 14
+          compression-level: 0
+
+      - name: Keep the artifacts of the pull request out of the cache
+        if: always() && steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: find ~/.m2/repository/org/silverpeas -type d -name "$VERSION" -prune -exec rm -rf {} +
+
+  rerun-downstream:
+    needs: build
+    if: needs.build.outputs.key != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
+
+      - name: Rerun the builds of the dependent pull requests
+        env:
+          GH_TOKEN: ${{ secrets.SILVERPEAS_CI_TOKEN }}
+          KEY: ${{ needs.build.outputs.key }}
+        run: |
+          if [[ -z $GH_TOKEN ]]; then
+            echo "::notice::No SILVERPEAS_CI_TOKEN: the builds of the dependent pull requests about '$KEY' aren't rerun"
+            exit 0
+          fi
+          .github/ci/rerun-downstream.sh "$KEY" pr-build.yml Silverpeas/Silverpeas-Components
