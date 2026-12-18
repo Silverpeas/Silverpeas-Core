@@ -41,6 +41,8 @@ jobs:
     env:
       # the runner sets HOME to /github/home: the Maven settings of the image have to be given
       MAVEN_ARGS: --batch-mode --no-transfer-progress --settings /home/silverbuild/.m2/settings.xml
+      # Maven takes the home directory of the user (root) from the system, not from HOME
+      MAVEN_LOCAL_REPOSITORY: /root/.m2/repository
     outputs:
       key: ${{ steps.version.outputs.key }}
       published: ${{ steps.publish.outcome == 'success' }}
@@ -53,7 +55,7 @@ jobs:
       - name: Restore the local Maven repository
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository
+          path: ${{ env.MAVEN_LOCAL_REPOSITORY }}
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
 
@@ -133,7 +135,7 @@ jobs:
         if: always() && steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: find ~/.m2/repository/org/silverpeas -type d -name "$VERSION" -prune -exec rm -rf {} +
+        run: find "$MAVEN_LOCAL_REPOSITORY/org/silverpeas" -type d -name "$VERSION" -prune -exec rm -rf {} +
 
   rerun-downstream:
     needs: build
