@@ -52,11 +52,17 @@ jobs:
           # the whole history is required by SonarCloud to detect the new code
           fetch-depth: 0
 
+      # the key is computed before the build: at the end of the job, the files written by root in
+      # the workspace can't be hashed by the runner any more, which then fails to save the cache
+      - name: Compute the key of the local Maven repository cache
+        id: cache-key
+        run: echo "key=maven-${{ hashFiles('**/pom.xml') }}" >> "$GITHUB_OUTPUT"
+
       - name: Restore the local Maven repository
         uses: actions/cache@v4
         with:
           path: ${{ env.MAVEN_LOCAL_REPOSITORY }}
-          key: maven-${{ hashFiles('**/pom.xml') }}
+          key: ${{ steps.cache-key.outputs.key }}
           restore-keys: maven-
 
       - name: Compute the version of the artifacts
