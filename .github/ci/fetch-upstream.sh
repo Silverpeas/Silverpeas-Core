@@ -28,8 +28,10 @@
 # key in its title). As each project republishes the artifacts got from its own upstream project,
 # this archive is enough. Nothing is fetched when no upstream project has such a pull request.
 #
-# Fails when the build of that upstream pull request is running, has failed or hasn't been done
-# yet: the upstream build reruns this one once it succeeds.
+# Fails when the build of that upstream pull request is running, has failed before publishing its
+# artifacts or hasn't been done yet: the upstream build reruns this one once it has published them.
+# The artifacts of an upstream build that has failed after publishing them (on its quality
+# analysis) are fetched.
 #
 # Usage: fetch-upstream.sh <key> <workflow file> <directory> <owner/repository>...
 # The repositories are given from the nearest upstream project to the farthest one. The GitHub CLI
@@ -63,11 +65,14 @@ for repository in "$@"; do
     fail "$repository#$number is not built yet: this build will be rerun once it is built"
   [[ $status != completed ]] &&
     fail "$repository#$number is being built (run $run): this build will be rerun at its end"
-  [[ $conclusion != success ]] &&
-    fail "The build of $repository#$number has failed (run $run): fix it first"
 
-  gh run download -R "$repository" "$run" -n maven-artifacts -D "$directory"
+  # a failed build may have published its artifacts before failing (on its quality analysis):
+  # they are then good enough to build the dependent projects
+  gh run download -R "$repository" "$run" -n maven-artifacts -D "$directory" ||
+    fail "The build of $repository#$number has failed before publishing its artifacts (run $run): fix it first"
   echo "Artifacts of $repository#$number fetched from the run $run"
+  [[ $conclusion != success ]] &&
+    echo "::warning::The build of $repository#$number has failed after publishing its artifacts (run $run)"
   exit 0
 done
 echo "No upstream pull request about $key"
