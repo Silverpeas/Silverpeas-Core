@@ -53,8 +53,8 @@ wait_for_completion() {
 
 rerun_last_build() {
   local repository=$1 number=$2 commit=$3 run status
-  read -r run status < <(gh run list -R "$repository" --workflow "$workflow" --commit "$commit" \
-    --limit 1 --json databaseId,status --jq '.[] | "\(.databaseId) \(.status)"') || true
+  read -r run status _ < <(gh run list -R "$repository" --workflow "$workflow" --commit "$commit" \
+    --limit 1 --json databaseId,status,conclusion --jq '.[] | "\(.databaseId) \(.status) \(.conclusion)"') || true
   if [[ -z ${run:-} ]]; then
     echo "$repository#$number not built yet: its own build will get the new artifacts"
     return 0
