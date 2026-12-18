@@ -25,82 +25,48 @@
 /*
  * Tests of the rerun of the builds of the pull requests of the dependent projects about the same
  * development, once the pull request of an upstream project has been built. The GitHub CLI is
- * replaced by a stub answering from files and logging the commands it gets.
+ * replaced by a stub.
  * @author mmoquillon
  */
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, readFileSync, existsSync, chmodSync, rmSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { resolve } = require('node:path');
+const { createGhStub } = require('./gh-stub.cjs');
 
 const script = resolve(__dirname, 'rerun-downstream.sh');
-let stubDir;
-
-const GH_STUB = `#!/usr/bin/env bash
-echo "$*" >> "$STUB_DIR/calls.log"
-repository=$4
-case "$1 $2" in
-  'pr list') cat "$STUB_DIR/pr-list-\${repository//\\//_}.json" ;;
-  'run list')
-    for (( i = 1; i <= $#; i++ )); do
-      if [[ \${!i} == --commit ]]; then j=$((i + 1)); commit=\${!j}; fi
-    done
-    [[ -f "$STUB_DIR/run-\${commit}.txt" ]] && cat "$STUB_DIR/run-\${commit}.txt"
-    ;;
-  'run view') echo completed ;;
-esac
-exit 0
-`;
-
-function pullRequests(repository, list) {
-  writeFileSync(join(stubDir, `pr-list-${repository.replace('/', '_')}.json`), JSON.stringify(list));
-}
-
-function lastRun(commit, id, status) {
-  writeFileSync(join(stubDir, `run-${commit}.txt`), `${id} ${status}\n`);
-}
+let gh;
 
 function rerunDownstream(...repositories) {
-  return spawnSync('bash', [script, 'feature15535', 'pr-build.yml', ...repositories], {
-    encoding: 'utf8',
-    env: { ...process.env, PATH: `${stubDir}:${process.env.PATH}`, STUB_DIR: stubDir, POLL_INTERVAL: '0' }
-  });
+  return gh.run(script, ['feature15535', 'pr-build.yml', ...repositories]);
 }
 
 function actionsOnRuns() {
-  const log = join(stubDir, 'calls.log');
-  return existsSync(log)
-    ? readFileSync(log, 'utf8').split('\n').filter(call => /^run (cancel|rerun)/.test(call))
-    : [];
+  return gh.calls(/^run (cancel|rerun)/);
 }
 
 beforeEach(() => {
-  stubDir = mkdtempSync(join(tmpdir(), 'rerun-downstream-'));
-  writeFileSync(join(stubDir, 'gh'), GH_STUB);
-  chmodSync(join(stubDir, 'gh'), 0o755);
-  pullRequests('Silverpeas/Silverpeas-Components', [
+  gh = createGhStub();
+  gh.pullRequests('Silverpeas/Silverpeas-Components', [
     { number: 10, title: 'Feature #15535 Migrate the components', headRefOid: 'c10' },
     { number: 11, title: 'Bug #42 another development', headRefOid: 'c11' }
   ]);
-  pullRequests('Silverpeas/Silverpeas-Looks', [
+  gh.pullRequests('Silverpeas/Silverpeas-Looks', [
     { number: 20, title: 'Feature #15535 Migrate the looks', headRefOid: 'l20' }
   ]);
-  lastRun('c11', 111, 'completed');
+  gh.lastRun('c11', 111, 'completed', 'success');
 });
 
-afterEach(() => rmSync(stubDir, { recursive: true, force: true }));
+afterEach(() => gh.remove());
 
 test('the completed build of the pull request about the same development is rerun', () => {
-  lastRun('c10', 100, 'completed');
+  gh.lastRun('c10', 100, 'completed', 'success');
   const result = rerunDownstream('Silverpeas/Silverpeas-Components');
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(actionsOnRuns(), ['run rerun -R Silverpeas/Silverpeas-Components 100']);
 });
 
 test('the running build of the pull request about the same development is cancelled then rerun', () => {
-  lastRun('c10', 100, 'in_progress');
+  gh.lastRun('c10', 100, 'in_progress');
   const result = rerunDownstream('Silverpeas/Silverpeas-Components');
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(actionsOnRuns(), [
@@ -116,8 +82,8 @@ test('a pull request about the same development but not built yet is left as is'
 });
 
 test('the builds of the pull requests about the same development are rerun in every given project', () => {
-  lastRun('c10', 100, 'completed');
-  lastRun('l20', 200, 'completed');
+  gh.lastRun('c10', 100, 'completed', 'success');
+  gh.lastRun('l20', 200, 'completed', 'success');
   const result = rerunDownstream('Silverpeas/Silverpeas-Components', 'Silverpeas/Silverpeas-Looks');
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(actionsOnRuns(), [
