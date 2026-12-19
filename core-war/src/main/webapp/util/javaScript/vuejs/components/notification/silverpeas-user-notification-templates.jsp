@@ -67,7 +67,7 @@
               v-on:notification-read="markAsRead(notification)"
               v-on:notification-delete="markAsDeleted(notification)"
               v-on:notification-cancel-deletion="unmarkAsDeleted(notification)"
-              v-on:click.native.prevent.stop="!notification.deleted && notification.resourceViewUrl ? viewResourceOf(notification) : undefined"
+              v-on:click.native.stop="handleNotificationClick($event, notification)"
               v-bind:notification="notification"></silverpeas-user-notification-list-item>
         </silverpeas-list-item>
       </silverpeas-list>
