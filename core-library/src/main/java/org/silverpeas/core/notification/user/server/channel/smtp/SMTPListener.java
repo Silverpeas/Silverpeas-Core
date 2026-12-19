@@ -45,6 +45,7 @@ import org.silverpeas.core.notification.user.server.NotificationServerException;
 import org.silverpeas.core.notification.user.server.channel.AbstractListener;
 import org.silverpeas.core.template.SilverpeasTemplate;
 import org.silverpeas.core.template.SilverpeasTemplates;
+import org.silverpeas.core.util.MailSettings;
 import org.silverpeas.core.util.WebEncodeHelper;
 import org.silverpeas.kernel.bundle.LocalizationBundle;
 import org.silverpeas.kernel.bundle.ResourceLocator;
@@ -117,6 +118,9 @@ public class SMTPListener extends AbstractListener implements MessageListener {
       tmpSubjectString = tmpSourceString + " : " + tmpSubjectString;
     }
 
+    tmpSubjectString = withSubjectPrefix(tmpSubjectString,
+        MailSettings.configuration.getString("notification.mail.subjectPrefix", ""));
+
     tmpLanguageString = I18n.get().checkLanguage(tmpLanguageString);
 
     LocalizationBundle messages = ResourceLocator.getLocalizationBundle(
@@ -183,6 +187,14 @@ public class SMTPListener extends AbstractListener implements MessageListener {
     boolean isHtml = tmpAttachmentIdString == null;
     sendEmail(tmpFromString, notification.getSenderName(), notification.getTargetReceipt(),
         tmpSubjectString, bodyAsString, isHtml);
+  }
+
+  static String withSubjectPrefix(String subject, String prefix) {
+    if (prefix.isBlank()) {
+      return subject;
+    }
+    String platformLabel = "[" + prefix.strip() + "]";
+    return subject == null || subject.isEmpty() ? platformLabel : platformLabel + " " + subject;
   }
 
   private void applyFooterTemplate(final SilverpeasTemplate templateHeaderFooter,
