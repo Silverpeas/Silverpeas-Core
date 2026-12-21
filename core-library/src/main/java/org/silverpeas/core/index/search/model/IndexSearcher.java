@@ -52,6 +52,7 @@ import java.io.File;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -71,6 +72,7 @@ public class IndexSearcher {
 
   private static final String INDEX_SEARCH_ERROR = "Index search failure";
   private static final int DEFAULT_MAX_RESULT = 100;
+  private static final int DAY_LENGTH = 8;
   private static final int DEFAULT_FIELD_HEADER_BOOST = 3;
 
   private QueryParser.Operator defaultOperator;
@@ -248,14 +250,28 @@ public class IndexSearcher {
     }
   }
 
-  private TermRangeQuery getVisibilityStartQuery() {
-    return TermRangeQuery.newStringRange(IndexManager.STARTDATE, IndexEntry.START_DATE_DEFAULT,
-        formatDate(LocalDate.now()), true, true);
+  /**
+   * Gets the query on the documents whose visibility has started.
+   */
+  private Query getVisibilityStartQuery() {
+    final String now = IndexEntry.formatVisibilityDateTime(OffsetDateTime.now());
+    return TermRangeQuery.newStringRange(IndexManager.STARTDATE, null, now, true, true);
   }
 
-  private TermRangeQuery getVisibilityEndQuery() {
-    return TermRangeQuery.newStringRange(IndexManager.ENDDATE, formatDate(LocalDate.now()),
-        IndexEntry.END_DATE_DEFAULT, true, true);
+  /**
+   * Gets the query on the documents whose visibility hasn't yet ended. The documents indexed
+   * before their end of visibility was stored with the time are kept up to the end of their last
+   * day: their stored end of visibility is just a day, and this day is lesser than any date time
+   * of this day in a lexicographic order.
+   */
+  private Query getVisibilityEndQuery() {
+    final String now = IndexEntry.formatVisibilityDateTime(OffsetDateTime.now());
+    return new BooleanQuery.Builder()
+        .add(TermRangeQuery.newStringRange(IndexManager.ENDDATE, now, null, false, true),
+            BooleanClause.Occur.SHOULD)
+        .add(new TermQuery(new Term(IndexManager.ENDDATE, formatDate(LocalDate.now()))),
+            BooleanClause.Occur.SHOULD)
+        .build();
   }
 
   private Query getPlainTextQuery(QueryDescription query) throws ParseException {
@@ -434,8 +450,8 @@ public class IndexSearcher {
     indexEntry.setThumbnail(doc.get(IndexManager.THUMBNAIL));
     indexEntry.setThumbnailMimeType(doc.get(IndexManager.THUMBNAIL_MIMETYPE));
     indexEntry.setThumbnailDirectory(doc.get(IndexManager.THUMBNAIL_DIRECTORY));
-    indexEntry.setStartDate(parseDate(doc.get(IndexManager.STARTDATE)));
-    indexEntry.setEndDate(parseDate(doc.get(IndexManager.ENDDATE)));
+    indexEntry.setStartDate(parseVisibilityDate(doc.get(IndexManager.STARTDATE)));
+    indexEntry.setEndDate(parseVisibilityDate(doc.get(IndexManager.ENDDATE)));
     indexEntry.setEmbeddedFileIds(doc.getValues(IndexManager.EMBEDDED_FILE_IDS));
     indexEntry.setAlias(getBooleanValue(doc.get(IndexManager.ALIAS)));
     indexEntry.setScore(scoreDoc.score);
@@ -593,6 +609,15 @@ public class IndexSearcher {
 
   private String formatDate(LocalDate date) {
     return DateUtil.formatAsLuceneDate(date);
+  }
+
+  /**
+   * Parses the day of a start or of an end of visibility stored in the index. It is stored either
+   * with its time or, for the documents indexed before, without.
+   */
+  private LocalDate parseVisibilityDate(String date) {
+    return parseDate(date == null || date.length() <= DAY_LENGTH ? date :
+        date.substring(0, DAY_LENGTH));
   }
 
   private LocalDate parseDate(String date) {

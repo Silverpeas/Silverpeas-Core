@@ -29,6 +29,11 @@ import org.silverpeas.kernel.util.StringUtil;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -45,6 +50,10 @@ public class IndexEntry implements Serializable {
 
   // The end date defaults to 31/12/2400 so the document will be visible for ever.
   public static final String END_DATE_DEFAULT = "24001231";
+
+  // The start and the end of the visibility of a document are stored at the second.
+  private static final DateTimeFormatter VISIBILITY_FORMATTER =
+      DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
 
   private IndexEntryKey pk;
@@ -291,18 +300,33 @@ public class IndexEntry implements Serializable {
   }
 
   /**
-   * Set the start date from which the document will be displayed.
+   * Set the day from which the document will be displayed: it is visible from the start of this
+   * day.
+   * @param date a date whose the time is ignored. Null to unset the start of the visibility.
    */
   public void setStartDate(Date date) {
-    this.startDate = getDate(date);
-  }
-
-  public void setStartDate(LocalDate date) {
-    this.startDate = getDate(date);
+    setStartDate(DateUtil.toLocalDate(date));
   }
 
   /**
-   * Get the start date from which the document will be displayed. Returns 0000/00/00 if the start
+   * Set the day from which the document will be displayed: it is visible from the start of this
+   * day.
+   * @param date a day. Null to unset the start of the visibility.
+   */
+  public void setStartDate(LocalDate date) {
+    this.startDate = date == null ? null : formatVisibilityDateTime(date.atStartOfDay());
+  }
+
+  /**
+   * Set the date and the time from which the document will be displayed.
+   * @param dateTime a date time. Null to unset the start of the visibility.
+   */
+  public void setStartDateTime(OffsetDateTime dateTime) {
+    this.startDate = formatVisibilityDateTime(dateTime);
+  }
+
+  /**
+   * Get the start date from which the document will be displayed. Returns 19000101 if the start
    * date is not set.
    */
   public String getStartDate() {
@@ -310,18 +334,50 @@ public class IndexEntry implements Serializable {
   }
 
   /**
-   * Set the end date until which the document will be displayed.
+   * Set the day until which the document will be displayed: it is visible up to the end of this
+   * day.
+   * @param date a date whose the time is ignored. Null to unset the end of the visibility.
    */
   public void setEndDate(Date date) {
-    this.endDate = getDate(date);
-  }
-
-  public void setEndDate(LocalDate date) {
-    this.endDate = getDate(date);
+    setEndDate(DateUtil.toLocalDate(date));
   }
 
   /**
-   * Get the end date until which the document will be displayed. Returns 9999/99/99 if the end date
+   * Set the day until which the document will be displayed: it is visible up to the end of this
+   * day.
+   * @param date a day. Null to unset the end of the visibility.
+   */
+  public void setEndDate(LocalDate date) {
+    this.endDate = date == null ? null : formatVisibilityDateTime(date.atTime(LocalTime.MAX));
+  }
+
+  /**
+   * Set the date and the time at which the document won't be displayed anymore.
+   * @param dateTime a date time. Null to unset the end of the visibility.
+   */
+  public void setEndDateTime(OffsetDateTime dateTime) {
+    this.endDate = formatVisibilityDateTime(dateTime);
+  }
+
+  /**
+   * Formats the specified date time as it is stored in the index for the start or for the end of
+   * the visibility of a document. The date time is expressed in the default time zone of the
+   * system, and the formatted values can be compared with each other in a lexicographic order.
+   * @param dateTime a date time.
+   * @return the formatted date time or null if the date time is null.
+   */
+  public static String formatVisibilityDateTime(OffsetDateTime dateTime) {
+    return dateTime == null ? null :
+        formatVisibilityDateTime(dateTime.atZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime());
+  }
+
+  private static String formatVisibilityDateTime(LocalDateTime dateTime) {
+    return VISIBILITY_FORMATTER.format(dateTime);
+  }
+
+  /**
+   * Get the end date until which the document will be displayed. Returns 24001231 if the end date
    * is not set.
    */
   public String getEndDate() {
