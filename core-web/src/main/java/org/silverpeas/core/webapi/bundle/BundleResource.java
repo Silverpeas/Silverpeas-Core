@@ -35,7 +35,6 @@ import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authenticated;
 import org.silverpeas.kernel.bundle.LocalizationBundle;
 import org.silverpeas.kernel.bundle.ResourceLocator;
-import org.silverpeas.kernel.bundle.SettingBundle;
 
 import java.io.IOException;
 import java.io.StringWriter;
@@ -45,11 +44,13 @@ import java.util.Set;
 
 
 /**
- * The bundle resource represents either a settings bundle or an i18n messages bundle.
+ * The bundle resource represents an i18n messages bundle.
  * <p>
- * This WEB service is an entry point to access the different bundles in use in Silverpeas. It can
- * be accessed only by authenticated users so that it is easy to know the language of the bundle to
- * sent back.
+ * This WEB service is an entry point to access the different i18n bundles in use in Silverpeas.
+ * It can be accessed also by anonymous users (the login page requires some i18n bundles); the
+ * authentication, when it is done, is used to know the language of the bundle to send back. For
+ * this reason, it must never serve the settings bundles: they carry the configuration of the
+ * platform with its secrets.
  * </p>
  * <p>
  * The i18n bundled is referred in the URI by its absolute location in the classpath of the
@@ -63,8 +64,7 @@ import java.util.Set;
  * In order to add some flexibility, particularly with client-side scripts, the language of the user
  * can be explicitly indicated with the i18n bundle name, whatever it is and without knowing it, by
  * using the wildcard $$ as language code; this wildcard means whatever the language (then takes the
- * preferred language of the current user in the session). This parameter isn't taken into account
- * with the settings bundles.
+ * preferred language of the current user in the session).
  * </p>
  */
 @WebService
@@ -73,7 +73,6 @@ import java.util.Set;
 public class BundleResource extends RESTWebService {
 
   static final String PATH = "bundles";
-  private static final String GENERAL_SETTINGS = "org.silverpeas.general";
   private static final String PROPERTIES_FILE_EXT = ".properties";
   private static final String LANG_SEPARATOR = "_";
 
@@ -206,7 +205,7 @@ public class BundleResource extends RESTWebService {
           generalProperties.store(messages, generalBundleName);
         }
         // Escaping single ' in order to be compliant with jQuery i18n plugin...
-        return Response.ok(messages.toString().replaceAll("([^'])[']([^'])", "$1''$2")).build();
+        return Response.ok(messages.toString().replaceAll("([^'])'([^'])", "$1''$2")).build();
       } else {
         return Response.status(Response.Status.BAD_REQUEST).entity(
             "It is not a localized bundle with translations").build();
@@ -229,65 +228,7 @@ public class BundleResource extends RESTWebService {
       }
       localizedBundle = localizedBundle.substring(0, bundle.lastIndexOf(LANG_SEPARATOR));
     }
-    localizedBundle = localizedBundle.replaceAll("/", ".");
+    localizedBundle = localizedBundle.replace('/', '.');
     return ResourceLocator.getLocalizationBundle(localizedBundle, language);
-  }
-
-  /**
-   * Asks for a settings bundle. The returned bundle is a merge of both the asked settings and the
-   * general Silverpeas settings.
-   * <p>
-   * The resource bundle is specified by its absolute path in the classpath of the WEB service.
-   * </p>
-   * @see java.util.ResourceBundle
-   * @param bundle the absolute path of the resource bundle in the classpath of Silverpeas.
-   * @param withGeneral true if the general settings must be added into response.
-   * @return an HTTP response with the asked properties or an HTTP error.
-   * @throws IOException if an error occurs while accessing the resource bundle.
-   */
-  @Operation(summary = "Asks for a settings bundle.",
-      description = "The returned bundle is a merge of both the asked settings and the general " +
-      "Silverpeas settings. The resource bundle is specified by its absolute path in the " +
-      "classpath of the WEB service.")
-  @ApiResponse(responseCode = "200",
-      description = "An HTTP response with the asked properties or an HTTP error.")
-  @GET
-  @Path("settings/{bundle: org/silverpeas/[a-zA-Z0-9/._$]+}")
-  @Produces(MediaType.TEXT_PLAIN)
-  public Response getSettingsBundle(@PathParam("bundle") final String bundle,
-      @QueryParam("withGeneral") final boolean withGeneral) throws IOException {
-    String settingsBundle = bundle;
-    if (bundle.endsWith(PROPERTIES_FILE_EXT)) {
-      settingsBundle = bundle.substring(0, bundle.indexOf(PROPERTIES_FILE_EXT));
-    }
-    if (settingsBundle.lastIndexOf(LANG_SEPARATOR) == settingsBundle.length() - 3) {
-      settingsBundle = settingsBundle.substring(0, bundle.lastIndexOf(LANG_SEPARATOR));
-    }
-    settingsBundle = settingsBundle.replaceAll("/", ".");
-    final SettingBundle settings = ResourceLocator.getSettingBundle(settingsBundle);
-    try {
-      if (!bundle.trim().isEmpty() && !bundle.contains("multilang")) {
-        final StringWriter messages = new StringWriter();
-        final Properties properties = new Properties();
-        final Properties generalProperties = new Properties();
-        if (withGeneral) {
-          final SettingBundle generalSettings = ResourceLocator.getSettingBundle(GENERAL_SETTINGS);
-          for (String key : generalSettings.keySet()) {
-            generalProperties.setProperty(key, generalSettings.getString(key));
-          }
-        }
-        for (String key : settings.keySet()) {
-          properties.setProperty(key, settings.getString(key));
-        }
-        properties.store(messages, settingsBundle);
-        generalProperties.store(messages, GENERAL_SETTINGS);
-        return Response.ok(messages.toString()).build();
-      } else {
-        return Response.status(Response.Status.BAD_REQUEST).entity(
-            "It is not a settings bundle").build();
-      }
-    } catch (MissingResourceException ex) {
-      throw new WebApplicationException(Response.Status.NOT_FOUND);
-    }
   }
 }

@@ -77,10 +77,6 @@
           };
         },
         created : function() {
-          sp.ajaxRequest(webContext +
-              '/services/bundles/settings/org/silverpeas/util/comment/Comment')
-              .send()
-
           this.url = webContext + '/services/comments/' + this.componentId + '/' +
               this.resourceType + '/' + this.resourceId;
           this.loadComments();
