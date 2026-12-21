@@ -80,6 +80,8 @@ import javax.transaction.Transactional;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.text.MessageFormat;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -1105,16 +1107,28 @@ public class DefaultPublicationService implements PublicationService, ComponentI
     }
   }
 
-  private void setIndexEntryFromPubDetail(final FullIndexEntry indexEntry,
+  /**
+   * Sets the given index entry with the properties of the specified publication. The visibility
+   * period of the publication is indexed with the time it starts and ends, so that the
+   * publication isn't found anymore as soon as its visibility has ended (or isn't found yet up to
+   * the time its visibility starts).
+   * @param indexEntry the index entry to set.
+   * @param pubDetail the publication to index.
+   */
+  static void setIndexEntryFromPubDetail(final FullIndexEntry indexEntry,
       final PublicationDetail pubDetail) {
     indexEntry.setLang(pubDetail.getLanguage());
     indexEntry.setCreationDate(pubDetail.getCreationDate());
     indexEntry.setLastModificationDate(pubDetail.getLastUpdateDate());
-    if (pubDetail.getBeginDate() != null) {
-      indexEntry.setStartDate(pubDetail.getBeginDate());
+    final Date startOfVisibility = pubDetail.getBeginDateAndHour();
+    if (startOfVisibility != null) {
+      indexEntry.setStartDateTime(
+          OffsetDateTime.ofInstant(startOfVisibility.toInstant(), ZoneId.systemDefault()));
     }
-    if (pubDetail.getEndDate() != null) {
-      indexEntry.setEndDate(pubDetail.getEndDate());
+    final Date endOfVisibility = pubDetail.getEndDateAndHour();
+    if (endOfVisibility != null) {
+      indexEntry.setEndDateTime(
+          OffsetDateTime.ofInstant(endOfVisibility.toInstant(), ZoneId.systemDefault()));
     }
     indexEntry.setCreationUser(pubDetail.getCreatorId());
     indexEntry.setLastModificationUser(pubDetail.getUpdaterId());
