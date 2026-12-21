@@ -29,7 +29,6 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import java.lang.reflect.Method;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -63,7 +62,7 @@ class BundleResourceTest {
     return Stream.of(BundleResource.class.getDeclaredMethods())
         .filter(m -> m.isAnnotationPresent(GET.class))
         .map(BundleResourceTest::pathOf)
-        .collect(Collectors.toList());
+        .toList();
   }
 
   private static String pathOf(final Method method) {
