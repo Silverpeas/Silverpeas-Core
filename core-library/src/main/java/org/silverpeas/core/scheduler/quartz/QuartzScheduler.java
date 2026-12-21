@@ -83,6 +83,14 @@ public abstract class QuartzScheduler implements Scheduler, Initialization {
   protected QuartzScheduler() {
   }
 
+  /**
+   * Constructs a scheduler wrapping the specified Quartz scheduler, already set up.
+   * @param quartz the Quartz scheduler to use as backend.
+   */
+  QuartzScheduler(final org.quartz.Scheduler quartz) {
+    this.quartz = quartz;
+  }
+
   @Override
   public int getPriority() {
     return 0;
@@ -223,13 +231,13 @@ public abstract class QuartzScheduler implements Scheduler, Initialization {
       JobKey jobKey = JobKey.jobKey(jobName);
       if (this.quartz.checkExists(jobKey)) {
         execute(() -> {
-          // the triggers are unscheduled one by one before deleting the job instead of relying
-          // only on Scheduler#deleteJob(JobKey): this last one fails when one of the triggers of
-          // the job is concurrently removed by Quartz itself, what occurs just after a job having
-          // no more firing time has been executed.
-          for (Trigger trigger : this.quartz.getTriggersOfJob(jobKey)) {
-            this.quartz.unscheduleJob(trigger.getKey());
-          }
+          // the only trigger of the job, named after it, is unscheduled before deleting the job:
+          // just after a job having no more firing time has been executed, Quartz removes its
+          // trigger by itself, and then both Scheduler#deleteJob(JobKey) and
+          // Scheduler#getTriggersOfJob(JobKey) can fail by loading that trigger concurrently.
+          // Scheduler#unscheduleJob(TriggerKey) just returns false when the trigger is already
+          // removed, and deleteJob has then no trigger left to load.
+          this.quartz.unscheduleJob(TriggerKey.triggerKey(jobName));
           return this.quartz.deleteJob(jobKey);
         });
       }
