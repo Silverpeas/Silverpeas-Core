@@ -250,10 +250,12 @@ public class PublicationDetail extends AbstractI18NBean<PublicationI18N>
 
   public void setBeginDate(Date beginDate) {
     this.beginDate = beginDate;
+    this.visibility = null;
   }
 
   public void setEndDate(Date endDate) {
     this.endDate = endDate;
+    this.visibility = null;
   }
 
   public void setVisibilityPeriod(Period period) {
@@ -487,6 +489,7 @@ public class PublicationDetail extends AbstractI18NBean<PublicationI18N>
 
   public void setBeginHour(String hour) {
     this.beginHour = hour;
+    this.visibility = null;
   }
 
   public String getBeginHour() {
@@ -495,6 +498,7 @@ public class PublicationDetail extends AbstractI18NBean<PublicationI18N>
 
   public void setEndHour(String hour) {
     this.endHour = hour;
+    this.visibility = null;
   }
 
   public String getEndHour() {
