@@ -58,6 +58,13 @@
       <artifactId>silverpeas-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- for the scripts creating the database, unpacked at the build -->
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-configuration</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>javax.jcr</groupId>
       <artifactId>jcr</artifactId>
@@ -165,6 +172,21 @@
                     commons-lang3
                   </includeArtifactIds>
                   <outputDirectory>${it.war.libs}</outputDirectory>
+                </configuration>
+              </execution>
+              <!-- the scripts creating the database of Silverpeas, as at its installation: the
+                   integration tests run against the same schema -->
+              <execution>
+                <id>unpack-database-scripts</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>unpack-dependencies</goal>
+                </goals>
+                <configuration>
+                  <includeScope>test</includeScope>
+                  <includeArtifactIds>silverpeas-core-configuration</includeArtifactIds>
+                  <includes>migrations/modules/**,migrations/db/h2/**</includes>
+                  <outputDirectory>${project.build.directory}</outputDirectory>
                 </configuration>
               </execution>
             </executions>

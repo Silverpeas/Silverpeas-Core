@@ -1,0 +1,1 @@
+CREATE TABLE zeta (id INT NOT NULL, name VARCHAR(20));

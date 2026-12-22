@@ -23,6 +23,8 @@
  */
 package org.silverpeas.core.test.integration.data;
 
+import org.silverpeas.core.test.integration.MavenBuild;
+
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
 import javax.sql.DataSource;
@@ -33,6 +35,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The database of the integration tests: an in-memory H2 database of WildFly, shared by all the
@@ -62,18 +65,29 @@ public final class TestDatabase {
       List.of("QRTZ_FIRED_TRIGGERS", "QRTZ_SIMPLE_TRIGGERS", "QRTZ_SIMPROP_TRIGGERS",
           "QRTZ_CRON_TRIGGERS", "QRTZ_BLOB_TRIGGERS", "QRTZ_TRIGGERS", "QRTZ_JOB_DETAILS",
           "QRTZ_CALENDARS", "QRTZ_PAUSED_TRIGGER_GRPS", "QRTZ_SCHEDULER_STATE");
-  private static final List<String> COMMON_SCHEMA =
-      List.of("/dbsetup_default_tables.sql", "/common-data/schema/admin.sql");
   private static final List<String> COMMON_DATA_SET = List.of("/common-data/data-set/admin.sql");
+  /**
+   * The values of the variables of the production scripts, set at the installation of Silverpeas.
+   */
+  private static final Map<String, String> INSTALLATION_VARIABLES = Map.of(
+      "SILVERPEAS_ADMIN_NAME", "Administrateur",
+      "SILVERPEAS_ADMIN_LOGIN", "admin",
+      "SILVERPEAS_ADMIN_PASSWORD", "admin",
+      "SILVERPEAS_ADMIN_EMAIL", "admin@localhost",
+      "SERVER_URL", "http://localhost:8000");
 
   private static boolean commonDataSetLoaded = false;
+  private static ProductionDatabaseScripts productionScripts;
 
   private TestDatabase() {
   }
 
   /**
-   * Loads the common schema and the common data set if it isn't yet done in this deployment. The
-   * tables left by a previous deployment are dropped first.
+   * Loads the schema of Silverpeas and the common data set if it isn't yet done in this
+   * deployment. The schema is created by the scripts run at the installation of Silverpeas, and
+   * the common data set is made of the reference data inserted by these scripts and of the data
+   * shared by all the tests. The database objects left by a previous deployment are dropped
+   * first.
    *
    * @return true if the common data set was loaded, false if it was already loaded.
    */
@@ -81,17 +95,15 @@ public final class TestDatabase {
     if (commonDataSetLoaded) {
       return false;
     }
+    ProductionDatabaseScripts production = getProductionScripts();
     execute(connection -> {
-      List<String> tables = getTables(connection);
-      dropTables(connection, tables);
-      emptyQuartzTables(connection, tables);
-      boolean quartzTablesExist = tables.stream().anyMatch(TestDatabase::isQuartzTable);
-      for (String script : COMMON_SCHEMA) {
-        SqlScript schema = SqlScript.read(TestDatabase.class, script);
-        run(connection, quartzTablesExist ? schema.without(TestDatabase::isQuartzConstraint) :
-            schema);
+      try (Statement statement = connection.createStatement()) {
+        statement.execute("DROP ALL OBJECTS");
       }
-      run(connection, COMMON_DATA_SET);
+      for (SqlScript script : production.getSchemaScripts()) {
+        run(connection, script);
+      }
+      loadCommonDataSet(connection);
     });
     commonDataSetLoaded = true;
     return true;
@@ -113,8 +125,8 @@ public final class TestDatabase {
   }
 
   /**
-   * Restores the common data set: all the tables are emptied and the common data set is loaded
-   * again. The schema is left unchanged.
+   * Restores the common data set: all the tables are emptied and the common data set, with the
+   * reference data, is loaded again. The schema is left unchanged.
    */
   public static void restoreCommonDataSet() {
     execute(connection -> {
@@ -132,14 +144,25 @@ public final class TestDatabase {
         }
       }
       emptyQuartzTables(connection, tables);
-      run(connection, COMMON_DATA_SET);
+      loadCommonDataSet(connection);
     });
   }
 
-  private static void run(Connection connection, List<String> scripts) throws SQLException {
-    for (String script : scripts) {
+  private static void loadCommonDataSet(Connection connection) throws SQLException {
+    for (SqlScript script : getProductionScripts().getReferenceDataScripts()) {
+      run(connection, script);
+    }
+    for (String script : COMMON_DATA_SET) {
       run(connection, SqlScript.read(TestDatabase.class, script));
     }
+  }
+
+  private static synchronized ProductionDatabaseScripts getProductionScripts() {
+    if (productionScripts == null) {
+      productionScripts = ProductionDatabaseScripts.from(
+          MavenBuild.getBuildDirectory().resolve("migrations"), INSTALLATION_VARIABLES);
+    }
+    return productionScripts;
   }
 
   private static void run(Connection connection, SqlScript script) throws SQLException {
@@ -165,16 +188,6 @@ public final class TestDatabase {
     return tables;
   }
 
-  private static void dropTables(Connection connection, List<String> tables) throws SQLException {
-    try (Statement statement = connection.createStatement()) {
-      for (String table : tables) {
-        if (!isQuartzTable(table)) {
-          statement.execute("DROP TABLE " + table + " CASCADE");
-        }
-      }
-    }
-  }
-
   private static void emptyQuartzTables(Connection connection, List<String> tables)
       throws SQLException {
     try (Statement statement = connection.createStatement()) {
@@ -188,10 +201,6 @@ public final class TestDatabase {
 
   private static boolean isQuartzTable(String table) {
     return table.toUpperCase(Locale.ROOT).startsWith(QUARTZ_TABLE_PREFIX);
-  }
-
-  private static boolean isQuartzConstraint(String statement) {
-    return statement.toUpperCase(Locale.ROOT).startsWith("ALTER TABLE " + QUARTZ_TABLE_PREFIX);
   }
 
   private static void execute(SqlOperation operation) {
