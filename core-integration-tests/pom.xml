@@ -189,6 +189,24 @@
                   <outputDirectory>${project.build.directory}</outputDirectory>
                 </configuration>
               </execution>
+              <execution>
+                <!-- The settings, the localization bundles and the templates of the production are
+                put in the Silverpeas home of the tests: they are used when the tests don't
+                provide their own in their resources. The loggers are kept configured by the
+                tests. -->
+                <id>unpack-production-configuration</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>unpack-dependencies</goal>
+                </goals>
+                <configuration>
+                  <includeScope>test</includeScope>
+                  <includeArtifactIds>silverpeas-core-configuration</includeArtifactIds>
+                  <includes>properties/**,resources/StringTemplates/**</includes>
+                  <excludes>properties/org/silverpeas/util/logging/**</excludes>
+                  <outputDirectory>${project.build.testOutputDirectory}</outputDirectory>
+                </configuration>
+              </execution>
             </executions>
           </plugin>
         </plugins>
