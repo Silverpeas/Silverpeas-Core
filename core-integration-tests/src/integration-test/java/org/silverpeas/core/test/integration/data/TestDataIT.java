@@ -58,9 +58,14 @@ import static org.hamcrest.Matchers.is;
 class TestDataIT {
 
   /**
-   * The administrator 0 of the reference data and the users 1 to 5 of the common data set.
+   * The administrator 0 of the reference data and the users 1 to 7 of the common data set.
    */
-  private static final long USERS_IN_COMMON_DATA_SET = 6;
+  private static final long USERS_IN_COMMON_DATA_SET = 8;
+  /**
+   * The user added by the dedicated data set, whose identifier is in the range of the dedicated
+   * data.
+   */
+  private static final int LISA = 1000;
   private static final int HOMER = 4;
   private static final String HOMER_LAST_NAME = "Homer";
   private static final String SIMPSON = "Simpson";
@@ -82,7 +87,7 @@ class TestDataIT {
   void aDedicatedDataSetIsLoadedOnTopOfTheCommonOne() throws SQLException, RepositoryException,
       IOException {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET + 1));
-    assertThat(lastNameOfUser(6), is(SIMPSON));
+    assertThat(lastNameOfUser(LISA), is(SIMPSON));
 
     Transaction.performInOne(() ->
         JdbcSqlQuery.update("st_user").withUpdateParam("lastName", SIMPSON).where("id = ?", HOMER)
