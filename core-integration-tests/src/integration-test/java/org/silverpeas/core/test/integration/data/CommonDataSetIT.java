@@ -32,6 +32,9 @@ import org.silverpeas.core.admin.space.SpaceProfileInst;
 import org.silverpeas.core.admin.user.constant.UserAccessLevel;
 import org.silverpeas.core.admin.user.model.GroupDetail;
 import org.silverpeas.core.admin.user.model.UserDetail;
+import org.silverpeas.core.admin.user.model.UserReference;
+import org.silverpeas.core.security.token.exception.TokenException;
+import org.silverpeas.core.security.token.persistent.PersistentResourceToken;
 import org.silverpeas.core.test.integration.IntegrationTest;
 
 import java.util.Arrays;
@@ -118,5 +121,13 @@ class CommonDataSetIT {
 
   private static Stream<SpaceProfileInst> profiles(SpaceInst space, String role) {
     return space.getAllSpaceProfilesInst().stream().filter(p -> role.equals(p.getName()));
+  }
+
+  @Test
+  void someUsersHaveAnApiToken() throws TokenException {
+    assertThat(PersistentResourceToken.getOrCreateToken(new UserReference(CommonDataSet.HOMER))
+        .getValue(), is(CommonDataSet.HOMER_API_TOKEN));
+    assertThat(PersistentResourceToken.getOrCreateToken(new UserReference(CommonDataSet.HAMMETT))
+        .getValue(), is(CommonDataSet.HAMMETT_API_TOKEN));
   }
 }

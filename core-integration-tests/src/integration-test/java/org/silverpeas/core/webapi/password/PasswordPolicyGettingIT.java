@@ -23,68 +23,61 @@
  */
 package org.silverpeas.core.webapi.password;
 
-import org.silverpeas.web.test.ResourceGettingTest;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.security.authentication.password.constant.PasswordRuleType;
-import org.silverpeas.core.web.test.WarBuilder4WebCore;
-
 import jakarta.ws.rs.core.MediaType;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.silverpeas.core.security.authentication.password.constant.PasswordRuleType;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.web.Authentication;
+import org.silverpeas.core.test.integration.web.WebClient;
+import org.silverpeas.core.test.integration.web.WebResourceGettingTest;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.assertNotNull;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.silverpeas.core.test.integration.data.CommonDataSet.HOMER_API_TOKEN;
 
 /**
- * Tests on the gallery photo getting by the GalleryResource web service.
+ * Tests on the getting of the password policy by the PasswordResource web service.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class PasswordPolicyGettingIT extends ResourceGettingTest {
+@IntegrationTest
+class PasswordPolicyGettingIT implements WebResourceGettingTest {
 
-  private String sessionKey;
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4WebCore.onWarForTestClass(PasswordPolicyGettingIT.class)
-        .addRESTWebServiceEnvironment()
-        .addStringTemplateFeatures()
-        .testFocusedOn(warBuilder -> {
-          warBuilder.addPackages(true, "org.silverpeas.core.webapi.password");
-          warBuilder.addAsResource("org/silverpeas/password/multilang/passwordBundle.properties");
-          warBuilder.addAsResource("org/silverpeas/password/settings/password.properties");
-        }).build();
-  }
-
-  @Before
-  public void prepareTestResources() {
-    sessionKey = getTokenKeyOf(getSilverpeasEnvironmentTest().createDefaultUser());
-  }
+  @RegisterExtension
+  final WebClient webClient = new WebClient();
 
   @Test
-  public void getPolicyInJSON() {
+  void getPolicyInJSON() {
     assertEntity(getAt(aResourceURI(), PasswordPolicyEntity.class));
   }
 
   @Test
-  public void getPolicyInXML() {
-    assertEntity(getAt(aResourceURI(), MediaType.APPLICATION_XML_TYPE, PasswordPolicyEntity.class));
+  void getPolicyInXML() {
+    assertEntity(getAt(aResourceURI(), MediaType.APPLICATION_XML_TYPE,
+        Authentication.apiToken(apiToken()), PasswordPolicyEntity.class));
   }
 
+  /**
+   * The password policy is public: it is given to any user, even a non authenticated one.
+   */
+  @Test
   @Override
   public void gettingAResourceByANonAuthenticatedUser() {
-    assertEntity(resource().path(aResourceURI()).
-        request(MediaType.APPLICATION_JSON).
-        get(PasswordPolicyEntity.class));
+    assertEntity(getAt(aResourceURI(), MediaType.APPLICATION_JSON_TYPE, Authentication.NONE,
+        PasswordPolicyEntity.class));
+  }
+
+  @Disabled("The password policy is public")
+  @Test
+  @Override
+  public void gettingAResourceWithAnUnknownToken() {
+    // the password policy is public
   }
 
   private void assertEntity(PasswordPolicyEntity entity) {
-    assertNotNull(entity);
+    assertThat(entity, notNullValue());
     assertThat(entity.getRules().size(), is(8));
     assertThat(entity.getRules().get(PasswordRuleType.MIN_LENGTH.name()).getDescription(),
         is("au moins 8 caractères"));
@@ -96,14 +89,9 @@ public class PasswordPolicyGettingIT extends ResourceGettingTest {
     assertThat(entity.getExtraRuleMessage(), is("règles supplémentaires non vérifiables ..."));
   }
 
-  @Ignore
   @Override
-  public void gettingAResourceWithAnExpiredSession() {
-  }
-
-  @Override
-  @Ignore
-  public void gettingAResourceByAnUnauthorizedUser() {
+  public WebClient webClient() {
+    return webClient;
   }
 
   @Override
@@ -116,24 +104,8 @@ public class PasswordPolicyGettingIT extends ResourceGettingTest {
     return "password/policies";
   }
 
-  @SuppressWarnings("unchecked")
   @Override
-  public PasswordPolicyEntity aResource() {
-    return null;
-  }
-
-  @Override
-  public String getAPITokenValue() {
-    return sessionKey;
-  }
-
-  @Override
-  public Class<?> getWebEntityClass() {
-    return PasswordPolicyEntity.class;
-  }
-
-  @Override
-  public String[] getExistingComponentInstances() {
-    return new String[]{};
+  public String apiToken() {
+    return HOMER_API_TOKEN;
   }
 }
