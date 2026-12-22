@@ -68,6 +68,12 @@ final class SuiteArchiveBuilder {
   private static final Set<String> CLIENT_RESOURCES = Set.of("/arquillian.xml",
       "/META-INF/services/org.jboss.arquillian.core.spi.LoadableExtension");
   /**
+   * The production configuration put in the Silverpeas home of the tests: it is read from the
+   * file system, not from the classpath of the archive.
+   */
+  private static final Set<String> SILVERPEAS_HOME_DIRECTORIES = Set.of("/properties/",
+      "/resources/");
+  /**
    * Prefixes of the libraries provided by WildFly. ical4j is provided by the org.mnode.ical4j
    * WildFly module (declared in the manifest) so that its JVM-global ZoneRulesProvider is
    * registered only once.
@@ -116,7 +122,10 @@ final class SuiteArchiveBuilder {
         .addAsResource(new StringAsset("org.silverpeas.core.util.CDIContainer"),
             "META-INF/services/org.silverpeas.kernel.BeanContainer")
         .addAsResource(new StringAsset("org.silverpeas.kernel.test.TestSystemWrapper"),
-            "META-INF/services/org.silverpeas.kernel.util.SystemWrapper");
+            "META-INF/services/org.silverpeas.kernel.util.SystemWrapper")
+        .addAsResource(
+            new StringAsset("org.silverpeas.core.test.integration.TestResourcesLocation"),
+            "META-INF/services/org.silverpeas.kernel.SilverpeasResourcesLocation");
     war.merge(importDirectory(testClassesDirectory), "/WEB-INF/classes",
         inContainerTestFile());
     war.merge(importDirectory(testClassesDirectory.resolve(WAR_DIRECTORY)));
@@ -151,7 +160,9 @@ final class SuiteArchiveBuilder {
     Predicate<String> clientSide = path -> CLIENT_RESOURCES.contains(path) ||
         path.startsWith(CLIENT_PACKAGE_PATH) ||
         path.startsWith("/" + WAR_DIRECTORY + "/");
-    return path -> !clientSide.test(path.get());
+    Predicate<String> silverpeasHome = path -> SILVERPEAS_HOME_DIRECTORIES.stream()
+        .anyMatch(path::startsWith);
+    return path -> !clientSide.test(path.get()) && !silverpeasHome.test(path.get());
   }
 
   /**
