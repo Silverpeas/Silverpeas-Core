@@ -62,6 +62,9 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
 
   @Override
   public void afterEach(ExtensionContext context) {
+    if (TestExecution.isInContainer(context)) {
+      Database.closeConnections();
+    }
     if (TestExecution.isInContainer(context) && getDataModification(context).isPresent()) {
       Schedulers.clear();
       TestDatabase.restoreCommonDataSet();

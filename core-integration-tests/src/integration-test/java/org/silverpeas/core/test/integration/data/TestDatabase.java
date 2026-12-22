@@ -228,7 +228,7 @@ public final class TestDatabase {
     }
   }
 
-  private static DataSource getDataSource() {
+  static DataSource getDataSource() {
     try {
       return InitialContext.doLookup(DATA_SOURCE);
     } catch (NamingException e) {
