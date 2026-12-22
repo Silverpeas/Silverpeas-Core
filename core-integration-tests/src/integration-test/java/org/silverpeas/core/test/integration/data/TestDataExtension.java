@@ -34,11 +34,11 @@ import java.util.Optional;
 /**
  * JUnit extension managing the data of the integration tests. Within the container:
  * <ul>
- *   <li>the common data set is loaded once, before the first test of the deployment, and the
- *   content repositories are emptied;</li>
+ *   <li>the common data set is loaded once, before the first test of the deployment, then the
+ *   schedulers are started and the content repositories are emptied;</li>
  *   <li>the data sets of a test annotated with {@link ModifiesData} are loaded before it, and the
- *   state of Silverpeas is restored after it: the common data set is reloaded, the content
- *   repositories are emptied and the caches are cleared.</li>
+ *   state of Silverpeas is restored after it: the scheduled jobs are removed, the common data set
+ *   is reloaded, the content repositories are emptied and the caches are cleared.</li>
  * </ul>
  * The extension does nothing on the client side, where the tests are only relayed to the
  * container.
@@ -51,6 +51,7 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
   public void beforeEach(ExtensionContext context) {
     if (TestExecution.isInContainer(context)) {
       if (TestDatabase.loadCommonDataSetIfNeeded()) {
+        Schedulers.start();
         ContentRepositories.clear();
         SilverpeasCaches.clear();
       }
@@ -62,6 +63,7 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
   @Override
   public void afterEach(ExtensionContext context) {
     if (TestExecution.isInContainer(context) && getDataModification(context).isPresent()) {
+      Schedulers.clear();
       TestDatabase.restoreCommonDataSet();
       ContentRepositories.clear();
       SilverpeasCaches.clear();

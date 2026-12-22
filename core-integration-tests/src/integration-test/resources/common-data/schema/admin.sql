@@ -476,3 +476,54 @@ CREATE TABLE IF NOT EXISTS sb_reminder
     process_name         VARCHAR(200) NOT NULL,
     CONSTRAINT PK_REMINDER PRIMARY KEY (id)
 );
+CREATE TABLE SB_ContainerManager_Instance
+(
+  instanceId    int          NOT NULL,
+  componentId   varchar(100) NOT NULL,
+  containerType varchar(100) NOT NULL,
+  contentType   varchar(100) NOT NULL
+);
+
+CREATE TABLE SB_ContainerManager_Links
+(
+  positionId          int NOT NULL,
+  containerInstanceId int NOT NULL
+);
+
+CREATE TABLE SB_ContentManager_Content
+(
+  silverContentId   int          NOT NULL,
+  internalContentId varchar(100) NOT NULL,
+  contentInstanceId int          NOT NULL,
+  authorId          int          NOT NULL,
+  creationDate      date         NOT NULL,
+  beginDate         varchar(10)  NULL,
+  endDate           varchar(10)  NULL,
+  isVisible         int          NULL
+);
+
+CREATE TABLE st_quota
+(
+  id           BIGINT PRIMARY KEY NOT NULL,
+  quotatype    VARCHAR(50)        NOT NULL,
+  resourceid   VARCHAR(50)        NOT NULL,
+  mincount     BIGINT             NOT NULL,
+  maxcount     BIGINT             NOT NULL,
+  currentcount BIGINT             NOT NULL,
+  savedate     TIMESTAMP          NOT NULL
+);
+
+CREATE UNIQUE INDEX idx_uc_st_quota ON st_quota (quotatype, resourceid);
+
+CREATE TABLE Personalization
+(
+  id                  VARCHAR(100) PRIMARY KEY NOT NULL,
+  languages           VARCHAR(100)             NULL,
+  zoneId              VARCHAR(100)             NULL,
+  look                VARCHAR(50)              NULL,
+  personalWSpace      VARCHAR(50)              NULL,
+  thesaurusStatus     INT                      NOT NULL,
+  dragAndDropStatus   INT         DEFAULT 1,
+  webdavEditingStatus INT         DEFAULT 0,
+  menuDisplay         VARCHAR(50) DEFAULT 'DEFAULT'
+);
