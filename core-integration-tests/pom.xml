@@ -42,7 +42,8 @@
   </description>
 
   <properties>
-    <!-- not yet managed by the silverpeas-test-dependencies-bom -->
+    <!-- to remove, with the versions below, as soon as the parent POM imports a release of
+         silverpeas-test-dependencies-bom managing the Arquillian JUnit 5 artifacts -->
     <arquillian.junit5.version>1.10.0.Final</arquillian.junit5.version>
     <!-- where the libraries of the WAR deployed for the integration tests are gathered -->
     <it.war.libs>${project.build.directory}/it-war-libs</it.war.libs>
@@ -130,6 +131,12 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-dependency-plugin</artifactId>
+            <configuration>
+              <!-- a snapshot is copied again even if the copy is newer: otherwise the snapshot of
+                   another build (another branch, another worktree) installed meanwhile into the
+                   local repository would stay in the WAR -->
+              <overWriteSnapshots>true</overWriteSnapshots>
+            </configuration>
             <executions>
               <!-- the code under test and all its runtime dependencies -->
               <execution>
