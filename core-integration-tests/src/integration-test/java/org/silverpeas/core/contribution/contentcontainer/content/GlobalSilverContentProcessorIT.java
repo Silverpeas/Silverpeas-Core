@@ -23,12 +23,8 @@
  */
 package org.silverpeas.core.contribution.contentcontainer.content;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.ServiceProvider;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -40,17 +36,11 @@ import static org.hamcrest.Matchers.instanceOf;
  * default one has to be found among them as it is used for any components without their own
  * processor.
  */
-@RunWith(Arquillian.class)
-public class GlobalSilverContentProcessorIT {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(GlobalSilverContentProcessorIT.class)
-        .build();
-  }
+@IntegrationTest
+class GlobalSilverContentProcessorIT {
 
   @Test
-  public void theDefaultProcessorIsAManagedBean() {
+  void theDefaultProcessorIsAManagedBean() {
     var processors = ServiceProvider.getAllServices(GlobalSilverContentProcessor.class);
     assertThat(processors, hasItem(instanceOf(DefaultGlobalSilverContentProcessor.class)));
   }

@@ -24,11 +24,7 @@
 package org.silverpeas.core.admin.component.notification;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.BaseRightProfile;
 import org.silverpeas.core.admin.RightProfile;
 import org.silverpeas.core.admin.component.model.ComponentInst;
@@ -36,7 +32,7 @@ import org.silverpeas.core.admin.user.model.ProfileInst;
 import org.silverpeas.core.i18n.AbstractI18NBean;
 import org.silverpeas.core.i18n.BeanTranslation;
 import org.silverpeas.core.i18n.I18NBean;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -47,8 +43,8 @@ import static org.silverpeas.core.notification.system.ResourceEvent.Type.CREATIO
  * correctly triggered.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ComponentInstanceEventNotificationIT {
+@IntegrationTest
+class ComponentInstanceEventNotificationIT {
 
   @Inject
   private TestComponentInstanceEventObserver observer;
@@ -56,19 +52,8 @@ public class ComponentInstanceEventNotificationIT {
   @Inject
   private ComponentInstanceEventNotifier notifier;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ComponentInstanceEventNotificationIT.class)
-        .addStubbedUserAPI()
-        .addClasses(RightProfile.class, BaseRightProfile.class, ProfileInst.class)
-        .addClasses(AbstractI18NBean.class, I18NBean.class, BeanTranslation.class)
-        .addClasses(ComponentInst.class, ComponentInstanceEventNotifier.class,
-            ComponentInstanceEvent.class)
-        .build();
-  }
-
   @Test
-  public void aFirstWayToTriggerAnEvent() {
+  void aFirstWayToTriggerAnEvent() {
     ComponentInst componentInst = new ComponentInst();
     componentInst.setName("kmelia");
     componentInst.setLocalId(1);
@@ -80,7 +65,7 @@ public class ComponentInstanceEventNotificationIT {
   }
 
   @Test
-  public void aSecondWayToTriggerAnEvent() {
+  void aSecondWayToTriggerAnEvent() {
     ComponentInst componentInst = new ComponentInst();
     componentInst.setName("kmelia");
     componentInst.setLocalId(1);

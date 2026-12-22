@@ -25,23 +25,19 @@ package org.silverpeas.core.admin.domain;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.domain.quota.UserDomainQuotaKey;
 import org.silverpeas.core.admin.domain.quota.UserDomainQuotaService;
 import org.silverpeas.core.admin.quota.service.QuotaService;
 import org.silverpeas.core.admin.quota.service.TestDummyQuotaServiceWithAdditionalTools;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.ServiceProvider;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-@RunWith(Arquillian.class)
-public class DomainServiceProviderIT {
+@IntegrationTest
+class DomainServiceProviderIT {
 
   @Inject
   @Named("externalDomainService")
@@ -58,14 +54,8 @@ public class DomainServiceProviderIT {
   @Inject
   private TestDummyQuotaServiceWithAdditionalTools dummyQuotaServiceWithAdditionalTools;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(DomainServiceProviderIT.class)
-        .build();
-  }
-
   @Test
-  public void getDomainService() {
+  void getDomainService() {
     // It exists two implementations today
     assertThat(ServiceProvider.getAllServices(DomainService.class), hasSize(2));
     // Verifying the type for SCIM
@@ -88,7 +78,7 @@ public class DomainServiceProviderIT {
   }
 
   @Test
-  public void getUserDomainQuotaService() {
+  void getUserDomainQuotaService() {
     // Verifying that it exists several implementation of QuotaService interface for the test in
     // order to check that among all this implementation, the right aimed is injected.
     assertThat(dummyQuotaServiceWithAdditionalTools, notNullValue());

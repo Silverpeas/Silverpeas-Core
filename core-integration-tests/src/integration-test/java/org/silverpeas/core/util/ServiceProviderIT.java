@@ -24,57 +24,49 @@
 package org.silverpeas.core.util;
 
 import jakarta.enterprise.util.AnnotationLiteral;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
 
 import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Integration test on the access of beans managed by CDI.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ServiceProviderIT {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ServiceProviderIT.class)
-        .build();
-  }
+@IntegrationTest
+class ServiceProviderIT {
 
   @Test
-  public void emptyTest() {
+  void emptyTest() {
     // just to test the deployment into wildfly works fine.
     assertThat(true, is(true));
   }
 
   @Test
-  public void fetchAManagedBeanByTheServiceProviderShouldSucceed() {
+  void fetchAManagedBeanByTheServiceProviderShouldSucceed() {
     TestManagedBean bean = ServiceProvider.getService(TestManagedBean.class);
     assertThat(bean, notNullValue());
   }
 
-  @Test(expected = SilverpeasRuntimeException.class)
-  public void fetchAManagedBeanByItsNameByTheServiceProviderShouldSucceed() {
-    ServiceProvider.getService("testManagedBean");
+  @Test
+  void fetchAManagedBeanByItsNameByTheServiceProviderShouldSucceed() {
+    assertThrows(SilverpeasRuntimeException.class,
+        () -> ServiceProvider.getService("testManagedBean"));
   }
 
   @Test
-  public void fetchAManagedBeanTypeByTheServiceProviderShouldSucceed() {
+  void fetchAManagedBeanTypeByTheServiceProviderShouldSucceed() {
     org.silverpeas.core.util.Test bean = ServiceProvider.getService(org.silverpeas.core.util.Test.class);
     assertThat(bean, instanceOf(TestManagedBean.class));
   }
 
   @Test
-  public void fetchAManagedAndQualifiedBeanTypeByTheServiceProviderShouldSucceed() {
+  void fetchAManagedAndQualifiedBeanTypeByTheServiceProviderShouldSucceed() {
     org.silverpeas.core.util.Test bean = ServiceProvider
         .getService(org.silverpeas.core.util.Test.class, new AnnotationLiteral<TestQualifier>() {
         });
@@ -82,7 +74,7 @@ public class ServiceProviderIT {
   }
 
   @Test
-  public void fetchAManagedBeanByNameByTheServiceProviderShouldSucceed() {
+  void fetchAManagedBeanByNameByTheServiceProviderShouldSucceed() {
     AnotherTest bean1 = ServiceProvider.getService("name1ManagedBean");
     assertThat(bean1, instanceOf(AnotherTest.class));
     assertThat(bean1, instanceOf(TestAnotherManagedBean1.class));
@@ -92,7 +84,7 @@ public class ServiceProviderIT {
   }
 
   @Test
-  public void fetchAnApplicationScopedBeanByTheServiceProviderShouldSucceed() {
+  void fetchAnApplicationScopedBeanByTheServiceProviderShouldSucceed() {
     TestApplicationScopedBean bean1 = ServiceProvider.getService(TestApplicationScopedBean.class);
     assertThat(bean1, notNullValue());
     bean1.setName("coucou");
@@ -103,7 +95,7 @@ public class ServiceProviderIT {
   }
 
   @Test
-  public void fetchAnAnInheritedApplicationScopedBeanByTheServiceProviderShouldSucceed() {
+  void fetchAnAnInheritedApplicationScopedBeanByTheServiceProviderShouldSucceed() {
     final String prefix1 = "first";
     TestNamedAndScopedManagedBean bean1 =
         ServiceProvider.getService(prefix1 + TestNamedAndScopedManagedBean.NAME_SUFFIX);

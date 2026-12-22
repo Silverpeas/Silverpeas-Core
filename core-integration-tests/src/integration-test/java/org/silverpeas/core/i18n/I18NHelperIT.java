@@ -25,12 +25,8 @@
 package org.silverpeas.core.i18n;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.ui.DisplayI18NHelper;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -42,26 +38,19 @@ import static org.hamcrest.Matchers.*;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class I18NHelperIT {
+@IntegrationTest
+class I18NHelperIT {
 
   @Inject
   private I18n i18n;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(I18NHelperIT.class)
-        .addI18n()
-        .build();
-  }
-
   @Test
-  public void checkInjection() {
+  void checkInjection() {
     assertThat(i18n, is((notNullValue())));
   }
 
   @Test
-  public void displayI18NHelperCanBeConstructed() {
+  void displayI18NHelperCanBeConstructed() {
     assertThat(DisplayI18NHelper.getDefaultLanguage(), is("fr"));
     assertThat(DisplayI18NHelper.getLanguages(), contains("fr", "en", "de"));
   }

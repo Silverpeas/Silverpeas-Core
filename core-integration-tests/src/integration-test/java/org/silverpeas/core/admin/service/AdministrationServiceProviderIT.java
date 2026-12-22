@@ -24,19 +24,15 @@
 package org.silverpeas.core.admin.service;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.sameInstance;
 
-@RunWith(Arquillian.class)
-public class AdministrationServiceProviderIT {
+@IntegrationTest
+class AdministrationServiceProviderIT {
 
   @Inject
   private Administration administration;
@@ -44,21 +40,15 @@ public class AdministrationServiceProviderIT {
   @Inject
   private RightRecover rightRecover;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(AdministrationServiceProviderIT.class)
-        .build();
-  }
-
   @Test
-  public void getAdminService() {
+  void getAdminService() {
     Administration administrationInstance = AdministrationServiceProvider.getAdminService();
     assertThat(administrationInstance, instanceOf(DefaultAdministration.class));
     assertThat(administrationInstance, sameInstance(administration));
   }
 
   @Test
-  public void getRightRecoveringService() {
+  void getRightRecoveringService() {
     RightRecover rightRecoverInstance = AdministrationServiceProvider.getRightRecoveringService();
     assertThat(rightRecoverInstance, sameInstance(rightRecover));
   }
