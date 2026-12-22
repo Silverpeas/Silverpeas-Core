@@ -25,13 +25,9 @@ package org.silverpeas.core.calendar;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.annotation.Bean;
 import org.silverpeas.core.calendar.notification.AttendeeLifeCycleEvent;
@@ -41,11 +37,6 @@ import org.silverpeas.core.date.TimeUnit;
 import org.silverpeas.core.notification.system.CDIResourceEventListener;
 import org.silverpeas.core.notification.user.client.constant.NotifAction;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.stub.StubbedComponentInstanceRoutingMapProviderByInstance;
-import org.silverpeas.core.test.stub.StubbedOrganizationController;
-import org.silverpeas.core.test.stub.UserImpl;
-import org.silverpeas.core.test.subscription.ResourceSubscriptionServiceInitListener;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -70,8 +61,7 @@ import static org.hamcrest.Matchers.*;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class CalendarEventNotificationIT extends BaseCalendarTest {
+class CalendarEventNotificationIT extends BaseCalendarTest {
 
   private static final String CALENDAR_ID = "ID_3";
   private static final String EVENT_ID = "ID_E_1";
@@ -88,33 +78,19 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
   @Inject
   private CalendarEventOccurrenceNotificationListener occurrenceListener;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(CalendarEventNotificationIT.class)
-        .addMavenDependencies("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer")
-        .addClasses(UserImpl.class,
-            StubbedComponentInstanceRoutingMapProviderByInstance.class,
-            StubbedOrganizationController.class)
-        .addWebListener(ResourceSubscriptionServiceInitListener.class)
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .addAsResource("org/silverpeas/calendar/multilang")
-        .addAsResource("org/silverpeas/util/logging")
-        .addAsResource("org/silverpeas/calendar/settings")
-        .addAsResource("org/silverpeas/util/timezone.properties")
-        .build();
-  }
-
-  @Before
-  public void listenersAreSet() {
+  @BeforeEach
+  void listenersAreSet() {
     assertThat(eventListener, notNullValue());
     assertThat(occurrenceListener, notNullValue());
     assertThat(attendanceListener, notNullValue());
+    // the listeners are singletons of the whole test suite: they can have received the events
+    // fired by other tests
+    resetListeners();
     OperationContext.fromUser(USER_ID);
   }
 
-  @After
-  public void resetListeners() {
+  @AfterEach
+  void resetListeners() {
     attendanceListener.reset();
     occurrenceListener.reset();
     eventListener.reset();
@@ -124,7 +100,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Planning an event notifies the attendees about their participation in this event.
    */
   @Test
-  public void planningACalendarEventSendANotification() {
+  void planningACalendarEventSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent.on(LocalDate.now())
         .createdBy(USER_ID)
@@ -148,7 +124,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Deleting an event notifies the attendees about its deletion.
    */
   @Test
-  public void deletingACalendarEventSendANotification() {
+  void deletingACalendarEventSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -168,7 +144,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Updating the properties of an event notifies the attendees about the change(s).
    */
   @Test
-  public void updatingCalendarEventSendANotification() {
+  void updatingCalendarEventSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -191,7 +167,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Adding a new attendee notifies him about its participation.
    */
   @Test
-  public void addingAnAttendeeSendANotification() {
+  void addingAnAttendeeSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -212,7 +188,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Removing an attendee from an event notifies him about the removal of its participation.
    */
   @Test
-  public void removingAnAttendeeSendANotification() {
+  void removingAnAttendeeSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -236,7 +212,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Updating the participation status of an attendee notifies other attendees about that.
    */
   @Test
-  public void updateAttendeeParticipationSendANotification() {
+  void updateAttendeeParticipationSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -260,7 +236,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Delegating the participation to another person notifies the delegate about that.
    */
   @Test
-  public void delegateParticipationSendTwoNotifications() {
+  void delegateParticipationSendTwoNotifications() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -285,7 +261,7 @@ public class CalendarEventNotificationIT extends BaseCalendarTest {
    * Updates the presence status of an attendee notifies him about that.
    */
   @Test
-  public void updateAttendeePresenceSendANotification() {
+  void updateAttendeePresenceSendANotification() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event(EVENT_ID);
     assertThat(mayBeEvent.isPresent(), is(true));

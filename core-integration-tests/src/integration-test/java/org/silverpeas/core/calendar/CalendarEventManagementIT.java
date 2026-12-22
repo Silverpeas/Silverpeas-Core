@@ -23,21 +23,15 @@
  */
 package org.silverpeas.core.calendar;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.date.Period;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.test.integration.SQLRequester.ResultLine;
 import org.silverpeas.core.test.integration.TestDateTimes;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
 
 import java.time.*;
 import java.time.temporal.Temporal;
@@ -50,6 +44,7 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Integration tests on the getting, on the saving, on the deletion and on the update of the events
@@ -58,8 +53,7 @@ import static org.hamcrest.Matchers.*;
  * getting method to get the previously saved event in order to check its persisted properties.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class CalendarEventManagementIT extends BaseCalendarTest {
+class CalendarEventManagementIT extends BaseCalendarTest {
 
   private static final String CALENDAR_ID = "ID_1";
   private static final String EVENT_TITLE = "an event";
@@ -70,35 +64,23 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
 
   private static final TimeZone DEFAULT_TIME_ZONE = TimeZone.getDefault();
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(CalendarEventManagementIT.class)
-        .addStubbedUserAPI()
-        .addCalendarEngine()
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .build();
-  }
-
-  @After
-  public void restoreTimeZone() {
+  @AfterEach
+  void restoreTimeZone() {
     TimeZone.setDefault(DEFAULT_TIME_ZONE);
   }
 
-  @Before
-  public void setUpInitialData() throws Exception {
+  @BeforeEach
+  void setUpInitialData() throws Exception {
     // JPA and Basic SQL query must show that it exists no data
     assertThat(getCalendarEventTableLines(), hasSize(6));
     TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC));
 
-    User user = StubbedUserProvider.addUser(USER_ID);
+    User user = User.getById(USER_ID);
     OperationContext.fromUser(user);
-    StubbedUserProvider.addUser("0");
-    StubbedUserProvider.addUser("2") ;
   }
 
   @Test
-  public void getCalendarWithoutEvent() {
+  void getCalendarWithoutEvent() {
     Calendar calendar = Calendar.getById("ID_CAL_WITHOUT_EVENT");
     List<CalendarEventOccurrence> occurrences =
         calendar.in(YearMonth.of(2016, 1)).getEventOccurrences();
@@ -110,7 +92,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
    * and finally by their start date.
    */
   @Test
-  public void getAllEvents() {
+  void getAllEvents() {
     try(Stream<CalendarEvent> events = Calendar.getEvents().stream()) {
       List<CalendarEvent> allEvents = events.collect(Collectors.toList());
       assertThat(allEvents, hasSize(6));
@@ -147,7 +129,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getAllEventsLinkedToUser1() {
+  void getAllEventsLinkedToUser1() {
     try (Stream<CalendarEvent> events = Calendar.getEvents()
         .filter(f -> f.onParticipants(User.getById(USER_ID))).stream()) {
       List<CalendarEvent> allEvents = events.collect(Collectors.toList());
@@ -156,7 +138,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getAllEventsLinkedToUser0() {
+  void getAllEventsLinkedToUser0() {
     try (Stream<CalendarEvent> events = Calendar.getEvents()
         .filter(f -> f.onParticipants(User.getById("0"))).stream()) {
       List<CalendarEvent> allEvents = events.collect(Collectors.toList());
@@ -165,7 +147,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getAllEventsLinkedToUser0AndUser1() {
+  void getAllEventsLinkedToUser0AndUser1() {
     try (Stream<CalendarEvent> events = Calendar.getEvents()
         .filter(f -> f.onParticipants(User.getById("0"), User.getById(USER_ID))).stream()) {
       List<CalendarEvent> allEvents = events.collect(Collectors.toList());
@@ -174,7 +156,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getAllEventsLinkedToCalendar1() {
+  void getAllEventsLinkedToCalendar1() {
     try (Stream<CalendarEvent> events = Calendar.getEvents()
         .filter(f -> f.onCalendar(Calendar.getById(CALENDAR_ID))).stream()) {
       List<CalendarEvent> allEvents = events.collect(Collectors.toList());
@@ -183,7 +165,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getAllEventsLinkedToCalendar1AndCalendar2() {
+  void getAllEventsLinkedToCalendar1AndCalendar2() {
     try (Stream<CalendarEvent> events = Calendar.getEvents()
         .filter(f -> f.onCalendar(Calendar.getById(CALENDAR_ID), Calendar.getById("ID_2")))
         .stream()) {
@@ -193,7 +175,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getAllEventsLinkedToCalendar1AndCalendar2AndUser1() {
+  void getAllEventsLinkedToCalendar1AndCalendar2AndUser1() {
     try (Stream<CalendarEvent> events = Calendar.getEvents()
         .filter(f -> f.onCalendar(Calendar.getById(CALENDAR_ID), Calendar.getById("ID_2")))
         .filter(f -> f.onParticipants(User.getById(USER_ID)))
@@ -204,7 +186,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getExistingCalendarEventByIdWhichIsNotOnAllDay() {
+  void getExistingCalendarEventByIdWhichIsNotOnAllDay() {
     Optional<CalendarEvent> mayBeEvent = Calendar.getById(CALENDAR_ID).event("ID_E_3");
     assertThat(mayBeEvent.isPresent(), is(true));
 
@@ -222,7 +204,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getExistingCalendarEventByIdWhichIsOnAllDay() {
+  void getExistingCalendarEventByIdWhichIsOnAllDay() {
     Optional<CalendarEvent> mayBeEvent = Calendar.getById(CALENDAR_ID).event("ID_E_5");
     assertThat(mayBeEvent.isPresent(), is(true));
 
@@ -239,14 +221,14 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getNoOccurrencesFromNoEventsPlannedInAGivenPeriod() {
+  void getNoOccurrencesFromNoEventsPlannedInAGivenPeriod() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences = calendar.in(Year.of(2000)).getEventOccurrences();
     assertThat(occurrences.isEmpty(), is(true));
   }
 
   @Test
-  public void getTheSingleOccurrenceOfAPlannedEvent() {
+  void getTheSingleOccurrenceOfAPlannedEvent() {
     Calendar calendar = Calendar.getById("ID_2");
     List<CalendarEventOccurrence> occurrences =
         calendar.in(YearMonth.of(2016, 1)).getEventOccurrences();
@@ -259,7 +241,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void planANewEventOnAllDay() {
+  void planANewEventOnAllDay() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     LocalDate today = LocalDate.now();
     CalendarEvent expectedEvent = CalendarEvent.on(today)
@@ -278,7 +260,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void planANewEventOnSeveralDays() {
+  void planANewEventOnSeveralDays() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     LocalDate today = LocalDate.now();
     LocalDate dayAfterTomorrow = today.plusDays(2);
@@ -295,7 +277,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void planANewEventAtAGivenDateTime() {
+  void planANewEventAtAGivenDateTime() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     OffsetDateTime now = TestDateTimes.now();
     OffsetDateTime inThreeHours = now.plusHours(3);
@@ -313,7 +295,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void planningAnAlreadyPlannedEventDoesNothing() {
+  void planningAnAlreadyPlannedEventDoesNothing() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_3");
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -326,7 +308,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteAnExistingEvent() {
+  void deleteAnExistingEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_5");
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -338,7 +320,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void sameAsPreviousButIntoParentTransaction() {
+  void sameAsPreviousButIntoParentTransaction() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Transaction.performInOne(() ->  {
       Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_5");
@@ -352,7 +334,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteAllExistingEventOfACalendar() throws Exception {
+  void deleteAllExistingEventOfACalendar() throws Exception {
     List<ResultLine> beforeDeletion = getCalendarEventTableLines();
 
     assertThat(beforeDeletion, hasSize(6));
@@ -372,7 +354,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteANonPlannedEventDoesNothing() {
+  void deleteANonPlannedEventDoesNothing() {
     OffsetDateTime now = OffsetDateTime.now();
     OffsetDateTime inThreeHours = now.plusHours(3);
     CalendarEvent event = CalendarEvent.on(Period.between(now, inThreeHours))
@@ -389,7 +371,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteTheSingleEventOccurrenceDeleteTheEventItself() throws Exception {
+  void deleteTheSingleEventOccurrenceDeleteTheEventItself() throws Exception {
     Calendar calendar = Calendar.getById("ID_2");
     List<CalendarEventOccurrence> occurrences =
         calendar.in(YearMonth.of(2016, 1)).getEventOccurrences();
@@ -412,7 +394,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteAnEventShouldDeleteAllItsAttributesAndAttendees() throws Exception {
+  void deleteAnEventShouldDeleteAllItsAttributesAndAttendees() throws Exception {
     List<ResultLine> allAttributes = getAttributesTableLinesByEventId("ID_C_1");
     List<ResultLine> allAttendees = getAttendeesTableLines();
     assertThat(allAttributes, hasSize(1));
@@ -433,7 +415,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateTheDateOfAPlannedEvent() {
+  void updateTheDateOfAPlannedEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_3");
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -459,7 +441,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateTheCalendarOfAPlannedEvent() {
+  void updateTheCalendarOfAPlannedEvent() {
     final String testedEventId = "ID_E_3";
     final Temporal startDate = OffsetDateTime.parse("2016-01-08T18:30:00Z");
     final Temporal endDate = OffsetDateTime.parse("2016-01-22T13:38:00Z");
@@ -494,7 +476,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateTheCalendarOfARecurrentPlannedEvent() {
+  void updateTheCalendarOfARecurrentPlannedEvent() {
     OperationContext.fromUser("2");
     final String testedEventId = "ID_E_6";
     final Temporal startDate = OffsetDateTime.parse("2016-08-01T15:30:00Z");
@@ -553,7 +535,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateTheTitleOfAPlannedEvent() {
+  void updateTheTitleOfAPlannedEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_3");
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -576,7 +558,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateTheCategoryOfAPlannedEvent() {
+  void updateTheCategoryOfAPlannedEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_3");
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -599,7 +581,7 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateTheVisibilityOfAPlannedEvent() {
+  void updateTheVisibilityOfAPlannedEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> mayBeEvent = calendar.event("ID_E_3");
     assertThat(mayBeEvent.isPresent(), is(true));
@@ -621,22 +603,24 @@ public class CalendarEventManagementIT extends BaseCalendarTest {
     assertThat(event.getVisibilityLevel(), is(VisibilityLevel.CONFIDENTIAL));
   }
 
-  @Test(expected = IllegalStateException.class)
-  public void updateANonPlannedEventDoesNothing() {
-    LocalDate today = LocalDate.now();
-    LocalDate dayAfterTomorrow = today.plusDays(2);
-    CalendarEvent event = CalendarEvent.on(Period.between(today, dayAfterTomorrow))
-        .createdBy(USER_ID)
-        .withTitle(EVENT_TITLE)
-        .withDescription(EVENT_DESCRIPTION)
-        .withAttribute(AN_ATTRIBUTE_NAME, AN_ATTRIBUTE_VALUE);
-    assertThat(event.isPlanned(), is(false));
+  @Test
+  void updateANonPlannedEventDoesNothing() {
+    assertThrows(IllegalStateException.class, () -> {
+      LocalDate today = LocalDate.now();
+      LocalDate dayAfterTomorrow = today.plusDays(2);
+      CalendarEvent event = CalendarEvent.on(Period.between(today, dayAfterTomorrow))
+          .createdBy(USER_ID)
+          .withTitle(EVENT_TITLE)
+          .withDescription(EVENT_DESCRIPTION)
+          .withAttribute(AN_ATTRIBUTE_NAME, AN_ATTRIBUTE_VALUE);
+      assertThat(event.isPlanned(), is(false));
 
-    event.update();
+      event.update();
+    });
   }
 
   @Test
-  public void updateTheSingleOccurrenceOfAPlannedEventModifyTheEvent() {
+  void updateTheSingleOccurrenceOfAPlannedEventModifyTheEvent() {
     Calendar calendar = Calendar.getById("ID_2");
     List<CalendarEventOccurrence> occurrences =
         calendar.in(YearMonth.of(2016, 1)).getEventOccurrences();

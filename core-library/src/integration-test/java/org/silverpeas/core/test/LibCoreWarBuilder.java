@@ -110,8 +110,7 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
         .deletePackages(true, "org.silverpeas.core.stub",
             "org.silverpeas.core.test.stub",
             "org.silverpeas.core.subscription.stub",
-            "org.silverpeas.core.test.office",
-            "org.silverpeas.core.test.subscription")
+            "org.silverpeas.core.test.office")
         .deleteClasses(StubbedWbeHostManager.class, StubbedWbeClientManager.class,
             DataSourceProvider.class)
         // add the required dependencies as declared in the pom.xml

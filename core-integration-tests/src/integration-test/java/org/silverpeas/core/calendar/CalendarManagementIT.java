@@ -23,21 +23,11 @@
  */
 package org.silverpeas.core.calendar;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.security.token.TokenGeneratorProvider;
-import org.silverpeas.core.security.token.persistent.repository.PersistentResourceTokenJPARepository;
-import org.silverpeas.core.security.token.persistent.repository.PersistentResourceTokenRepository;
-import org.silverpeas.core.security.token.persistent.service.DefaultTokenService;
-import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.test.integration.SQLRequester.ResultLine;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,46 +37,30 @@ import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Integration tests on a {@link Calendar}.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class CalendarManagementIT extends BaseCalendarTest {
+class CalendarManagementIT extends BaseCalendarTest {
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(CalendarManagementIT.class)
-        .addStubbedUserAPI()
-        .addCalendarEngine()
-        .addClasses(TokenGeneratorProvider.class, PersistentResourceTokenRepository.class,
-            PersistentResourceTokenJPARepository.class, DefaultTokenService.class)
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .build();
-  }
-
-  @Before
-  public void setUpInitialData() throws Exception {
+  @BeforeEach
+  void setUpInitialData() throws Exception {
     // JPA and Basic SQL query must show that it exists no data
     assertThat(getCalendarTableLines(), hasSize(5));
     assertThat(Calendar.getByComponentInstanceId(INSTANCE_ID), empty());
-    User user = StubbedUserProvider.addUser("26");
+    User user = User.getById("4");
     OperationContext.fromUser(user);
-    StubbedUserProvider.addUser("0");
-    StubbedUserProvider.addUser("1");
-    StubbedUserProvider.addUser("2");
   }
 
   @Test
-  public void getCalendarByComponentInstanceIdShouldWorkAndCalendarsAreSorted() {
-    List<Calendar> calendars = Calendar.getByComponentInstanceId("calendar2");
+  void getCalendarByComponentInstanceIdShouldWorkAndCalendarsAreSorted() {
+    List<Calendar> calendars = Calendar.getByComponentInstanceId("calendar1002");
     assertThat(calendars, hasSize(1));
     Calendar calendar = calendars.get(0);
     assertThat(calendar.getId(), is("ID_2"));
-    assertThat(calendar.getComponentInstanceId(), is("calendar2"));
+    assertThat(calendar.getComponentInstanceId(), is("calendar1002"));
     assertThat(calendar.getTitle(), is("title 2"));
     assertThat(calendar.getCreatorId(), is("0"));
     assertThat(calendar.getCreationDate().toInstant(), is(Instant.parse("2016-07-28T16:50:00Z")));
@@ -94,11 +68,11 @@ public class CalendarManagementIT extends BaseCalendarTest {
     assertThat(calendar.getLastUpdateDate().toInstant(), is(Instant.parse("2016-07-28T16:50:00Z")));
     assertThat(calendar.getVersion(), is(0L));
 
-    calendars = Calendar.getByComponentInstanceId("calendar1");
+    calendars = Calendar.getByComponentInstanceId("calendar1001");
     assertThat(calendars, hasSize(2));
     calendar = calendars.get(0);
     assertThat(calendar.getId(), is("ID_1"));
-    assertThat(calendar.getComponentInstanceId(), is("calendar1"));
+    assertThat(calendar.getComponentInstanceId(), is("calendar1001"));
     assertThat(calendar.getTitle(), is("title 1"));
     assertThat(calendar.getCreatorId(), is("0"));
     assertThat(calendar.getCreationDate().toInstant(), is(Instant.parse("2016-07-28T16:50:00Z")));
@@ -107,7 +81,7 @@ public class CalendarManagementIT extends BaseCalendarTest {
     assertThat(calendar.getVersion(), is(1L));
     calendar = calendars.get(1);
     assertThat(calendar.getId(), is("ID_3"));
-    assertThat(calendar.getComponentInstanceId(), is("calendar1"));
+    assertThat(calendar.getComponentInstanceId(), is("calendar1001"));
     assertThat(calendar.getTitle(), is("title 3"));
     assertThat(calendar.getCreatorId(), is("0"));
     assertThat(calendar.getCreationDate().toInstant(), is(Instant.parse("2016-07-28T16:50:00Z")));
@@ -117,7 +91,7 @@ public class CalendarManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void createCalendarIntoPersistenceShouldWork() throws Exception{
+  void createCalendarIntoPersistenceShouldWork() throws Exception{
     final Date testStartingDate = new Date();
 
     Calendar newCalendar = new Calendar(INSTANCE_ID, "a title");
@@ -155,7 +129,7 @@ public class CalendarManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void modifyCalendarShouldWork() throws Exception {
+  void modifyCalendarShouldWork() throws Exception {
     ResultLine beforeModify = getCalendarTableLineById("ID_3");
     assertThat(beforeModify, notNullValue());
     assertThat(beforeModify.get("title"), is("title 3"));
@@ -170,7 +144,7 @@ public class CalendarManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteCalendarShouldWork() throws Exception {
+  void deleteCalendarShouldWork() throws Exception {
     ResultLine beforeDeletion = getCalendarTableLineById("ID_3");
     List<ResultLine> eventsBeforeDeletion = getCalendarEventTableLines();
     assertThat(beforeDeletion, notNullValue());
@@ -181,7 +155,6 @@ public class CalendarManagementIT extends BaseCalendarTest {
     assertThat(calendarToDelete.isPersisted(), is(false));
     assertThat(getCalendarTableLines(), hasSize(4));
 
-
     ResultLine afterDeletion = getCalendarTableLineById("ID_3");
     List<ResultLine> eventsAfterDeletion = getCalendarEventTableLines();
     assertThat(afterDeletion, nullValue());
@@ -191,7 +164,7 @@ public class CalendarManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void addEventIntoCalendarShouldPersistIt() throws Exception {
+  void addEventIntoCalendarShouldPersistIt() throws Exception {
     CalendarEvent event = CalendarEvent.on(LocalDate.now())
         .createdBy("1")
         .withTitle("a title")
