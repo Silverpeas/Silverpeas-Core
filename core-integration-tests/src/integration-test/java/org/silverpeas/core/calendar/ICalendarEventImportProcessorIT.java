@@ -24,16 +24,10 @@
 package org.silverpeas.core.calendar;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.test.integration.SQLRequester.ResultLine;
-import org.silverpeas.core.test.stub.UserImpl;
 
 import java.io.*;
 import java.time.DayOfWeek;
@@ -52,8 +46,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * Integration test on the importation into Silverpeas of events encoded in the iCalendar format.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
+class ICalendarEventImportProcessorIT extends BaseCalendarTest {
 
   private static final String CALENDAR_ID = "ID_CAL_WITHOUT_EVENT";
 
@@ -61,21 +54,8 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   private ICalendarEventImportProcessor importProcessor;
   private Calendar calendar;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(ICalendarEventImportProcessorIT.class)
-        .addMavenDependencies("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer")
-        .addClasses(UserImpl.class)
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .addAsResource("org/silverpeas/util/logging")
-        .addAsResource("org/silverpeas/calendar/settings")
-        .addAsResource("org/silverpeas/util/timezone.properties")
-        .build();
-  }
-
-  @Before
-  public void calendarShouldBeEmpty() throws Exception {
+  @BeforeEach
+  void calendarShouldBeEmpty() throws Exception {
     List<ResultLine> events = getCalendarEventTableLinesByCalendarId(CALENDAR_ID);
     assertThat(events.isEmpty(), is(true));
 
@@ -84,7 +64,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importASimpleEvent() throws Exception {
+  void importASimpleEvent() throws Exception {
     final String ics = "SIMPLE_EVENT.ics";
     final int addedEvents = 1;
 
@@ -112,7 +92,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importTwoTimesASimpleEvent() throws Exception {
+  void importTwoTimesASimpleEvent() throws Exception {
     final String ics = "SIMPLE_EVENT.ics";
     final int addedEvents = 1;
     ICalendarImportResult result = importProcessor.importInto(calendar, iCalEventsFrom(ics));
@@ -137,7 +117,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void reimportWithUpdatesASimpleEvent() throws Exception {
+  void reimportWithUpdatesASimpleEvent() throws Exception {
     String ics = "SIMPLE_EVENT.ics";
     ICalendarImportResult result = importProcessor.importInto(calendar, iCalEventsFrom(ics));
     assertThat(result.added(), is(1));
@@ -158,7 +138,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importTwoEvents() throws Exception {
+  void importTwoEvents() throws Exception {
     final String ics = "TWO_EVENTS.ics";
     final int addedEvents = 2;
 
@@ -171,7 +151,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importEventWithModifiedOccurrences() throws Exception {
+  void importEventWithModifiedOccurrences() throws Exception {
     final String ics = "EVENTS_WITH_MODIFIED_OCCURRENCE.ics";
     final int addedEvents = 2;
 
@@ -191,7 +171,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void reimportWithUpdatesEventWithModifiedOccurrences() throws Exception {
+  void reimportWithUpdatesEventWithModifiedOccurrences() throws Exception {
     final String ics = "EVENTS_WITH_MODIFIED_OCCURRENCE.ics";
     final int updatedEvents = 2;
     importEventWithModifiedOccurrences();
@@ -209,7 +189,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importManyEventsWithSomeHavingModifiedOccurrences()
+  void importManyEventsWithSomeHavingModifiedOccurrences()
       throws Exception {
     final String ics = "ICAL-EXPORT-SP-GOO-2017-05-03_00.ics";
     final int addedEvents = 415;
@@ -223,7 +203,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void reimportManyEventsWithSomeHavingModifiedOccurrences()
+  void reimportManyEventsWithSomeHavingModifiedOccurrences()
       throws Exception {
     final String ics = "ICAL-EXPORT-SP-GOO-2017-05-03_00.ics";
     final int updatedEvents = 415;
@@ -235,7 +215,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importAnotherManyEventsWithSomeHavingModifiedOccurrences()
+  void importAnotherManyEventsWithSomeHavingModifiedOccurrences()
       throws Exception {
     final String ics = "ICAL-EXPORT-YCH-2017-05-02_00.ics";
     final int addedEvents = 415;
@@ -249,7 +229,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importManyEventsWithSomeHavingModifiedOccurrencesAndExceptions()
+  void importManyEventsWithSomeHavingModifiedOccurrencesAndExceptions()
       throws Exception {
     final String ics = "ICAL-EXPORT-YCH-2017-05-02_01_EXCEP.ics";
     final int addedEvents = 415;
@@ -263,7 +243,7 @@ public class ICalendarEventImportProcessorIT extends BaseCalendarTest {
   }
 
   @Test
-  public void importManyEventsWithSomeHavingModifiedOccurrencesOrExceptionsOrAttendees()
+  void importManyEventsWithSomeHavingModifiedOccurrencesOrExceptionsOrAttendees()
       throws Exception {
     final String ics = "ICAL-EXPORT-YCH-2017-05-02_02_EXC_ATTENDEE.ics";
     final int addedEvents = 415;

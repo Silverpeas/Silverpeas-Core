@@ -6,14 +6,24 @@
 /*
   Some Calendars.
  */
+/**
+ * The component instances of the calendars, in a public space of the common data set.
+ */
+INSERT INTO st_componentinstance (id, spaceId, name, componentName, orderNum, isPublic, isHidden, isInheritanceBlocked)
+VALUES (1001, 1, 'A calendar 1001', 'calendar', 1, 0, 0, 0),
+       (1002, 1, 'A calendar 1002', 'calendar', 2, 0, 0, 0),
+       (1003, 1, 'A calendar 1003', 'calendar', 3, 0, 0, 0),
+       (1004, 1, 'A calendar 1004', 'calendar', 4, 0, 0, 0),
+       (1005, 1, 'A calendar 1005', 'calendar', 5, 0, 0, 0);
+
 INSERT INTO sb_cal_calendar
   (id, instanceId, title, zoneid, createDate, createdBy, lastUpdateDate, lastUpdatedBy, version)
 VALUES
-  ('ID_CAL_WITHOUT_EVENT', 'instance_WE', 'title WE', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:50:00Z', '0', 0),
-  ('ID_4', 'calendar3', 'title 4', 'UTC', '2016-07-28T16:50:00Z', '1', '2016-07-28T16:50:00Z', '1', 0),
-  ('ID_3', 'calendar1', 'title 3', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:50:00Z', '0', 0),
-  ('ID_2', 'calendar2', 'title 2', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:50:00Z','0', 0),
-  ('ID_1', 'calendar1', 'title 1', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:55:00Z','1',
+  ('ID_CAL_WITHOUT_EVENT', 'calendar1004', 'title WE', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:50:00Z', '0', 0),
+  ('ID_4', 'calendar1003', 'title 4', 'UTC', '2016-07-28T16:50:00Z', '1', '2016-07-28T16:50:00Z', '1', 0),
+  ('ID_3', 'calendar1001', 'title 3', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:50:00Z', '0', 0),
+  ('ID_2', 'calendar1002', 'title 2', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:50:00Z','0', 0),
+  ('ID_1', 'calendar1001', 'title 1', 'UTC', '2016-07-28T16:50:00Z', '0', '2016-07-28T16:55:00Z','1',
    1);
 
 /*

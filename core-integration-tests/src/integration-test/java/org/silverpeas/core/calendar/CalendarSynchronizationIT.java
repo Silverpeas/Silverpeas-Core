@@ -24,23 +24,16 @@
 package org.silverpeas.core.calendar;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.date.TemporalConverter;
 import org.silverpeas.core.importexport.ImportException;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.datasource.OperationContext;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.MavenBuild;
 import org.silverpeas.core.test.integration.SQLRequester;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
-import org.silverpeas.core.test.stub.UserImpl;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -72,8 +65,7 @@ import static org.hamcrest.Matchers.hasSize;
  * Integration test on the synchronization of a synchronized calendar.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class CalendarSynchronizationIT extends BaseCalendarTest {
+class CalendarSynchronizationIT extends BaseCalendarTest {
 
   /**
    * Empty calendar for the tests below.
@@ -101,10 +93,6 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
    */
   private static final Instant UPDATE_DATETIME = Instant.parse("2017-06-11T13:51:54Z");
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule =
-      new MavenTargetDirectoryRule(CalendarSynchronizationIT.class);
-
   @Inject
   private ICalendarEventSynchronization synchronization;
 
@@ -112,39 +100,26 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   private String emptyExternalUrl;
   private String externalUrl;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(CalendarSynchronizationIT.class)
-        .addMavenDependencies("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer")
-        .addClasses(UserImpl.class)
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .addAsResource("org/silverpeas/util/logging")
-        .addAsResource("org/silverpeas/calendar/settings")
-        .addAsResource("org/silverpeas/util/timezone.properties")
-        .build();
-  }
-
-  @Before
-  public void calendarShouldBeEmpty() throws Exception {
+  @BeforeEach
+  void calendarShouldBeEmpty() throws Exception {
     List<SQLRequester.ResultLine> events = getCalendarEventTableLinesByCalendarId(CALENDAR_ID);
     assertThat(events.isEmpty(), is(true));
 
     externalCalendarServer =
-        new ICalendarFileServer(mavenTargetDirectoryRule.getResourceTestDirFile().toPath());
+        new ICalendarFileServer(MavenBuild.getTestResourcesDirectory());
     emptyExternalUrl = externalCalendarServer.getUrlOf(EMPTY_EXTERNAL_CALENDAR);
     externalUrl = externalCalendarServer.getUrlOf(EXTERNAL_CALENDAR);
 
     OperationContext.fromUser(getUser());
   }
 
-  @After
-  public void stopTheExternalCalendarServer() throws IOException {
+  @AfterEach
+  void stopTheExternalCalendarServer() throws IOException {
     externalCalendarServer.close();
   }
 
   @Test
-  public void synchronizeFromAnEmptyCalendarShouldDoesNothing() throws Exception {
+  void synchronizeFromAnEmptyCalendarShouldDoesNothing() throws Exception {
     Calendar calendar = prepareCalendarWithExternal(emptyExternalUrl);
 
     ICalendarImportResult result = calendar.synchronize();
@@ -157,7 +132,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   }
 
   @Test
-  public void synchronizeFromANonEmptyCalendarShouldAddAllEvents() throws Exception {
+  void synchronizeFromANonEmptyCalendarShouldAddAllEvents() throws Exception {
     Calendar calendar = prepareCalendarWithExternal(externalUrl);
 
     ICalendarImportResult result = calendar.synchronize();
@@ -181,7 +156,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   }
 
   @Test
-  public void synchronizeASecondTimeFromANonEmptyCalendarShouldDoesNothing() throws Exception {
+  void synchronizeASecondTimeFromANonEmptyCalendarShouldDoesNothing() throws Exception {
     Calendar calendar = prepareSynchronizedCalendar();
     Optional<Instant> maybeSyncDate = calendar.getLastSynchronizationDate();
     assertThat(maybeSyncDate.isPresent(), is(true));
@@ -207,7 +182,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   }
 
   @Test
-  public void eventUpdateAfterSynchronization() throws Exception {
+  void eventUpdateAfterSynchronization() throws Exception {
     final Calendar calendar = prepareSynchronizedCalendar();
     Instant lastSynchronizationDate = calendar.getLastSynchronizationDate().orElse(null);
 
@@ -230,7 +205,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   }
 
   @Test
-  public void eventDeletionAfterSynchronization() throws Exception {
+  void eventDeletionAfterSynchronization() throws Exception {
     final Calendar calendar = prepareSynchronizedCalendar();
     Optional<Instant> maybeSyncDate = calendar.getLastSynchronizationDate();
     assertThat(maybeSyncDate.isPresent(), is(true));
@@ -254,7 +229,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   }
 
   @Test
-  public void eventAddingUpdateAndDeletionAfterSynchronization() throws Exception {
+  void eventAddingUpdateAndDeletionAfterSynchronization() throws Exception {
     final Calendar calendar = prepareSynchronizedCalendar();
     Optional<Instant> maybeSyncDate = calendar.getLastSynchronizationDate();
     assertThat(maybeSyncDate.isPresent(), is(true));
@@ -291,7 +266,7 @@ public class CalendarSynchronizationIT extends BaseCalendarTest {
   }
 
   @Test
-  public void synchronizeAllCalendars() throws Exception {
+  void synchronizeAllCalendars() throws Exception {
     Calendar calendar = Calendar.getById("ID_1");
     String externalCalendarUrl = externalCalendarServer.getUrlOf(GOOGLE_EXTERNAL_CALENDAR);
     calendar.setExternalCalendarUrl(URI.create(externalCalendarUrl).toURL());

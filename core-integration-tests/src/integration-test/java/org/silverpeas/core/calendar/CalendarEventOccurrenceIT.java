@@ -23,19 +23,13 @@
  */
 package org.silverpeas.core.calendar;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.date.Period;
 import org.silverpeas.core.date.TimeUnit;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.test.integration.TestDateTimes;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -55,8 +49,7 @@ import static org.silverpeas.core.calendar.Attendee.ParticipationStatus.AWAITING
  * Integration tests on the occurrences of a calendar event.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class CalendarEventOccurrenceIT extends BaseCalendarTest {
+class CalendarEventOccurrenceIT extends BaseCalendarTest {
 
   private static final String CALENDAR_ID = "ID_1";
   private static final String CALENDAR_EVENT_ID = "ID_E_5";
@@ -68,22 +61,10 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   private CalendarEvent recurrentEvent;
   private CalendarEvent event;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(CalendarEventOccurrenceIT.class)
-        .addStubbedUserAPI()
-        .addCalendarEngine()
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .build();
-  }
-
-  @Before
-  public void prepareARecurrentEventForTests() {
-    User user = StubbedUserProvider.addUser("0");
+  @BeforeEach
+  void prepareARecurrentEventForTests() {
+    User user = User.getById("0");
     OperationContext.fromUser(user);
-    StubbedUserProvider.addUser("1");
-    StubbedUserProvider.addUser("2");
 
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     recurrentEvent = CalendarEvent.on(TODAY)
@@ -105,7 +86,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getOccurrenceByIdShouldWork() {
+  void getOccurrenceByIdShouldWork() {
     // First date
     Optional<CalendarEventOccurrence> optionalOccurrence =
         CalendarEventOccurrence.getById(CALENDAR_EVENT_ID + "@2016-01-09");
@@ -126,7 +107,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void fromARecurrentEventWeShouldGetAllItsOccurrencesInAGivenPeriod() {
+  void fromARecurrentEventWeShouldGetAllItsOccurrencesInAGivenPeriod() {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
 
     assertThat(occurrences.size(), is(OCCURRENCE_COUNT));
@@ -141,7 +122,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeNonTemporalPropertiesOfTheSingleOccurrenceShouldUpdateTheEventItself() {
+  void changeNonTemporalPropertiesOfTheSingleOccurrenceShouldUpdateTheEventItself() {
     final String newDescription = "Review the bugs dashboard";
 
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
@@ -170,7 +151,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeDateOfTheSingleOccurrenceShouldUpdateTheEventItself() {
+  void changeDateOfTheSingleOccurrenceShouldUpdateTheEventItself() {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
     assertThat(occurrences.size(), is(1));
 
@@ -200,7 +181,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeNonTemporalPropertiesSinceTheSingleOccurrenceShouldUpdateTheEventItself() {
+  void changeNonTemporalPropertiesSinceTheSingleOccurrenceShouldUpdateTheEventItself() {
     final String newDescription = "Review the bugs dashboard";
 
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
@@ -229,7 +210,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeDateSinceTheSingleOccurrenceShouldUpdateTheEventItself() {
+  void changeDateSinceTheSingleOccurrenceShouldUpdateTheEventItself() {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
     assertThat(occurrences.size(), is(1));
 
@@ -259,7 +240,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeNonTemporalPropertiesOfOneOccurrenceShouldPersistIt() {
+  void changeNonTemporalPropertiesOfOneOccurrenceShouldPersistIt() {
     final String newDescription = "Review the bugs dashboard";
 
     CalendarEventOccurrence anOccurrence = allOccurrencesOf(recurrentEvent).get(3);
@@ -283,7 +264,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeTheDateOfOneOccurrenceShouldPersistIt() {
+  void changeTheDateOfOneOccurrenceShouldPersistIt() {
     CalendarEventOccurrence anOccurrence = allOccurrencesOf(recurrentEvent).get(3);
     Period newPeriod = Period.between(LocalDate.from(anOccurrence.getStartDate()).plusDays(1),
         LocalDate.from(anOccurrence.getEndDate()).plusDays(1));
@@ -307,7 +288,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeTheSingleOccurrenceOfARecurrentEventShouldUpdateTheEventItself() {
+  void changeTheSingleOccurrenceOfARecurrentEventShouldUpdateTheEventItself() {
     recurrentEvent.getRecurrence().until(1);
     recurrentEvent.update();
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
@@ -333,7 +314,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeNonTemporalPropertiesOffAllOccurrencesSinceAGivenDateShouldPersistAllOfThem() {
+  void changeNonTemporalPropertiesOffAllOccurrencesSinceAGivenDateShouldPersistAllOfThem() {
     final String newLocation = "Belledonne Room";
 
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
@@ -383,7 +364,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeTheDateOffAllOccurrencesSinceAGivenOccurrenceShouldPersistAllOfThem() {
+  void changeTheDateOffAllOccurrencesSinceAGivenOccurrenceShouldPersistAllOfThem() {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
     Optional<Temporal> maybeEndDate = recurrentEvent.getRecurrence().getEndDate();
     assertThat(maybeEndDate.isPresent(), is(true));
@@ -425,7 +406,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void changeSinceTheSingleOccurrenceOfARecurrentEventShouldUpdateTheEventItself() {
+  void changeSinceTheSingleOccurrenceOfARecurrentEventShouldUpdateTheEventItself() {
     recurrentEvent.getRecurrence().until(1);
     recurrentEvent.update();
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
@@ -451,7 +432,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteTheSingleOccurrenceShouldDeleteTheEvent() throws Exception {
+  void deleteTheSingleOccurrenceShouldDeleteTheEvent() throws Exception {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
     assertThat(occurrences.size(), is(1));
 
@@ -463,7 +444,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteTheSingleModifiedOccurrenceShouldDeleteTheEvent() throws Exception {
+  void deleteTheSingleModifiedOccurrenceShouldDeleteTheEvent() throws Exception {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
     assertThat(occurrences.size(), is(1));
     CalendarEventOccurrence occurrence = modify(occurrences.get(0));
@@ -476,7 +457,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteOneOccurrenceShouldAddAnExceptionToTheRecurrentEvent() {
+  void deleteOneOccurrenceShouldAddAnExceptionToTheRecurrentEvent() {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
     final int size = occurrences.size();
     Temporal deletedOccurrenceDate = occurrences.get(3).getStartDate();
@@ -491,7 +472,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteOneModifiedOccurrenceShouldAddAnExceptionToTheRecurrentEvent()
+  void deleteOneModifiedOccurrenceShouldAddAnExceptionToTheRecurrentEvent()
       throws SQLException {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
     final int size = occurrences.size();
@@ -509,7 +490,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteTheSingleOccurrenceOfARecurrentEventShouldDeleteTheEventItself()
+  void deleteTheSingleOccurrenceOfARecurrentEventShouldDeleteTheEventItself()
       throws Exception {
     recurrentEvent.getRecurrence().until(1);
     recurrentEvent.update();
@@ -523,7 +504,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteSinceTheSingleOccurrenceShouldDeleteTheEvent() throws Exception {
+  void deleteSinceTheSingleOccurrenceShouldDeleteTheEvent() throws Exception {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
     assertThat(occurrences.size(), is(1));
     CalendarEventOccurrence occurrence = occurrences.get(0);
@@ -537,7 +518,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteSinceTheModifiedSingleOccurrenceShouldDeleteTheEvent() throws Exception {
+  void deleteSinceTheModifiedSingleOccurrenceShouldDeleteTheEvent() throws Exception {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(event);
     assertThat(occurrences.size(), is(1));
     CalendarEventOccurrence occurrence = modify(occurrences.get(0));
@@ -551,7 +532,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteSinceOneOccurrenceShouldUpdateTheEventRecurrenceEndDate() {
+  void deleteSinceOneOccurrenceShouldUpdateTheEventRecurrenceEndDate() {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
     CalendarEventOccurrence occurrence = occurrences.get(8);
 
@@ -566,7 +547,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteSinceOneModifiedOccurrenceShouldUpdateTheEventRecurrenceEndDate()
+  void deleteSinceOneModifiedOccurrenceShouldUpdateTheEventRecurrenceEndDate()
       throws Exception {
     List<CalendarEventOccurrence> occurrences = allOccurrencesOf(recurrentEvent);
     List<CalendarEventOccurrence> modifiedOccurrences =
@@ -588,7 +569,7 @@ public class CalendarEventOccurrenceIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteSinceTheSingleOccurrenceOfARecurrentEventShouldDeleteTheEventItself()
+  void deleteSinceTheSingleOccurrenceOfARecurrentEventShouldDeleteTheEventItself()
       throws Exception {
     recurrentEvent.getRecurrence().until(1);
     recurrentEvent.update();

@@ -23,20 +23,14 @@
  */
 package org.silverpeas.core.calendar;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.date.Period;
 import org.silverpeas.core.persistence.datasource.OperationContext;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.test.integration.SQLRequester;
 import org.silverpeas.core.test.integration.TestDateTimes;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -61,8 +55,7 @@ import static org.silverpeas.core.date.TimeUnit.*;
  * properties.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
+class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
 
   private static final String CALENDAR_ID = "ID_1";
   private static final String EVENT_TITLE = "an event";
@@ -73,28 +66,16 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   private final LocalDate today = LocalDate.now();
   private final OffsetDateTime now = TestDateTimes.now();
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(RecurrentCalendarEventManagementIT.class)
-        .addStubbedUserAPI()
-        .addCalendarEngine()
-        .addAsResource(BaseCalendarTest.TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .build();
-  }
-
-  @Before
-  public void setUpInitialData() throws Exception {
+  @BeforeEach
+  void setUpInitialData() throws Exception {
     // JPA and Basic SQL query must show that it exists no data
     assertThat(getCalendarEventTableLines(), hasSize(6));
-    User user = StubbedUserProvider.addUser("0");
+    User user = User.getById("0");
     OperationContext.fromUser(user);
-    StubbedUserProvider.addUser("1");
-    StubbedUserProvider.addUser("2") ;
   }
 
   @Test
-  public void getExistingRecurrentCalendarEventById() {
+  void getExistingRecurrentCalendarEventById() {
     Optional<CalendarEvent> mayBeEvent = Calendar.getById(CALENDAR_ID).event("ID_E_5");
     assertThat(mayBeEvent.isPresent(), is(true));
 
@@ -116,7 +97,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void getOccurrencesFromARecurrentEventInAGivenPeriod() {
+  void getOccurrencesFromARecurrentEventInAGivenPeriod() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences =
         calendar.between(LocalDate.of(2016, 1, 23), LocalDate.of(2016, 2, 28))
@@ -142,7 +123,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveADailyEvent() {
+  void saveADailyEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent = anAllDayEvent().recur(Recurrence.every(2, DAY)).planOn(calendar);
     assertThat(expectedEvent.isPersisted(), is(true));
@@ -153,7 +134,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveAWeeklyEvent() {
+  void saveAWeeklyEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent = anAllDayEvent().recur(Recurrence.every(3, WEEK)).planOn(calendar);
     assertThat(expectedEvent.isPersisted(), is(true));
@@ -164,7 +145,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveAMonthlyEvent() {
+  void saveAMonthlyEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent =
         anAllDayEvent().recur(Recurrence.every(4, MONTH)).planOn(calendar);
@@ -176,7 +157,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveAYearlyEvent() {
+  void saveAYearlyEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent = anAllDayEvent().recur(Recurrence.every(1, YEAR)).planOn(calendar);
     assertThat(expectedEvent.isPersisted(), is(true));
@@ -187,7 +168,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveARecurringEventWithExceptionDates() {
+  void saveARecurringEventWithExceptionDates() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent = anAllDayEvent()
         .recur(Recurrence.every(1, WEEK)
@@ -201,7 +182,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveARecurringEventWithExceptionDateTimes() {
+  void saveARecurringEventWithExceptionDateTimes() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent = aTimelyEvent()
         .recur(Recurrence.every(1, WEEK)
@@ -215,7 +196,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveAWeeklyEventOnFirstSpecificDays() {
+  void saveAWeeklyEventOnFirstSpecificDays() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent =
         aTimelyEvent().recur(Recurrence.every(2, WEEK).on(MONDAY, FRIDAY)).planOn(calendar);
@@ -227,7 +208,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveAMonthlyEventOnAllSpecificDays() {
+  void saveAMonthlyEventOnAllSpecificDays() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent =
         aTimelyEvent().recur(Recurrence.every(1, MONTH).on(MONDAY, FRIDAY)).planOn(calendar);
@@ -239,7 +220,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveAMonthlyEventOnSomeSpecificDays() {
+  void saveAMonthlyEventOnSomeSpecificDays() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent = aTimelyEvent()
         .recur(Recurrence.every(1, MONTH)
@@ -253,7 +234,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void saveARecurringEventEndingAtGivenDate() {
+  void saveARecurringEventEndingAtGivenDate() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent =
         anAllDayEvent().recur(Recurrence.every(3, WEEK).until(today.plusWeeks(12)))
@@ -266,7 +247,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void createARecurringEventEndingAtGivenDateTime() {
+  void createARecurringEventEndingAtGivenDateTime() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     CalendarEvent expectedEvent =
         anAllDayEvent().recur(Recurrence.every(2, WEEK).until(now.plusWeeks(8))).planOn(calendar);
@@ -278,7 +259,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteAnOccurrenceAmongSeveralOneOfARecurrentEventAddAnExceptionDate() {
+  void deleteAnOccurrenceAmongSeveralOneOfARecurrentEventAddAnExceptionDate() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences =
         calendar.between(LocalDate.of(2016, 1, 23), LocalDate.of(2016, 2, 28))
@@ -305,7 +286,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteSinceAnOccurrenceOfARecurrentEventUpdatesItsRecurrenceEndDate() {
+  void deleteSinceAnOccurrenceOfARecurrentEventUpdatesItsRecurrenceEndDate() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences =
         calendar.between(LocalDate.of(2016, 1, 23), LocalDate.of(2016, 2, 28))
@@ -334,7 +315,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteARecurrentEventDeleteAllItsOccurrences() {
+  void deleteARecurrentEventDeleteAllItsOccurrences() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences =
         calendar.between(LocalDate.of(2016, 1, 9), LocalDate.of(2016, 3, 6)).getEventOccurrences();
@@ -353,7 +334,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void deleteAnEventShouldDeleteItsRecurrenceRule() throws Exception {
+  void deleteAnEventShouldDeleteItsRecurrenceRule() throws Exception {
     List<SQLRequester.ResultLine> allRecurrences = getRecurrenceTableLines();
     List<SQLRequester.ResultLine> allRecurrenceDayOfWeeks = getRecurrenceDayOfWeekTableLines();
     List<SQLRequester.ResultLine> allRecurrenceExceptions = getRecurrenceExceptionTableLines();
@@ -413,7 +394,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateRecurrenceOfAnEvent() {
+  void updateRecurrenceOfAnEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     Optional<CalendarEvent> maybeEvent = calendar.event("ID_E_5");
     assertThat(maybeEvent.isPresent(), is(true));
@@ -437,7 +418,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateOnlyOneOccurrenceOfAnEvent() {
+  void updateOnlyOneOccurrenceOfAnEvent() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences =
         calendar.between(LocalDate.of(2016, 1, 23), LocalDate.of(2016, 2, 28))
@@ -474,7 +455,7 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   @Test
-  public void updateAnEventPropertyForJustOneOccurrence() {
+  void updateAnEventPropertyForJustOneOccurrence() {
     Calendar calendar = Calendar.getById(CALENDAR_ID);
     List<CalendarEventOccurrence> occurrences =
         calendar.between(LocalDate.of(2016, 1, 23), LocalDate.of(2016, 2, 28))
@@ -586,22 +567,22 @@ public class RecurrentCalendarEventManagementIT extends BaseCalendarTest {
   }
 
   protected List<SQLRequester.ResultLine> getRecurrenceTableLines() throws Exception {
-    return getDbSetupRule().mapJdbcSqlQueryResultAsListOfMappedValues(
+    return SQLRequester.list(
         JdbcSqlQuery.select("* from SB_Cal_Recurrence"));
   }
 
   protected List<SQLRequester.ResultLine> getOccurrenceTableLines() throws Exception {
-    return getDbSetupRule().mapJdbcSqlQueryResultAsListOfMappedValues(
+    return SQLRequester.list(
         JdbcSqlQuery.select("* from SB_Cal_Occurrences"));
   }
 
   protected List<SQLRequester.ResultLine> getRecurrenceDayOfWeekTableLines() throws Exception {
-    return getDbSetupRule().mapJdbcSqlQueryResultAsListOfMappedValues(
+    return SQLRequester.list(
         JdbcSqlQuery.select("* from SB_Cal_Recurrence_DayOfWeek"));
   }
 
   protected List<SQLRequester.ResultLine> getRecurrenceExceptionTableLines() throws Exception {
-    return getDbSetupRule().mapJdbcSqlQueryResultAsListOfMappedValues(
+    return SQLRequester.list(
         JdbcSqlQuery.select("* from SB_Cal_Recurrence_Exception"));
   }
 }
