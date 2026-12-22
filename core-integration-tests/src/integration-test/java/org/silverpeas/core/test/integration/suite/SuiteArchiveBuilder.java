@@ -80,6 +80,11 @@ final class SuiteArchiveBuilder {
    */
   private static final List<String> LIBS_PROVIDED_BY_WILDFLY =
       List.of("resteasy", "jakarta", "javax", "hibernate", "ical4j", "h2-");
+  /**
+   * Prefixes of the libraries matching the ones above but not provided by WildFly: the HTML
+   * provider of RESTEasy is packaged with Silverpeas, as in core-war.
+   */
+  private static final List<String> LIBS_NOT_PROVIDED_BY_WILDFLY = List.of("resteasy-html");
 
   private final Path testClassesDirectory;
   private final Path librariesDirectory;
@@ -139,8 +144,7 @@ final class SuiteArchiveBuilder {
     }
     try (Stream<Path> files = Files.list(librariesDirectory)) {
       return files.filter(f -> f.getFileName().toString().endsWith(".jar"))
-          .filter(f -> LIBS_PROVIDED_BY_WILDFLY.stream()
-              .noneMatch(f.getFileName().toString()::startsWith))
+          .filter(f -> isNotProvidedByWildFly(f.getFileName().toString()))
           .sorted()
           .map(Path::toFile)
           .toList();
@@ -154,6 +158,11 @@ final class SuiteArchiveBuilder {
         .as(ExplodedImporter.class)
         .importDirectory(directory.toFile())
         .as(GenericArchive.class);
+  }
+
+  private static boolean isNotProvidedByWildFly(String library) {
+    return LIBS_NOT_PROVIDED_BY_WILDFLY.stream().anyMatch(library::startsWith) ||
+        LIBS_PROVIDED_BY_WILDFLY.stream().noneMatch(library::startsWith);
   }
 
   private static Filter<ArchivePath> inContainerTestFile() {
