@@ -23,16 +23,11 @@
  */
 package org.silverpeas.core.web.filter;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.kernel.util.Pair;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.web.http.HttpRequest;
-import org.silverpeas.core.web.test.WarBuilder4WebCore;
+import org.silverpeas.kernel.util.Pair;
 import org.silverpeas.web.test.stub.TestHttpResponse;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -46,22 +41,11 @@ import static org.hamcrest.Matchers.not;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class MassiveWebSecurityFilterIT {
-
-  private static final String DATASET_SCRIPT =
-      "/org/silverpeas/core/web/filter/massive-web-security-database.sql";
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4WebCore.onWarForTestClass(MassiveWebSecurityFilterIT.class)
-        .addRESTWebServiceEnvironment()
-        .testFocusedOn(warBuilder -> warBuilder.addPackages(true, "org.silverpeas.core.web.filter"))
-        .build();
-  }
+@IntegrationTest
+// the SQL injection checks look the table names up into the database, hence the tables of the
+// dedicated data set
+@ModifiesData("massive-web-security-database.sql")
+class MassiveWebSecurityFilterIT {
 
   private static final String COMMON_PARAMETER_NAME = "parameterName";
   private static final String SKIPPED_PARAMETER_NAME = "editor";
@@ -71,7 +55,7 @@ public class MassiveWebSecurityFilterIT {
       {"seLect", "insert", "upDate", "Delete", "references", "alter", "index", "all"};
 
   @Test
-  public void secureAgainstXss() {
+  void secureAgainstXss() {
     assertXSS(skippedParam("script"), false);
     assertXSS(param("script"), false);
 
@@ -103,7 +87,7 @@ public class MassiveWebSecurityFilterIT {
   }
 
   @Test
-  public void secureAgainstXssByIFrame() {
+  void secureAgainstXssByIFrame() {
     assertXSS(skippedParam("<iframe src=\"https://www.evil.org/\"></iframe>"), false);
     assertXSS(param("<iframe src=\"https://www.youtube.com/embed/xyz\"></iframe>"), false);
     assertXSS(param("<iframe\n src=\"https://www.youtube.com/embed/xyz\"\n></iframe>"), false);
@@ -124,7 +108,7 @@ public class MassiveWebSecurityFilterIT {
   }
 
   @Test
-  public void secureAgainstXssByScript() {
+  void secureAgainstXssByScript() {
     assertXSS(skippedParam("<script>alert(1)</script>"), false);
     assertXSS(param("<script " +
             "type=\"text/javascript\" src=\"/silverpeas/util/javaScript/silverpeas.js\"></script>"),
@@ -157,7 +141,7 @@ public class MassiveWebSecurityFilterIT {
   }
 
   @Test
-  public void secureAgainstSqlGRANT() {
+  void secureAgainstSqlGRANT() {
     assertSQL(skippedParam("script"), false);
     assertSQL(param("script"), false);
 
@@ -222,7 +206,7 @@ public class MassiveWebSecurityFilterIT {
    * whether the value is finally a GRANT statement or not.
    */
   @Test
-  public void secureAgainstSqlGRANTWithALongListOfPrivileges() {
+  void secureAgainstSqlGRANTWithALongListOfPrivileges() {
     for (String privilege : SQL_PRIVILEGES) {
       String privileges = longListOf(privilege);
       assertSQL(param("GRANT " + privileges + " ON suppliers TO smithj"), true);
@@ -235,7 +219,7 @@ public class MassiveWebSecurityFilterIT {
   }
 
   @Test
-  public void secureAgainstSqlREVOKEWithALongListOfPrivileges() {
+  void secureAgainstSqlREVOKEWithALongListOfPrivileges() {
     for (String privilege : SQL_PRIVILEGES) {
       String privileges = longListOf(privilege);
       assertSQL(param("REVOKE " + privileges + " ON suppliers FROM smithj"), true);
@@ -252,7 +236,7 @@ public class MassiveWebSecurityFilterIT {
   }
 
   @Test
-  public void secureAgainstSqlREVOKE() {
+  void secureAgainstSqlREVOKE() {
     assertSQL(skippedParam("REVOKE SELECT ON suppliers FROM smithj"), false);
     assertSQL(param("REVOKE COOK ON suppliers FROM smithj"), false);
     assertSQL(param("miREVOKE SELECT ON suppliers FROM smithj"), false);
@@ -312,7 +296,7 @@ public class MassiveWebSecurityFilterIT {
   }
 
   @Test
-  public void secureAgainstSqlCREATE_DROP_ALTER() {
+  void secureAgainstSqlCREATE_DROP_ALTER() {
     String[] actions = {"cReAte", "DROP", "ALTER"};
     String[] resources = {"TAble", "DATaBase", "sChemA"};
 
@@ -334,7 +318,7 @@ public class MassiveWebSecurityFilterIT {
    * The roles table is a system one in H2
    */
   @Test
-  public void secureAgainstSqlSELECT() {
+  void secureAgainstSqlSELECT() {
     assertSQL(skippedParam("SELECT * FROM catalogs"), false);
     assertSQL(param("SELECT ; FRoM catalog"), false);
     assertSQL(param("SELECT ; FRoM roles SELECT 1 FROM supliers"), true);
@@ -384,7 +368,7 @@ public class MassiveWebSecurityFilterIT {
    * The roles table is a system one in H2
    */
   @Test
-  public void secureAgainstSqlINSERT() {
+  void secureAgainstSqlINSERT() {
     assertSQL(skippedParam("INSERT inTo roles (id) values"), false);
     assertSQL(param("INSERT inTo roles (id) valuess"), false);
     assertSQL(param("INSERT inTo roles (id) values"), true);
@@ -414,7 +398,7 @@ public class MassiveWebSecurityFilterIT {
    * The roles table is a system one in H2
    */
   @Test
-  public void secureAgainstSqlUPDATE() {
+  void secureAgainstSqlUPDATE() {
     assertSQL(skippedParam("uPdaTe roles set"), false);
     assertSQL(param("uPdaTe roles sets"), false);
     assertSQL(param("uPdaTe roles set"), true);
@@ -441,7 +425,7 @@ public class MassiveWebSecurityFilterIT {
    * The roles table is a system one in H2
    */
   @Test
-  public void secureAgainstSqlDELETE() {
+  void secureAgainstSqlDELETE() {
     assertSQL(skippedParam("DeleTe from roles"), false);
     assertSQL(param("DeleTe from roles"), true);
   }

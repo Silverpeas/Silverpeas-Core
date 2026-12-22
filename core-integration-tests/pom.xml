@@ -178,6 +178,27 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- for the fixtures of the HTTP requests and responses -->
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-web-test</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.jboss.arquillian.junit</groupId>
+          <artifactId>arquillian-junit-container</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.jboss.arquillian.junit</groupId>
+          <artifactId>arquillian-junit-core</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.junit.vintage</groupId>
+          <artifactId>junit-vintage-engine</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <dependency>
       <groupId>org.jboss.arquillian.junit5</groupId>
       <artifactId>arquillian-junit5-container</artifactId>
@@ -254,7 +275,7 @@
                 <configuration>
                   <includeScope>test</includeScope>
                   <includeArtifactIds>
-                    silverpeas-core-test,silverpeas-kernel-test,DbSetup,hamcrest,hamcrest-date,awaitility,
+                    silverpeas-core-test,silverpeas-core-web-test,silverpeas-kernel-test,DbSetup,hamcrest,hamcrest-date,awaitility,
                     commons-lang3
                   </includeArtifactIds>
                   <outputDirectory>${it.war.libs}</outputDirectory>
