@@ -370,7 +370,7 @@
           }
         },
         legend : {
-          show : true, backgroundColor : 'none', backgroundOpacity : 1
+          show : true, container : __getLegendContainer(params)
         },
         tooltip : {
           content : function(label, xval, yval, flotItem) {
@@ -384,7 +384,20 @@
       data : plotData, options : plotOptions
     }
   }
-
+ 
+  /**
+   * Gets the element, next to the chart, into which the plot library writes the legend.
+   * Both are wrapped into a same flex container (see .chart-with-legend in the stylesheet).
+   */
+  function __getLegendContainer(params) {
+    const $chart = jQuery(params.chartSelector);
+    if (!$chart.parent().hasClass('chart-with-legend')) {
+      $chart.wrap('<div class="chart-with-legend"></div>');
+      $chart.after('<div class="chart-legend legend"></div>');
+    }
+    return $chart.next('.chart-legend');
+  }
+ 
   function __renderTooltipContent(params, label, value, flotItem) {
     const $container = jQuery('<div>');
     const $title = jQuery('<strong>').append(params.formatToolTipTitle(label, flotItem.series));
