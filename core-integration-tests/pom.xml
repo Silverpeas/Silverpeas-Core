@@ -275,7 +275,7 @@
                 <configuration>
                   <includeScope>test</includeScope>
                   <includeArtifactIds>
-                    silverpeas-core-test,silverpeas-core-web-test,silverpeas-kernel-test,DbSetup,hamcrest,hamcrest-date,awaitility,
+                    silverpeas-core-test,silverpeas-core-web-test,silverpeas-kernel-test,DbSetup,dbunit,hamcrest,hamcrest-date,awaitility,
                     commons-lang3
                   </includeArtifactIds>
                   <outputDirectory>${it.war.libs}</outputDirectory>
