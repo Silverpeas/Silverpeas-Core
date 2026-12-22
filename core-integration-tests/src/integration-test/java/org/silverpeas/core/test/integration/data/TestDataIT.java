@@ -73,6 +73,12 @@ class TestDataIT {
    */
   private static final int BART = 5;
   private static final String BART_LAST_NAME = "Bart";
+  /**
+   * The default domain, whose server URL is changed by the dedicated data set.
+   */
+  private static final String DEFAULT_DOMAIN = "0";
+  private static final String SERVER_URL = "http://localhost:8000";
+  private static final String OTHER_SERVER_URL = "https://www.silverpeas.org";
   private static final String SIMPSON = "Simpson";
   private static final String INSTANCE = "kmelia42";
   /**
@@ -89,6 +95,7 @@ class TestDataIT {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET));
     assertThat(admin.getUserDetail(String.valueOf(HOMER)).getLastName(), is(HOMER_LAST_NAME));
     assertThat(admin.getUserDetail(String.valueOf(BART)).getLastName(), is(BART_LAST_NAME));
+    assertThat(admin.getDomain(DEFAULT_DOMAIN).getSilverpeasServerURL(), is(SERVER_URL));
   }
 
   @Test
@@ -99,6 +106,7 @@ class TestDataIT {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET + 1));
     assertThat(lastNameOfUser(LISA), is(SIMPSON));
     assertThat(admin.getUserDetail(String.valueOf(BART)).getLastName(), is(SIMPSON));
+    assertThat(admin.getDomain(DEFAULT_DOMAIN).getSilverpeasServerURL(), is(OTHER_SERVER_URL));
     assertThat(tableExists(OWN_TABLE), is(true));
 
     Transaction.performInOne(() ->

@@ -10,6 +10,11 @@ INSERT INTO st_user (id, domainId, specificId, lastName, login, accessLevel, sta
 UPDATE st_user SET lastName = 'Simpson' WHERE id = 5;
 
 /**
+ * The default domain of the reference data modified for the test.
+ */
+UPDATE st_domain SET silverpeasServerURL = 'https://www.silverpeas.org' WHERE id = 0;
+
+/**
  * A table out of the production schema, as some tests need: it is dropped with the restoration of
  * the common data set.
  */
