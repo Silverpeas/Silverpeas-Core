@@ -25,28 +25,15 @@
 package org.silverpeas.core.contribution.tracking;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.jboss.shrinkwrap.api.spec.WebArchive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
-import org.silverpeas.core.contribution.ContributionEventProcessor;
-import org.silverpeas.core.contribution.ContributionModificationContextHandler;
-import org.silverpeas.core.contribution.ContributionOperationContextPropertyHandler;
-import org.silverpeas.core.contribution.publication.model.PublicationRuntimeException;
 import org.silverpeas.core.persistence.Transaction;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
-import org.silverpeas.kernel.util.SystemWrapper;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
-import java.io.File;
 import java.util.Date;
 import java.util.concurrent.Callable;
 
@@ -60,50 +47,27 @@ import static org.hamcrest.Matchers.notNullValue;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ContributionModificationTrackingIT {
+@IntegrationTest
+@ModifiesData("tracking-data-set.sql")
+class ContributionModificationTrackingIT {
 
   @Inject
   PublicationService publicationService;
 
   TestContext context = new TestContext();
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TestContext.TABLE_CREATION_SCRIPT)
-      .loadInitialDataSetFrom(TestContext.DATASET_SQL_SCRIPT);
-
-  @Deployment
-  public static Archive<WebArchive> createDeployment() {
-    return LibCoreWarBuilder.onWarForTestClass(ContributionTrackingServiceIT.class)
-        .addStubbedUserAPI()
-        .addStubbedAppAPI()
-        .addPackages(true, "org.silverpeas.core.contribution.tracking")
-        .addClasses(PublicationRuntimeException.class,
-            ContributionModificationContextHandler.class,
-            ContributionOperationContextPropertyHandler.class,
-            ContributionEventProcessor.class)
-        .addAsResource("org/silverpeas/contribution")
-        .build();
-  }
-
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     assertThat(publicationService, notNullValue());
-
-    File silverpeasHome = mavenTargetDirectoryRule.getResourceTestDirFile();
-    SystemWrapper.getInstance().getenv().put("SILVERPEAS_HOME", silverpeasHome.getPath());
   }
 
-  @After
-  public void cleanUp() {
+  @AfterEach
+  void cleanUp() {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
   }
 
   @Test
-  public void aPublicationHasAMajorUpdateWithExplicitUpdateDate() {
+  void aPublicationHasAMajorUpdateWithExplicitUpdateDate() {
     context.setUpUserRequester();
     context.setUpModificationType(false);
 
@@ -121,7 +85,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationHasAMinorUpdateWithExplicitUpdateDate() {
+  void aPublicationHasAMinorUpdateWithExplicitUpdateDate() {
     context.setUpUserRequester();
     context.setUpModificationType(true);
 
@@ -138,7 +102,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationHasAnUpdateWithExplicitUpdateDate() {
+  void aPublicationHasAnUpdateWithExplicitUpdateDate() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -154,7 +118,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationHasAMajorDefaultUpdate() {
+  void aPublicationHasAMajorDefaultUpdate() {
     context.setUpUserRequester();
     context.setUpModificationType(false);
 
@@ -171,7 +135,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationHasAMinorDefaultUpdate() {
+  void aPublicationHasAMinorDefaultUpdate() {
     context.setUpUserRequester();
     context.setUpModificationType(true);
 
@@ -188,7 +152,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationHasADefaultUpdate() {
+  void aPublicationHasADefaultUpdate() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -205,7 +169,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsUpdatedByABatchProcess() {
+  void aPublicationIsUpdatedByABatchProcess() {
     // no requester behind a batch process
     // a publication update in a batch process is always a simple one
 
@@ -222,7 +186,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsDeleted() {
+  void aPublicationIsDeleted() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -235,7 +199,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsDeletedInABatchProcess() {
+  void aPublicationIsDeletedInABatchProcess() {
     // no requester behind a batch process
 
     var publication = context.getPublication("100");
@@ -248,7 +212,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsCreated() {
+  void aPublicationIsCreated() {
     context.setUpUserRequester();
 
     var publication = getWithinTransaction(() -> {
@@ -267,7 +231,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsCreatedInABatchProcess() {
+  void aPublicationIsCreatedInABatchProcess() {
     // no requester behind a batch process
 
     Publication publication = getWithinTransaction(() -> {
@@ -286,7 +250,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsMovedWithinAnApplication() {
+  void aPublicationIsMovedWithinAnApplication() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -303,7 +267,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsMovedIntoAnotherApplication() {
+  void aPublicationIsMovedIntoAnotherApplication() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -317,7 +281,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsMovedWithinAnApplicationByABatchProcess() {
+  void aPublicationIsMovedWithinAnApplicationByABatchProcess() {
     // no requester behind a batch process
 
     var publication = context.getPublication("100");
@@ -334,7 +298,7 @@ public class ContributionModificationTrackingIT {
   }
 
   @Test
-  public void aPublicationIsMovedIntoAnotherApplicationByABatchProcess() {
+  void aPublicationIsMovedIntoAnotherApplicationByABatchProcess() {
     // no requester behind a batch process
 
     var publication = context.getPublication("100");
