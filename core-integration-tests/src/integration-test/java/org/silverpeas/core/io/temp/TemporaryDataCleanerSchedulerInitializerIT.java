@@ -25,19 +25,12 @@ package org.silverpeas.core.io.temp;
 
 import jakarta.inject.Inject;
 import org.apache.commons.io.FileUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.io.temp.TemporaryDataCleanerSchedulerInitializer.TemporaryDataCleanerJob;
 import org.silverpeas.core.scheduler.Scheduler;
-import org.silverpeas.core.scheduler.SchedulerInitializer;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.file.FileRepositoryManager;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
@@ -70,13 +63,10 @@ import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class TemporaryDataCleanerSchedulerInitializerIT {
+@IntegrationTest
+class TemporaryDataCleanerSchedulerInitializerIT {
 
   private long lastLogTime = -1;
-
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
 
   private File rootTempFile;
 
@@ -89,34 +79,23 @@ public class TemporaryDataCleanerSchedulerInitializerIT {
 
   private SettingBundleStub settings;
 
-  @Deployment
-  public static Archive<?> createTestArchive() throws IOException {
-    return LibCoreWarBuilder.onWarForTestClass(TemporaryDataCleanerSchedulerInitializerIT.class)
-        .addSchedulingEngine()
-        .addPackages(true, "org.silverpeas.core.io.temp")
-        .addAsResource("org/silverpeas/util/data")
-        .addAsResource("org/silverpeas/core/io/temp/")
-        .build();
-  }
-
-  @Before
-  public void before() throws Exception {
+  @BeforeEach
+  void before() throws Exception {
     settings = new SettingBundleStub(TemporaryDataManagementSetting.class, "settings");
     settings.beforeEach(null);
     settings.put("temporaryData.cleaner.job.start.file.age.hours", "0");
-    SchedulerInitializer.get().init(SchedulerInitializer.SchedulerType.VOLATILE);
     rootTempFile = new File(FileRepositoryManager.getTemporaryPath());
     prepareFiles();
   }
 
-  @After
-  public void afterTest() throws Exception {
+  @AfterEach
+  void afterTest() throws Exception {
     settings.afterEach(null);
     deleteQuietly(rootTempFile);
   }
 
   @Test
-  public void jobInitializationWithDeletion() throws Exception {
+  void jobInitializationWithDeletion() throws Exception {
     initializer.init();
     assertThat(scheduler.isJobScheduled(JOB_NAME), is(true));
     waitingForStartTaskProcessing();
@@ -125,7 +104,7 @@ public class TemporaryDataCleanerSchedulerInitializerIT {
   }
 
   @Test
-  public void jobInitializationWithoutDeletion() throws Exception {
+  void jobInitializationWithoutDeletion() throws Exception {
     settings.put("temporaryData.cleaner.job.start.file.age.hours", "-1");
     initializer.init();
     assertThat(scheduler.isJobScheduled(JOB_NAME), is(true));
@@ -136,7 +115,7 @@ public class TemporaryDataCleanerSchedulerInitializerIT {
   }
 
   @Test
-  public void jobInitializationWithOneHourOffset() throws Exception {
+  void jobInitializationWithOneHourOffset() throws Exception {
     settings.put("temporaryData.cleaner.job.start.file.age.hours", "1");
     initializer.init();
     assertThat(scheduler.isJobScheduled(JOB_NAME), is(true));
@@ -147,7 +126,7 @@ public class TemporaryDataCleanerSchedulerInitializerIT {
   }
 
   @Test
-  public void severalInvocationsAtSameInstant() throws Exception {
+  void severalInvocationsAtSameInstant() throws Exception {
     final TemporaryDataCleanerJob job = new TemporaryDataCleanerJob();
     final int nbThreads = 1000;
     final CountDownLatch latch = new CountDownLatch(1);
