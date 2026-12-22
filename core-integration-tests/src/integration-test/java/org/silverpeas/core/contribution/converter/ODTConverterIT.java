@@ -23,56 +23,76 @@
  */
 package org.silverpeas.core.contribution.converter;
 
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import jakarta.inject.Inject;
 import java.io.File;
 
-import static org.hamcrest.Matchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.silverpeas.core.contribution.converter.DocumentFormat.*;
 
 /**
  * Test the conversion of documents with an OpenOffice server.
  */
-@RunWith(Arquillian.class)
-public class HTMLConverterIT extends AbstractConverterIntegrationTest {
+@IntegrationTest
+class ODTConverterIT extends AbstractConverterIntegrationTest {
 
-  private static final String DOCUMENT_NAME = "wysiwyg2.html";
+  private static final String DOCUMENT_NAME = "API_REST_Silverpeas.odt";
   private static final String WRONG_DOCUMENT_NAME = "API_REST_Silverpeas.doc";
 
   @Inject
-  private HTMLConverter converter;
+  private ODTConverter converter;
 
-  public HTMLConverterIT() {
+  public ODTConverterIT() {
   }
 
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     document = getDocumentNamed(DOCUMENT_NAME);
     assertThat(document.exists(), is(true));
   }
 
-  @Test
-  public void convertAnHTMLDocumentToODT() {
-    File convertedDocument = converter.convert(document, inFormat(odt));
-    assertThat(convertedDocument.exists(), is(true));
-    //assertThat((Long)convertedDocument.length(), greaterThanOrEqualTo(12378l));
+  @AfterEach
+  void tearDown() {
   }
 
-  @Test(expected=DocumentFormatException.class)
-  public void convertANonHTMLDocument() throws Exception {
+  @Test
+  void convertAnODTDocumentToPDF() {
+    File convertedDocument = converter.convert(document, inFormat(pdf));
+    assertThat(convertedDocument.exists(), is(true));
+    //assertThat((Long)convertedDocument.length(), greaterThanOrEqualTo(143312l));
+  }
+
+  @Test
+  void convertAnODTDocumentToDoc() {
+    File convertedDocument = converter.convert(document, inFormat(doc));
+    assertThat(convertedDocument.exists(), is(true));
+    //assertThat((Long)convertedDocument.length(), greaterThanOrEqualTo(155000l));
+  }
+
+  @Test
+  void convertAnODTDocumentToRTF() {
+    File convertedDocument = converter.convert(document, inFormat(rtf));
+    assertThat(convertedDocument.exists(), is(true));
+    //assertThat((Long)convertedDocument.length(), greaterThanOrEqualTo(1333739l));
+  }
+
+  @Test
+  void convertANonODTDocument() {
     File wrongDocument = getDocumentNamed(WRONG_DOCUMENT_NAME);
     assertThat(wrongDocument.exists(), is(true));
-    converter.convert(wrongDocument, inFormat(odt));
+    assertThrows(DocumentFormatException.class,
+        () -> converter.convert(wrongDocument, inFormat(pdf)));
   }
 
-  @Test(expected=DocumentFormatException.class)
-  public void convertAnHTMLDocumentIntoANonSupportedFormat() {
-    converter.convert(document, inFormat(pdf));
+  @Test
+  void convertAnODTDocumentIntoANonSupportedFormat() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(odt)));
   }
 
 }

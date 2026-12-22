@@ -37,4 +37,7 @@
   <listener>
     <listener-class>org.silverpeas.core.test.integration.JcrRepositoryInitialization</listener-class>
   </listener>
+  <listener>
+    <listener-class>org.silverpeas.core.test.office.OfficeServiceInitializationListener</listener-class>
+  </listener>
 </web-app>
