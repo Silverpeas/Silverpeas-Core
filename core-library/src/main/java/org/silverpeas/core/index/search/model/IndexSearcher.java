@@ -169,27 +169,11 @@ public class IndexSearcher {
       List<MatchingIndexEntry> results;
       org.apache.lucene.search.IndexSearcher searcher = getSearcher(query);
       try {
-        BooleanQuery.Builder booleanQueryBuilder = new BooleanQuery.Builder();
-        BooleanQuery.Builder rangeClausesBuilder = new BooleanQuery.Builder();
-        rangeClausesBuilder.add(getVisibilityStartQuery(), BooleanClause.Occur.MUST);
-        rangeClausesBuilder.add(getVisibilityEndQuery(), BooleanClause.Occur.MUST);
-        // filtering on searched scopes
-        booleanQueryBuilder.add(getScopeQuery(query), BooleanClause.Occur.FILTER);
-        parseQuery(query, booleanQueryBuilder, rangeClausesBuilder);
-        // date range clauses are passed in the filter to optimize search performances
-        // but the query cannot be empty : if so, then pass date range in the query
-        BooleanQuery booleanQuery = booleanQueryBuilder.build();
-        BooleanQuery rangeClauses = rangeClausesBuilder.build();
-        TopDocs topDocs;
-        if (booleanQuery.clauses().isEmpty()) {
-          topDocs = searcher.search(rangeClauses, maxNumberResult);
-          SilverLogger.getLogger(this).info(rangeClauses.toString());
-        } else {
-          booleanQueryBuilder.add(rangeClauses, BooleanClause.Occur.FILTER);
-          booleanQuery = booleanQueryBuilder.build();
-          SilverLogger.getLogger(this).info(booleanQuery.toString());
-          topDocs = searcher.search(booleanQuery, maxNumberResult);
-        }
+        var builder = filters(query, query.getWhereToSearch(), List.of());
+        addText(query, builder);
+        var lexical = builder.build();
+        SilverLogger.getLogger(this).info(lexical.toString());
+        TopDocs topDocs = searcher.search(lexical, maxNumberResult);
         results = makeList(topDocs, query, searcher);
       } catch (IOException ioe) {
         SilverLogger.getLogger(this).error("Index file corrupted", ioe);
@@ -204,16 +188,76 @@ public class IndexSearcher {
     }, () -> new MatchingIndexEntry[0]);
   }
 
-  private void parseQuery(final QueryDescription query,
-      final BooleanQuery.Builder booleanQueryBuilder,
-      final BooleanQuery.Builder rangeClausesBuilder) throws ParseException {
-    if (query.getMultiFieldQuery() != null) {
+  /**
+   * Raw candidates for the search engine. The caller must enforce contribution permissions.
+   */
+  public record Candidates(List<MatchingIndexEntry> lexical, List<MatchingIndexEntry> semantic,
+                           int limit, int maximum, Set<IndexEntryKey> exact) {
+    Candidates(List<MatchingIndexEntry> lexical, List<MatchingIndexEntry> semantic,
+        int limit, int maximum) {
+      this(lexical, semantic, limit, maximum, Set.of());
+    }
+  }
+
+  public record SearchScope(Set<String> components, Set<String> semanticComponents,
+                            List<SearchResult> taxonomy) {
+  }
+
+  public Candidates candidates(QueryDescription query, SearchScope scope,
+      Optional<float[]> vector, int requested) throws ParseException {
+    int limit = Math.min(requested, maxNumberResult);
+    var empty = new Candidates(List.of(), List.of(), limit, maxNumberResult);
+    return doSearch(() -> {
+      var searcher = getSearcher(scope.components());
+      var builder = filters(query, scope.components(), scope.taxonomy());
+      var filter = builder.build();
+      addText(query, builder);
+      try {
+        var matches = searcher.search(builder.build(), maxNumberResult);
+        var lexical = makeList(matches, query, searcher);
+        if (vector.isEmpty() || scope.semanticComponents().isEmpty()) {
+          return new Candidates(lexical, List.of(), limit, maxNumberResult);
+        }
+        try {
+          var eligible = new BooleanQuery.Builder().add(filter, BooleanClause.Occur.FILTER)
+              .add(getScopeQuery(scope.semanticComponents()), BooleanClause.Occur.FILTER).build();
+          var nearest = new KnnFloatVectorQuery(IndexManager.EMBEDDING, vector.get(), limit,
+              eligible);
+          var semantic = makeList(searcher.search(nearest, limit), query, searcher);
+          return new Candidates(lexical, semantic, limit, maxNumberResult,
+              exactMatches(query, filter, searcher, matches, lexical));
+        } catch (IOException | IllegalArgumentException e) {
+          SilverLogger.getLogger(this).warn(e);
+          return new Candidates(lexical, List.of(), limit, maxNumberResult);
+        }
+      } catch (IOException e) {
+        SilverLogger.getLogger(this).error("Index file corrupted", e);
+        return empty;
+      }
+    }, () -> empty);
+  }
+
+  private BooleanQuery.Builder filters(QueryDescription query, Set<String> scopes,
+      List<SearchResult> taxonomy) throws ParseException {
+    var booleanQueryBuilder = new BooleanQuery.Builder();
+    var rangeClausesBuilder = new BooleanQuery.Builder();
+    rangeClausesBuilder.add(getVisibilityStartQuery(), BooleanClause.Occur.MUST);
+    rangeClausesBuilder.add(getVisibilityEndQuery(), BooleanClause.Occur.MUST);
+    booleanQueryBuilder.add(getScopeQuery(scopes), BooleanClause.Occur.FILTER);
+    if (!taxonomy.isEmpty()) {
+      var keys = taxonomy.stream().map(result -> new IndexEntryKey(result.getInstanceId(),
+          result.getType(), result.getId(), result.getLinkedResourceId()))
+          .map(key -> new BytesRef(key.toString())).toList();
+      booleanQueryBuilder.add(new TermInSetQuery(IndexManager.KEY, keys), BooleanClause.Occur.FILTER);
+    }
+    if (query.getMultiFieldQuery() != null && !query.getMultiFieldQuery().isEmpty()) {
       booleanQueryBuilder.add(getMultiFieldQuery(query), BooleanClause.Occur.MUST);
     }
     query.getRequestedFormName()
         .map(f -> new TermQuery(new Term(IndexManager.FORM_NAME, f)))
         .ifPresent(q -> booleanQueryBuilder.add(q, BooleanClause.Occur.FILTER));
     parseRangeQuery(query, booleanQueryBuilder, rangeClausesBuilder);
+    return booleanQueryBuilder.add(rangeClausesBuilder.build(), BooleanClause.Occur.FILTER);
   }
 
   private void parseRangeQuery(final QueryDescription query,
@@ -239,7 +283,10 @@ public class IndexSearcher {
     if (termQueryOnFolder != null) {
       booleanQueryBuilder.add(termQueryOnFolder, BooleanClause.Occur.MUST);
     }
+  }
 
+  private void addText(QueryDescription query, BooleanQuery.Builder booleanQueryBuilder)
+      throws ParseException {
     try {
       Query plainTextQuery = getPlainTextQuery(query);
       if (plainTextQuery != null) {
@@ -274,13 +321,44 @@ public class IndexSearcher {
         .build();
   }
 
+  // Keep evidence from non-stored fields without loading or storing document bodies.
+  private Set<IndexEntryKey> exactMatches(QueryDescription query, Query filter,
+      org.apache.lucene.search.IndexSearcher searcher, TopDocs matches,
+      List<MatchingIndexEntry> lexical) throws IOException, ParseException {
+    String text = query.getQuery().strip();
+    if (lexical.isEmpty() || SearchEnginePropertiesManager.rerankingLimit() == 0 ||
+        !text.matches("[\\p{L}\\p{N}]+(?:[ -][\\p{L}\\p{N}]+){0,2}")) {
+      return Set.of();
+    }
+    if (!text.contains(" ") && !text.contains("-")) {
+      return lexical.stream().map(MatchingIndexEntry::getPK).collect(Collectors.toSet());
+    }
+    var phrase = new BooleanQuery.Builder().add(filter, BooleanClause.Occur.FILTER)
+        .add(getPlainTextQuery(query, "\"" + text + "\""), BooleanClause.Occur.MUST).build();
+    var docs = new HashSet<Integer>();
+    for (var hit : searcher.search(phrase, maxNumberResult).scoreDocs) {
+      docs.add(hit.doc);
+    }
+    var keys = new HashSet<IndexEntryKey>();
+    for (int i = 0; i < lexical.size(); i++) {
+      if (docs.contains(matches.scoreDocs[i].doc)) {
+        keys.add(lexical.get(i).getPK());
+      }
+    }
+    return keys;
+  }
+
   private Query getPlainTextQuery(QueryDescription query) throws ParseException {
+    return getPlainTextQuery(query, query.getQuery());
+  }
+
+  private Query getPlainTextQuery(QueryDescription query, String text) throws ParseException {
     if (!StringUtil.isDefined(query.getQuery())) {
       return null;
     }
     final List<String> languages = getRequestedLanguages(query);
-    final Query queryOnContent = getQuery(IndexManager.CONTENT, query.getQuery(), languages);
-    final Query queryOnHeader = getQuery(IndexManager.HEADER, query.getQuery(), languages);
+    final Query queryOnContent = getQuery(IndexManager.CONTENT, text, languages);
+    final Query queryOnHeader = getQuery(IndexManager.HEADER, text, languages);
     final BoostQuery boostQuery = new BoostQuery(queryOnHeader, fieldHeaderBoost);
     final BooleanQuery.Builder booleanQuery = new BooleanQuery.Builder();
     booleanQuery.add(boostQuery, BooleanClause.Occur.SHOULD);
@@ -629,8 +707,8 @@ public class IndexSearcher {
     return null;
   }
 
-  private TermInSetQuery getScopeQuery(QueryDescription query) {
-    List<BytesRef> terms = query.getWhereToSearch().stream()
+  private TermInSetQuery getScopeQuery(Set<String> scopes) {
+    List<BytesRef> terms = scopes.stream()
         .map(BytesRef::new)
         .toList();
     return new TermInSetQuery(IndexManager.SCOPE, terms);

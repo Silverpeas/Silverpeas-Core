@@ -569,6 +569,21 @@ function viewFile(target, attachmentId, versioned) {
 <%
 	}
 %>
+    <c:if test="${RankingRestarted}">
+      <p role="status"><fmt:message key="pdcPeas.rankingRestarted"/></p>
+    </c:if>
+    <c:if test="${NoAdditionalResults}">
+      <p role="status"><fmt:message key="pdcPeas.noAdditionalResults"/></p>
+    </c:if>
+    <c:if test="${not empty NextRerankingCursor}">
+      <div class="ArrayNavigation">
+        <button type="submit" class="button" formaction="MoreResults"
+                name="rerankingCursor" value="${NextRerankingCursor}"
+                onclick="this.form.selectedIds.value=getSelectedOjects(); $.progressMessage();">
+          <fmt:message key="pdcPeas.moreResults"/>
+        </button>
+      </div>
+    </c:if>
     </view:board>
     </div>
     <div id="globalResultHelp" class="inlineMessage">
