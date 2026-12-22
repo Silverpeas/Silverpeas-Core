@@ -23,16 +23,11 @@
  */
 package org.silverpeas.core.web.filter;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.URLUtil;
 import org.silverpeas.core.web.http.HttpRequest;
-import org.silverpeas.core.web.test.WarBuilder4WebCore;
 import org.silverpeas.kernel.util.Pair;
 import org.silverpeas.web.test.stub.TestHttpRequest;
 import org.silverpeas.web.test.stub.TestHttpResponse;
@@ -62,27 +57,11 @@ import static org.hamcrest.Matchers.not;
  * </p>
  * @author Miguel Moquillon
  */
-@RunWith(Arquillian.class)
-public class MassiveWebSecurityFilterOnReportedXssIT {
-
-  private static final String DATASET_SCRIPT =
-      "/org/silverpeas/core/web/filter/massive-web-security-database.sql";
-
-  /**
-   * The SQL injection checks, enabled along with the XSS ones, look the table names up into the
-   * database, hence the dataset.
-   */
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4WebCore.onWarForTestClass(MassiveWebSecurityFilterOnReportedXssIT.class)
-        .addRESTWebServiceEnvironment()
-        .testFocusedOn(
-            warBuilder -> warBuilder.addPackages(true, "org.silverpeas.core.web.filter"))
-        .build();
-  }
+@IntegrationTest
+// the SQL injection checks, enabled along with the XSS ones, look the table names up into the
+// database, hence the tables of the dedicated data set
+@ModifiesData("massive-web-security-database.sql")
+class MassiveWebSecurityFilterOnReportedXssIT {
 
   private static final String MULTIPART = "multipart/form-data; boundary=----SilverpeasBoundary";
 
@@ -105,7 +84,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * no encoding, on the anonymous password reminder page.
    */
   @Test
-  public void loginQuestionInjectionOfIssue1458IsRejected() {
+  void loginQuestionInjectionOfIssue1458IsRejected() {
     assertBlocked(post("RMyProfil/jsp/UpdateMyInfos").addParameter("userLoginQuestion",
         IMG_ONERROR_PAYLOAD));
   }
@@ -115,7 +94,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * and rendered as raw HTML by the wysiwyg field displayer.
    */
   @Test
-  public void whitePagesCardInjectionOfIssue1459IsRejected() {
+  void whitePagesCardInjectionOfIssue1459IsRejected() {
     assertBlocked(post("RwhitePages/whitePages3/effectiveCreate").addParameter(
         "competence", IMG_ONERROR_PAYLOAD));
   }
@@ -126,7 +105,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * of them has to be rejected as well.
    */
   @Test
-  public void forumMessageInjectionsOfIssue1460AreRejected() {
+  void forumMessageInjectionsOfIssue1460AreRejected() {
     assertBlocked(
         post("Rforums/forums4/viewForum.jsp").addParameter("messageTitle", IMG_ONERROR_PAYLOAD));
     assertBlocked(
@@ -145,7 +124,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * buy nothing.
    */
   @Test
-  public void eventCallbacksAreDetectedWhateverTheirPrecedingSeparator() {
+  void eventCallbacksAreDetectedWhateverTheirPrecedingSeparator() {
     assertBlocked(injection("<img src=x onerror=alert(1)>"));
     assertBlocked(injection("<img src=\"x\"onerror=alert(1)>"));
     assertBlocked(injection("<img src='x'onerror=alert(1)>"));
@@ -160,7 +139,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * name of an uploaded file.
    */
   @Test
-  public void scriptingSchemesAreDetectedInTheAttributeValues() {
+  void scriptingSchemesAreDetectedInTheAttributeValues() {
     assertBlocked(injection("<form><button formaction=javascript:alert(1)>CLICKME"));
     assertBlocked(injection("<form><button formaction=javascript&colon;alert(1)>CLICKME"));
     assertBlocked(injection("<a href=\"javascript:alert(1)\">a link</a>"));
@@ -174,7 +153,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * images with it, and a mere mention of a scripting scheme in a text declares nothing.
    */
   @Test
-  public void theInlinedImagesAndThePlainTextsArentTakenForScriptingSchemes() {
+  void theInlinedImagesAndThePlainTextsArentTakenForScriptingSchemes() {
     assertNotBlocked(injection("<img src=\"data:image/png;base64,iVBORw0KGgo=\"/>"));
     assertNotBlocked(injection("the javascript: scheme is explained in this page"));
   }
@@ -190,7 +169,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * </p>
    */
   @Test
-  public void aCallbackIsExpectedToFollowAnAttributeSeparator() {
+  void aCallbackIsExpectedToFollowAnAttributeSeparator() {
     assertNotBlocked(injection("onerror=alert(1)"));
     assertNotBlocked(injection("https://www.silverpeas.org/page?online=true"));
   }
@@ -200,7 +179,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * so that the writer of a content knows what to fix. The message is the one logged.
    */
   @Test
-  public void theClientIsToldTheReasonOfTheRejection() {
+  void theClientIsToldTheReasonOfTheRejection() {
     assertBlockedFor(injection("<img src=x onerror=alert(1)>"),
         "an event callback attribute in \" onerror=alert(1)>\"");
     assertBlockedFor(injection("<script src=\"/weblib/toto.js\"/><p>text</p>"),
@@ -227,7 +206,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * relies on {@link HttpRequest#getParameterMap()} taking the multipart form fields into account.
    */
   @Test
-  public void reportedInjectionsAreRejectedEvenWhenSubmittedAsMultipart() {
+  void reportedInjectionsAreRejectedEvenWhenSubmittedAsMultipart() {
     assertBlocked(multipart("RMyProfil/jsp/UpdateMyInfos").addParameter("userLoginQuestion",
         IMG_ONERROR_PAYLOAD));
     assertBlocked(multipart("RwhitePages/whitePages3/effectiveCreate").addParameter("competence",
@@ -241,7 +220,7 @@ public class MassiveWebSecurityFilterOnReportedXssIT {
    * only once it targets the webPages component and it carries a multipart content.
    */
   @Test
-  public void multipartExemptionAppliesToWebPagesOnly() {
+  void multipartExemptionAppliesToWebPagesOnly() {
     assertNotBlocked(
         multipart("RwebPages/webPages1/Update").addParameter("aParameter", IMG_ONERROR_PAYLOAD));
     assertBlocked(

@@ -40,4 +40,9 @@
   <listener>
     <listener-class>org.silverpeas.core.test.office.OfficeServiceInitializationListener</listener-class>
   </listener>
+  <!-- as in production, sets the context of Silverpeas for each request, the ones running the
+  tests included (current server URL, caches, session) -->
+  <listener>
+    <listener-class>org.silverpeas.core.web.mvc.SilverListener</listener-class>
+  </listener>
 </web-app>
