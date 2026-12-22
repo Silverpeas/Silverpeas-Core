@@ -70,6 +70,10 @@ class TestDataIT {
   private static final String HOMER_LAST_NAME = "Homer";
   private static final String SIMPSON = "Simpson";
   private static final String INSTANCE = "kmelia42";
+  /**
+   * A table out of the production schema, created by the dedicated data set.
+   */
+  private static final String OWN_TABLE = "SB_TEST_OWN_TABLE";
 
   @Inject
   private Administration admin;
@@ -88,6 +92,7 @@ class TestDataIT {
       IOException {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET + 1));
     assertThat(lastNameOfUser(LISA), is(SIMPSON));
+    assertThat(tableExists(OWN_TABLE), is(true));
 
     Transaction.performInOne(() ->
         JdbcSqlQuery.update("st_user").withUpdateParam("lastName", SIMPSON).where("id = ?", HOMER)
@@ -111,6 +116,7 @@ class TestDataIT {
     assertThat(admin.getUserDetail(String.valueOf(HOMER)).getLastName(), is(HOMER_LAST_NAME));
     assertThat(jcrFolderExistsFor(INSTANCE), is(false));
     assertThat(Files.exists(uploadDirectoryOf(INSTANCE)), is(false));
+    assertThat(tableExists(OWN_TABLE), is(false));
   }
 
   private static void addJcrFolderOf(String instanceId) throws RepositoryException {
@@ -132,6 +138,11 @@ class TestDataIT {
 
   private static long countUsers() throws SQLException {
     return JdbcSqlQuery.countAll().from("st_user").execute();
+  }
+
+  private static boolean tableExists(String table) throws SQLException {
+    return JdbcSqlQuery.countAll().from("information_schema.tables")
+        .where("table_name = ?", table).execute() > 0;
   }
 
   private static String lastNameOfUser(int id) throws SQLException {

@@ -3,3 +3,10 @@
  */
 INSERT INTO st_user (id, domainId, specificId, lastName, login, accessLevel, state, stateSaveDate)
     VALUES (1000, 0, '1000', 'Simpson', 'lisa', 'U', 'VALID', '2013-02-11 00:00:00.000');
+
+/**
+ * A table out of the production schema, as some tests need: it is dropped with the restoration of
+ * the common data set.
+ */
+CREATE TABLE sb_test_own_table (id INT NOT NULL);
+INSERT INTO sb_test_own_table (id) VALUES (1000);

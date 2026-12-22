@@ -36,6 +36,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The database of the integration tests: an in-memory H2 database of WildFly, shared by all the
@@ -77,6 +79,11 @@ public final class TestDatabase {
       "SERVER_URL", "http://localhost:8000");
 
   private static boolean commonDataSetLoaded = false;
+  /**
+   * The tables of the production schema, in upper case. The other ones are created by the data
+   * sets dedicated to some tests.
+   */
+  private static Set<String> productionTables = Set.of();
   private static ProductionDatabaseScripts productionScripts;
 
   private TestDatabase() {
@@ -103,6 +110,9 @@ public final class TestDatabase {
       for (SqlScript script : production.getSchemaScripts()) {
         run(connection, script);
       }
+      productionTables = getTables(connection).stream()
+          .map(t -> t.toUpperCase(Locale.ROOT))
+          .collect(Collectors.toUnmodifiableSet());
       loadCommonDataSet(connection);
     });
     commonDataSetLoaded = true;
@@ -125,8 +135,9 @@ public final class TestDatabase {
   }
 
   /**
-   * Restores the common data set: all the tables are emptied and the common data set, with the
-   * reference data, is loaded again. The schema is left unchanged.
+   * Restores the common data set: the tables created by the data sets dedicated to some tests are
+   * dropped, the tables of the production schema are emptied and the common data set, with the
+   * reference data, is loaded again.
    */
   public static void restoreCommonDataSet() {
     execute(connection -> {
@@ -135,7 +146,9 @@ public final class TestDatabase {
         statement.execute("SET REFERENTIAL_INTEGRITY FALSE");
         try {
           for (String table : tables) {
-            if (!isQuartzTable(table)) {
+            if (!isProductionTable(table)) {
+              statement.execute("DROP TABLE " + table + " CASCADE");
+            } else if (!isQuartzTable(table)) {
               statement.execute("TRUNCATE TABLE " + table + " RESTART IDENTITY");
             }
           }
@@ -197,6 +210,10 @@ public final class TestDatabase {
         }
       }
     }
+  }
+
+  private static boolean isProductionTable(String table) {
+    return productionTables.contains(table.toUpperCase(Locale.ROOT));
   }
 
   private static boolean isQuartzTable(String table) {
