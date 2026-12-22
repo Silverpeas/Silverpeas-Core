@@ -30,8 +30,10 @@ import org.apache.lucene.analysis.miscellaneous.LimitTokenCountAnalyzer;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
+import org.apache.lucene.document.KnnFloatVectorField;
 import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
+import org.apache.lucene.index.VectorSimilarityFunction;
 import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexWriterConfig;
 import org.apache.lucene.index.LogDocMergePolicy;
@@ -42,6 +44,7 @@ import org.silverpeas.core.i18n.I18n;
 import org.silverpeas.core.index.indexing.IndexFileManager;
 import org.silverpeas.core.index.indexing.parser.Parser;
 import org.silverpeas.core.index.indexing.parser.ParserManager;
+import org.silverpeas.core.index.search.LocalEmbeddingService;
 import org.silverpeas.core.index.search.SearchEnginePropertiesManager;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
@@ -90,6 +93,7 @@ public class IndexManager {
   public static final String STARTDATE = "startDate";
   public static final String ENDDATE = "endDate";
   public static final String HEADER = "header";
+  public static final String EMBEDDING = "embedding_e5_small_v1";
   public static final String CONTENT = "content";
   public static final String THUMBNAIL = "thumbnail";
   public static final String THUMBNAIL_MIMETYPE = "thumbnailMimeType";
@@ -130,6 +134,8 @@ public class IndexManager {
   private final Map<String, IndexWriter> indexWriters = new LinkedHashMap<>();
   @Inject
   private ParserManager parserManager;
+  @Inject
+  private LocalEmbeddingService embeddings;
   @Inject
   private I18n i18n;
 
@@ -373,7 +379,12 @@ public class IndexManager {
   private Document makeDocument(FullIndexEntry indexEntry) {
     Document doc = new Document();
 
-    // First enrich indexEntry with files data
+    // Keep linked files out of the parent vector: their access rules can differ.
+    if (SearchEnginePropertiesManager.isHybridSearchEnabled()) {
+      addEmbedding(indexEntry, doc);
+    }
+
+    // Enrich indexEntry with files data
     if (StringUtil.isDefined(indexEntry.getObjectId())) {
       ServiceProvider.getAllServices(DocumentIndexing.class)
           .forEach(documentIndexing -> documentIndexing.updateIndexEntryWithDocuments(indexEntry));
@@ -398,6 +409,22 @@ public class IndexManager {
     doc.add(new StringField(SERVER_NAME, indexEntry.getServerName(), Field.Store.YES));
 
     return doc;
+  }
+
+  private void addEmbedding(FullIndexEntry entry, Document doc) {
+    var parts = new LinkedHashSet<String>();
+    entry.getLanguages().forEachRemaining(language -> {
+      parts.add(entry.getTitle(language));
+      parts.add(entry.getPreview(language));
+      parts.add(entry.getKeywords(language));
+    });
+    entry.getTextContentList().stream().filter(Objects::nonNull)
+        .map(TextDescription::getContent).forEach(parts::add);
+    parts.removeIf(part -> part == null || part.isBlank());
+    if (!parts.isEmpty()) {
+      embeddings.embedPassage(String.join("\n", parts)).ifPresent(vector ->
+          doc.add(new KnnFloatVectorField(EMBEDDING, vector, VectorSimilarityFunction.DOT_PRODUCT)));
+    }
   }
 
   private void setAlias(final FullIndexEntry indexEntry, final Document doc) {

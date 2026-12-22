@@ -25,8 +25,10 @@ package org.silverpeas.core.index.search;
 
 import org.silverpeas.core.index.search.model.ParseException;
 import org.silverpeas.core.index.search.model.QueryDescription;
+import org.silverpeas.core.index.search.model.SearchResult;
 import org.silverpeas.core.security.authorization.ComponentAuthorization;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -49,6 +51,15 @@ public interface SearchEngine {
    * @return the results.
    */
   PlainSearchResult search(QueryDescription query) throws ParseException;
+
+  /**
+   * Searches contributions, optionally restricted to the results of a taxonomy query.
+   * The search service also intersects the results for engines without native filtering.
+   */
+  default PlainSearchResult searchContributions(QueryDescription query, List<SearchResult> taxonomy)
+      throws ParseException {
+    return search(query);
+  }
 
   /**
    * gets a list of suggestion from a partial String

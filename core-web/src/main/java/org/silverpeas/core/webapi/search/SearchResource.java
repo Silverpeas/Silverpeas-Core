@@ -76,9 +76,11 @@ public class SearchResource extends RESTWebService {
       @QueryParam("taxonomyPosition") String position,
       @QueryParam("spaceId") String spaceId, @QueryParam("appId") List<String> appIds,
       @QueryParam("startDate") String startDate, @QueryParam("endDate") String endDate,
-      @QueryParam("form") String form) {
+      @QueryParam("form") String form,
+      @QueryParam("rerankingCursor") String rerankingCursor) {
     QueryDescription queryDescription = new QueryDescription(query);
     queryDescription.setSearchingUser(getUser().getId());
+    queryDescription.setRerankingCursor(rerankingCursor);
     queryDescription.setTaxonomyPosition(position);
     queryDescription.setRequestedLanguage("*");
 
@@ -97,6 +99,13 @@ public class SearchResource extends RESTWebService {
     List<ResultEntity> entities = new ArrayList<>();
     try {
       List<SearchResult> results = searchService.search(queryDescription);
+      if (queryDescription.getNextRerankingCursor() != null) {
+        getHttpServletResponse().setHeader("X-Silverpeas-Next-Cursor",
+            queryDescription.getNextRerankingCursor());
+      }
+      if (queryDescription.isRerankingRestarted()) {
+        getHttpServletResponse().setHeader("X-Silverpeas-Search-Restarted", "true");
+      }
       for (SearchResult result : results) {
         entities.add(ResultEntity.fromSearchResult(result));
       }

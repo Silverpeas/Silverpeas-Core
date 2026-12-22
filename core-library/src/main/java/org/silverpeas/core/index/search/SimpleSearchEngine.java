@@ -31,6 +31,7 @@ import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.UserIndexation;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.annotation.Service;
+import org.silverpeas.core.index.indexing.model.IndexEntryKey;
 import org.silverpeas.core.index.search.model.*;
 import org.silverpeas.core.security.authorization.ComponentAuthorization;
 import org.silverpeas.core.security.authorization.ComponentAuthorization.ComponentResourceReference;
@@ -76,6 +77,11 @@ public class SimpleSearchEngine implements SearchEngine {
   @Inject
   private IndexSearcher indexSearcher;
   @Inject
+  private LocalEmbeddingService embeddings;
+  @Inject
+  private LocalReranker reranker;
+  private final ProgressiveRanking progressive = new ProgressiveRanking();
+  @Inject
   private OrganizationController organization;
   private final SettingBundle pdcSettings =
       ResourceLocator.getSettingBundle("org.silverpeas.pdcPeas.settings.pdcPeasSettings");
@@ -87,6 +93,97 @@ public class SimpleSearchEngine implements SearchEngine {
    * Hide constructor.
    */
   private SimpleSearchEngine() {
+  }
+
+  @Override
+  public PlainSearchResult searchContributions(QueryDescription query, List<SearchResult> taxonomy)
+      throws ParseException {
+    query.setRerankingProgress(null, query.getRerankingCursor() != null);
+    if (query.isTaxonomyUsed() && taxonomy.isEmpty()) {
+      return new PlainSearchResult(List.of(), List.of());
+    }
+    if (query.isAdminScope() || !isDefined(query.getSearchingUser())) {
+      return search(query);
+    }
+    String user = query.getSearchingUser();
+    var available = new HashSet<>(Arrays.asList(organization.getAvailCompoIds(user)));
+    var scopes = new HashSet<>(available);
+    Collections.addAll(scopes, "Spaces", "Components", UserIndexation.COMPONENT_ID,
+        "user@" + user + "_todo", "pdc");
+    scopes.retainAll(query.getWhereToSearch());
+    if (scopes.isEmpty() && query.getExtComponents().isEmpty()) {
+      return new PlainSearchResult(List.of(), List.of());
+    }
+    // Saved queries may still refer to components whose access has since been revoked.
+    if (!SearchEnginePropertiesManager.isHybridSearchEnabled() || !query.getExtComponents().isEmpty() ||
+        (query.getMultiFieldQuery() != null && !query.getMultiFieldQuery().isEmpty()) ||
+        !HybridRanking.isFreeText(query.getQuery())) {
+      return search(query.restrictedTo(scopes));
+    }
+    // Special indexes and components without a resource authorizer remain lexical only.
+    var rules = ComponentAuthorization.getAll();
+    var semanticScopes = scopes.stream().filter(available::contains)
+        .filter(scope -> rules.stream().anyMatch(rule -> rule.isRelatedTo(scope)))
+        .collect(Collectors.toSet());
+    var scope = new IndexSearcher.SearchScope(scopes, semanticScopes, taxonomy);
+    Optional<float[]> vector = semanticScopes.isEmpty()
+        ? Optional.empty() : embeddings.embedQuery(query.getQuery());
+    return rankedResults(query, scope, vector, new Permissions(available, rules));
+  }
+
+  private record Permissions(Set<String> components, Set<ComponentAuthorization> rules) {
+  }
+
+  private PlainSearchResult rankedResults(QueryDescription query, IndexSearcher.SearchScope scope,
+      Optional<float[]> vector, Permissions permissions) throws ParseException {
+    int batchSize = SearchEnginePropertiesManager.progressiveBatchSize();
+    int maximum = batchSize > 0 ? SearchEnginePropertiesManager.progressiveCandidateLimit() : 0;
+    int target = Math.max(HybridRanking.WINDOW, maximum);
+    int window = target;
+    while (true) {
+      var hits = indexSearcher.candidates(query, scope, vector, window);
+      var unique = new LinkedHashMap<IndexEntryKey, MatchingIndexEntry>();
+      Stream.concat(hits.lexical().stream(), hits.semantic().stream())
+          .filter(entry -> !HybridRanking.isSystemFolder(entry))
+          .filter(entry -> !isExternalComponent(entry.getServerName()))
+          .forEach(entry -> unique.putIfAbsent(entry.getPK(), entry));
+      var allowed = filterMatchingIndexEntries(new ArrayList<>(unique.values()),
+          query.getSearchingUser(), permissions);
+      if (hits.semantic().isEmpty()) {
+        return new PlainSearchResult(List.of(), allowed);
+      }
+      if (allowed.size() >= target || hits.semantic().size() < hits.limit() ||
+          hits.limit() >= hits.maximum()) {
+        var ranked = HybridRanking.merge(hits, allowed);
+        boolean filtering = Float.isFinite(SearchEnginePropertiesManager.rerankingMinimumScore());
+        boolean preserveLexical = batchSize > 0 ||
+            (filtering && SearchEnginePropertiesManager.rerankingLimit() > 0);
+        var preserved = preserveLexical
+            ? HybridRanking.lexicalResults(query.getQuery(), hits, ranked, scope.semanticComponents())
+            : List.<MatchingIndexEntry>of();
+        var slots = preserved.isEmpty() ? List.<Float>of() :
+            ranked.stream().map(MatchingIndexEntry::getScore).toList();
+        if (!preserved.isEmpty()) {
+          var keys = preserved.stream().map(MatchingIndexEntry::getPK).collect(Collectors.toSet());
+          ranked.removeIf(entry -> keys.contains(entry.getPK()));
+        }
+        if (batchSize > 0) {
+          progressive.rank(query, ranked, preserved, scope.semanticComponents(), reranker,
+              batchSize, maximum);
+        } else {
+          HybridRanking.rerank(query.getQuery(), ranked, scope.semanticComponents(), reranker);
+        }
+        if (!preserved.isEmpty()) {
+          ranked.addAll(0, preserved);
+          // Keep the lexical prefix stable across cumulative pages and relevance sorts.
+          for (int i = 0; i < ranked.size(); i++) {
+            ranked.get(i).setScore(slots.get(i));
+          }
+        }
+        return new PlainSearchResult(List.of(), ranked);
+      }
+      window = Math.min(hits.maximum(), hits.limit() * 2);
+    }
   }
 
   @Override
@@ -153,6 +250,12 @@ public class SimpleSearchEngine implements SearchEngine {
     final Set<String> allowedComponentIds = isDefined(userId)
         ? Stream.of(organization.getAvailCompoIds(userId)).collect(Collectors.toSet())
         : emptySet();
+    return filterMatchingIndexEntries(matchingIndexEntries, userId,
+        new Permissions(allowedComponentIds, ComponentAuthorization.getAll()));
+  }
+
+  private List<MatchingIndexEntry> filterMatchingIndexEntries(
+      List<MatchingIndexEntry> matchingIndexEntries, String userId, Permissions permissions) {
     // Convert into items
     final List<FilterMatchingIndexEntryItem> filterItems = matchingIndexEntries.stream()
         .map(FilterMatchingIndexEntryItem::new)
@@ -163,14 +266,14 @@ public class SimpleSearchEngine implements SearchEngine {
     List<FilterMatchingIndexEntryItem> nonProcessedItems =
         removeExternalEntries(filterItems, enableExternalSearch);
     // Filtering by all existing implementations of ComponentAuthorization interface
-    final Iterator<ComponentAuthorization> it = ComponentAuthorization.getAll().iterator();
+    final Iterator<ComponentAuthorization> it = permissions.rules().iterator();
     while (it.hasNext() && !nonProcessedItems.isEmpty()) {
       final ComponentAuthorization componentAuthorization = it.next();
       nonProcessedItems = checkAccessAuthorization(userId, nonProcessedItems, componentAuthorization);
     }
     // Finalizing the filtering
     return filterItems.stream()
-        .filter(r -> isMatchingIndexEntryAvailable(r, userId, allowedComponentIds))
+        .filter(r -> isMatchingIndexEntryAvailable(r, userId, permissions.components()))
         .map(FilterMatchingIndexEntryItem::getEntry)
         .collect(Collectors.toList());
   }
@@ -243,7 +346,7 @@ public class SimpleSearchEngine implements SearchEngine {
       return isComponentVisible(mie.getComponent(), allowedComponentIds);
     }
     if (UserIndexation.OBJECT_TYPE.equals(objectType)) {
-      return isUserVisible(mie.getObjectId());
+      return isUserVisible(mie.getObjectId(), userId);
     }
     return true;
   }
@@ -266,23 +369,19 @@ public class SimpleSearchEngine implements SearchEngine {
   /**
    * Visibility between domains is limited, check found user domain against current user domain
    */
-  private boolean isUserVisible(String userId) {
-    User userFound = User.getById(userId);
-    if (DomainProperties.areDomainsVisibleOnlyToDefaultOne()) {
-      String currentUserDomainId = User.getById(userId).getDomainId();
-      if ("0".equals(currentUserDomainId)) {
-        // current user of default domain can see all users
-        return true;
-      } else {
-        // current user of other domains can see only users of his domain
-        return userFound.getDomainId().equals(currentUserDomainId);
-      }
-    } else if (DomainProperties.areDomainsNonVisibleToOthers()) {
-      // user found must be in same domain of current user
-      String currentUserDomainId = User.getById(userId).getDomainId();
-      return userFound.getDomainId().equals(currentUserDomainId);
+  private boolean isUserVisible(String targetId, String searchingUserId) {
+    boolean defaultDomainOnly = DomainProperties.areDomainsVisibleOnlyToDefaultOne();
+    if (!defaultDomainOnly && !DomainProperties.areDomainsNonVisibleToOthers()) {
+      return true;
     }
-    return true;
+    if (!isDefined(searchingUserId)) {
+      return false;
+    }
+    User viewer = User.getById(searchingUserId);
+    User target = User.getById(targetId);
+    return viewer != null && target != null && isDefined(viewer.getDomainId()) &&
+        ((defaultDomainOnly && "0".equals(viewer.getDomainId())) ||
+            viewer.getDomainId().equals(target.getDomainId()));
   }
 
   private boolean isExternalComponent(String serverName) {

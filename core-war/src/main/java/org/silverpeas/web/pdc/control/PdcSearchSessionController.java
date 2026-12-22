@@ -130,8 +130,11 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
   private QueryParameters queryParameters = null;
   private SearchScope searchScope;
   private String isSecondaryShowed = "NO";
+  private String nextRerankingCursor;
+  private String currentRerankingCursor;
+  private QueryDescription lastSearch;
   private List<GlobalSilverResult> globalSR = new ArrayList<>();
-  private List<GlobalSilverResult> filteredSR = new ArrayList<>();
+  private List<GlobalSilverResult> filteredSR;
   private int indexOfFirstItemToDisplay = 1;
   private int nbItemsPerPage = -1;
   // Pagination of result list (search Engine)
@@ -699,6 +702,10 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
       setGlobalSR(sortedResults);
 
       // get the part of results to display
+      int start = getIndexOfFirstResultToDisplay();
+      if (start < 0 || start >= sortedResults.size()) {
+        setIndexOfFirstResultToDisplay(0);
+      }
       resultsToDisplay = sortedResults.subList(getIndexOfFirstResultToDisplay(), getLastIndexToDisplay());
     }
     setExtraInfoToResultsToDisplay(resultsToDisplay);
@@ -846,8 +853,9 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
 
     // Retrieve last index to display
     int start = getIndexOfFirstResultToDisplay();
-    if (start > sortedResults.size()) {
+    if (start >= sortedResults.size() || start < 0) {
       start = 0;
+      setIndexOfFirstResultToDisplay(0);
     }
     int end = start + getNbResToDisplay();
     if (end > sortedResults.size() - 1) {
@@ -1083,10 +1091,7 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
   }
 
   public int getTotalResults() {
-    if (!getFilteredSR().isEmpty()) {
-      return getFilteredSR().size();
-    }
-    return getGlobalSR().size();
+    return getFilteredSR().size();
   }
 
   private int getLastIndexToDisplay() {
@@ -1661,7 +1666,7 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
   }
 
   public List<GlobalSilverResult> getFilteredSR() {
-    if (filteredSR.isEmpty()) {
+    if (filteredSR == null) {
       // filtered list has not been processed yet
       return globalSR;
     }
@@ -1673,7 +1678,7 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
   }
 
   public void clearFilteredSR() {
-    filteredSR.clear();
+    filteredSR = null;
   }
 
   public int getCurrentResultsDisplay() {
@@ -1808,6 +1813,11 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
   }
 
   public void clearSearchParameters(boolean clearPages) {
+    nextRerankingCursor = null;
+    currentRerankingCursor = null;
+    lastSearch = null;
+    setGlobalSR(new ArrayList<>());
+    setSelectedSilverContents(new ArrayList<>());
     if (queryParameters != null) {
       queryParameters.clear();
     }
@@ -1847,11 +1857,51 @@ public class PdcSearchSessionController extends AbstractComponentSessionControll
       setIndexOfFirstResultToDisplay(0);
     }
 
-    SearchService searchService = SearchService.get();
-    List<SearchResult> results = searchService.search(query);
+    executeSearch(query, null);
+  }
 
-    List<GlobalSilverResult> results2Display = searchResultsToGlobalSilverResults(results);
-    setGlobalSR(results2Display);
+  public String getNextRerankingCursor() {
+    return nextRerankingCursor;
+  }
+
+  public boolean refreshRanking(boolean advance) throws SearchEngineException {
+    if (lastSearch == null) {
+      setGlobalSR(new ArrayList<>());
+      setSelectedSilverContents(new ArrayList<>());
+      return false;
+    }
+    executeSearch(lastSearch, advance ? nextRerankingCursor : currentRerankingCursor);
+    return lastSearch.isRerankingRestarted();
+  }
+
+  private record SelectedResultKey(String component, String type, String id, String linkedId) {
+    SelectedResultKey(GlobalSilverResult result) {
+      this(result.getInstanceId(), result.getType(), result.getId(),
+          result.isLinked() ? result.getLinkedResourceId() : null);
+    }
+  }
+
+  void executeSearch(QueryDescription query, String cursor) throws SearchEngineException {
+    var selected = getSelectedSilverContents() == null ? Set.<SelectedResultKey>of() :
+        getSelectedSilverContents().stream().map(SelectedResultKey::new).collect(toSet());
+    setGlobalSR(new ArrayList<>());
+    setSelectedSilverContents(new ArrayList<>());
+    query.setRerankingCursor(cursor);
+    query.setRerankingProgress(null, cursor != null);
+    var results = searchResultsToGlobalSilverResults(SearchService.get().search(query));
+    lastSearch = query;
+    currentRerankingCursor = query.isRerankingRestarted() ? null : cursor;
+    nextRerankingCursor = query.getNextRerankingCursor();
+    setGlobalSR(results);
+    for (var result : results) {
+      if (selected.contains(new SelectedResultKey(result))) {
+        result.setSelected(true);
+        getSelectedSilverContents().add(result);
+      }
+    }
+    if (query.isRerankingRestarted() || getIndexOfFirstResultToDisplay() >= results.size()) {
+      setIndexOfFirstResultToDisplay(0);
+    }
   }
 
   private QueryDescription getQueryDescription() {

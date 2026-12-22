@@ -85,6 +85,30 @@ public final class QueryDescription implements Serializable {
   private final Set<ExternalComponent> extComponents = new HashSet<>();
 
   private boolean adminScope = false;
+  private transient String rerankingCursor;
+  private transient String nextRerankingCursor;
+  private transient boolean rerankingRestarted;
+
+  public void setRerankingCursor(String cursor) {
+    rerankingCursor = cursor;
+  }
+
+  public String getRerankingCursor() {
+    return rerankingCursor;
+  }
+
+  public void setRerankingProgress(String next, boolean restarted) {
+    nextRerankingCursor = next;
+    rerankingRestarted = restarted;
+  }
+
+  public String getNextRerankingCursor() {
+    return nextRerankingCursor;
+  }
+
+  public boolean isRerankingRestarted() {
+    return rerankingRestarted;
+  }
 
   /**
    * The no parameters constructor builds an empty query. The setQuery and addComponent()
@@ -143,6 +167,27 @@ public final class QueryDescription implements Serializable {
    */
   public String getSearchingUser() {
     return searchingUser;
+  }
+
+  /** Copy the original criteria without changing the saved scope or carrying over a cursor. */
+  public QueryDescription restrictedTo(Set<String> components) {
+    var copy = new QueryDescription();
+    copy.query = query;
+    copy.searchingUser = searchingUser;
+    copy.requestedLang = requestedLang;
+    copy.requestedAuthor = requestedAuthor;
+    copy.requestedCreatedBefore = requestedCreatedBefore;
+    copy.requestedCreatedAfter = requestedCreatedAfter;
+    copy.requestedUpdatedBefore = requestedUpdatedBefore;
+    copy.requestedUpdatedAfter = requestedUpdatedAfter;
+    copy.multiFieldQuery = multiFieldQuery == null ? null : new ArrayList<>(multiFieldQuery);
+    copy.requestedFolder = requestedFolder;
+    copy.requestedFormName = requestedFormName;
+    copy.taxonomyPosition = taxonomyPosition;
+    copy.extComponents.addAll(extComponents);
+    copy.whereToSearch.addAll(whereToSearch);
+    copy.whereToSearch.retainAll(components);
+    return copy;
   }
 
   public void addComponent(String component) {

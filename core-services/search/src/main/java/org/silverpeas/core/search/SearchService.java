@@ -25,6 +25,7 @@ package org.silverpeas.core.search;
 
 import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.index.search.PlainSearchResult;
+import org.silverpeas.core.index.search.SearchEnginePropertiesManager;
 import org.silverpeas.core.index.search.SearchEngineProvider;
 import org.silverpeas.core.index.search.SearchQueryProcessor;
 import org.silverpeas.core.index.search.model.MatchingIndexEntry;
@@ -41,14 +42,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.apache.commons.lang3.time.DurationFormatUtils.formatDurationHMS;
-import static org.silverpeas.core.util.CollectionUtil.isNotEmpty;
 
 @Service
 public class SearchService {
@@ -75,13 +74,18 @@ public class SearchService {
         taxonomyResults = Collections.emptyList();
       }
       if (fullTextSearch) {
-        if (!taxonomyResults.isEmpty()) {
-          // restrains full-text search to components of taxonomy search
-          Set<String> componentIds = extractComponentIds(taxonomyResults);
-          queryDescription.getWhereToSearch().clear();
-          queryDescription.getWhereToSearch().addAll(componentIds);
+        var requested = new HashSet<>(queryDescription.getWhereToSearch());
+        try {
+          if (taxonomySearch) {
+            queryDescription.getWhereToSearch().retainAll(extractComponentIds(taxonomyResults));
+            if (queryDescription.getWhereToSearch().isEmpty()) {
+              return new ArrayList<>();
+            }
+          }
+          fullTextResults = searchOnIndexes(queryDescription, taxonomyResults);
+        } finally {
+          queryDescription.getWhereToSearch().addAll(requested);
         }
-        fullTextResults = searchOnIndexes(queryDescription);
       }
       if (fullTextSearch && taxonomySearch) {
         // mixed search : retains only common results
@@ -107,18 +111,15 @@ public class SearchService {
    */
   private List<SearchResult> getResultsFromMixedSearch(List<SearchResult> taxonomyResults,
       List<SearchResult> fullTextResults) {
-    final List<SearchResult> results;
-    if (isNotEmpty(fullTextResults)) {
-      final Map<SearchResult, SearchResult> indexedSearchResult = new HashMap<>(fullTextResults.size());
-      fullTextResults.forEach(f -> indexedSearchResult.put(f, f));
-      results = taxonomyResults.stream()
-          .map(indexedSearchResult::get)
-          .filter(Objects::nonNull)
+    if (!SearchEnginePropertiesManager.isHybridSearchEnabled()) {
+      var indexed = new HashMap<SearchResult, SearchResult>();
+      fullTextResults.forEach(result -> indexed.put(result, result));
+      return taxonomyResults.stream().map(indexed::get).filter(Objects::nonNull)
           .collect(Collectors.toList());
-    } else {
-      results = new ArrayList<>();
     }
-    return results;
+    var selected = new HashSet<>(taxonomyResults);
+    return fullTextResults.stream().filter(selected::contains).distinct()
+        .collect(Collectors.toList());
   }
 
   private Set<String> extractComponentIds(List<SearchResult> results) {
@@ -129,11 +130,12 @@ public class SearchService {
     return distinctComponentIds;
   }
 
-  private List<SearchResult> searchOnIndexes(QueryDescription fullTextRequest)
+  private List<SearchResult> searchOnIndexes(QueryDescription fullTextRequest,
+      List<SearchResult> taxonomyResults)
       throws SearchEngineException {
     try {
       PlainSearchResult searchResult =
-          SearchEngineProvider.getSearchEngine().search(fullTextRequest);
+          SearchEngineProvider.getSearchEngine().searchContributions(fullTextRequest, taxonomyResults);
       List<SearchResult> results = new ArrayList<>();
       for (MatchingIndexEntry mie : searchResult.getEntries()) {
         results.add(SearchResult.fromIndexEntry(mie));

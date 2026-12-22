@@ -36,7 +36,51 @@ import java.util.List;
  */
 public class SearchEnginePropertiesManager {
 
+  private static final String SETTINGS = "org.silverpeas.index.search.searchEngineSettings";
   private static List<String> fieldsNameList = null;
+
+  public static int progressiveBatchSize() {
+    var settings = ResourceLocator.getSettingBundle(SETTINGS);
+    if (rerankingLimit() == 0 ||
+        !settings.getBoolean("search.hybrid.reranking.progressive.enabled", false)) {
+      return 0;
+    }
+    return Math.clamp(settings.getInteger("search.hybrid.reranking.batchSize", 15), 1, 50);
+  }
+
+  public static int progressiveCandidateLimit() {
+    return Math.clamp(ResourceLocator.getSettingBundle(SETTINGS)
+        .getInteger("search.hybrid.reranking.maxCandidates", 150), 1, 1000);
+  }
+
+  public static int rerankingCacheSeconds() {
+    return Math.clamp(ResourceLocator.getSettingBundle(SETTINGS)
+        .getInteger("search.hybrid.reranking.cache.ttlSeconds", 180), 1, 3600);
+  }
+
+  public static int rerankingLimit() {
+    var settings = ResourceLocator.getSettingBundle(SETTINGS);
+    if (!isHybridSearchEnabled() || !settings.getBoolean("search.hybrid.reranking.enabled", false)) {
+      return 0;
+    }
+    return Math.clamp(settings.getInteger("search.hybrid.reranking.maxResults", 10), 0, 50);
+  }
+
+  public static float rerankingMinimumScore() {
+    var value = ResourceLocator.getSettingBundle(SETTINGS)
+        .getString("search.hybrid.reranking.minScore", "");
+    try {
+      float threshold = value.isBlank() ? Float.NEGATIVE_INFINITY : Float.parseFloat(value);
+      return Float.isFinite(threshold) ? threshold : Float.NEGATIVE_INFINITY;
+    } catch (NumberFormatException ignored) {
+      return Float.NEGATIVE_INFINITY;
+    }
+  }
+
+  public static boolean isHybridSearchEnabled() {
+    return ResourceLocator.getSettingBundle(SETTINGS)
+        .getBoolean("search.hybrid.enabled", false);
+  }
 
   /**
    *
@@ -52,7 +96,7 @@ public class SearchEnginePropertiesManager {
     if (fieldsNameList == null) {
       fieldsNameList = new ArrayList<>();
       SettingBundle settings =
-          ResourceLocator.getSettingBundle("org.silverpeas.index.search.searchEngineSettings");
+          ResourceLocator.getSettingBundle(SETTINGS);
       String property = settings.getString("sorting.formXML.fields", "");
       if (StringUtil.isDefined(property)) {
         String[] tokens = property.split(",");
