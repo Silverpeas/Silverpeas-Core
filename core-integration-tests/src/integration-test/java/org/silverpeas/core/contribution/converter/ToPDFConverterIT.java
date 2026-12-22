@@ -23,25 +23,25 @@
  */
 package org.silverpeas.core.contribution.converter;
 
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import jakarta.inject.Inject;
 import java.io.File;
 
-import static org.silverpeas.core.contribution.converter.DocumentFormat.*;
-import static org.hamcrest.Matchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.silverpeas.core.contribution.converter.DocumentFormat.*;
 
 /**
  * Test the conversion of documents with an OpenOffice server.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ToPDFConverterIT extends AbstractConverterIntegrationTest {
+@IntegrationTest
+class ToPDFConverterIT extends AbstractConverterIntegrationTest {
 
   private static final String ODT_DOCUMENT_NAME = "API_REST_Silverpeas.odt";
   private static final String DOC_DOCUMENT_NAME = "API_REST_Silverpeas.doc";
@@ -52,48 +52,48 @@ public class ToPDFConverterIT extends AbstractConverterIntegrationTest {
   public ToPDFConverterIT() {
   }
 
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     document = getDocumentNamed(ODT_DOCUMENT_NAME);
     assertThat(document.exists(), is(true));
   }
 
-  @After
-  public void tearDown() throws Exception {
+  @AfterEach
+  void tearDown() throws Exception {
   }
 
   @Test
-  public void convertAnODTDocumentToPDF() {
+  void convertAnODTDocumentToPDF() {
     final File convertedDocument = converter.convert(document, inFormat(pdf));
     assertThat(convertedDocument.exists(), is(true));
   }
 
   @Test
-  public void convertAnDocDocumentToPDF() throws Exception {
+  void convertAnDocDocumentToPDF() throws Exception {
     final File convertedDocument =
         converter.convert(getDocumentNamed(DOC_DOCUMENT_NAME), inFormat(pdf));
     assertThat(convertedDocument.exists(), is(true));
   }
 
   @Test
-  public void convertAnDocumentToPDF() throws Exception {
+  void convertAnDocumentToPDF() throws Exception {
     assertConvertAnDocumentToPDF("ppt");
     assertConvertAnDocumentToPDF("odp");
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnTxtDocumentToPDF() throws Exception {
-    assertConvertAnDocumentToPDF("xml");
+  @Test
+  void convertAnTxtDocumentToPDF() {
+    assertThrows(DocumentFormatException.class, () -> assertConvertAnDocumentToPDF("xml"));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnXMLDocumentToPDF() throws Exception {
-    assertConvertAnDocumentToPDF("xml");
+  @Test
+  void convertAnXMLDocumentToPDF() {
+    assertThrows(DocumentFormatException.class, () -> assertConvertAnDocumentToPDF("xml"));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnPDFDocumentToPDF() throws Exception {
-    assertConvertAnDocumentToPDF("pdf");
+  @Test
+  void convertAnPDFDocumentToPDF() {
+    assertThrows(DocumentFormatException.class, () -> assertConvertAnDocumentToPDF("pdf"));
   }
 
   public void assertConvertAnDocumentToPDF(final String extension) throws Exception {
@@ -102,20 +102,18 @@ public class ToPDFConverterIT extends AbstractConverterIntegrationTest {
     assertThat(convertedDocument.exists(), is(true));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnODTDocumentToDoc() {
-    final File convertedDocument = converter.convert(document, inFormat(doc));
-    assertThat(convertedDocument.exists(), is(true));
+  @Test
+  void convertAnODTDocumentToDoc() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(doc)));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnODTDocumentToRTF() {
-    final File convertedDocument = converter.convert(document, inFormat(rtf));
-    assertThat(convertedDocument.exists(), is(true));
+  @Test
+  void convertAnODTDocumentToRTF() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(rtf)));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnODTDocumentIntoANonSupportedFormat() {
-    converter.convert(document, inFormat(odt));
+  @Test
+  void convertAnODTDocumentIntoANonSupportedFormat() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(odt)));
   }
 }

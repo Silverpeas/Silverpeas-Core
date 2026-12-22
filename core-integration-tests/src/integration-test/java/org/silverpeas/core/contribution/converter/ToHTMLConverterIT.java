@@ -23,28 +23,28 @@
  */
 package org.silverpeas.core.contribution.converter;
 
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 
-import static org.silverpeas.core.contribution.converter.DocumentFormat.*;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.silverpeas.core.contribution.converter.DocumentFormat.*;
 
 /**
  * Test the conversion of documents with an OpenOffice server.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ToHTMLConverterIT extends AbstractConverterIntegrationTest {
+@IntegrationTest
+class ToHTMLConverterIT extends AbstractConverterIntegrationTest {
 
   private static final String ODT_DOCUMENT_NAME = "API_REST_Silverpeas.odt";
   private static final String DOC_DOCUMENT_NAME = "API_REST_Silverpeas.doc";
@@ -55,39 +55,39 @@ public class ToHTMLConverterIT extends AbstractConverterIntegrationTest {
   public ToHTMLConverterIT() {
   }
 
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     document = getDocumentNamed(ODT_DOCUMENT_NAME);
     assertThat(document.exists(), is(true));
     converter = DocumentFormatConverterProvider.getToHTMLConverter();
   }
 
-  @After
-  public void tearDown() throws Exception {
+  @AfterEach
+  void tearDown() throws Exception {
   }
 
   @Test
-  public void convertAnODTDocumentToHTML() {
+  void convertAnODTDocumentToHTML() {
     final File convertedDocument = converter.convert(document, inFormat(html));
     assertThat(convertedDocument.exists(), is(true));
   }
 
   @Test
-  public void convertAnDocDocumentToHTML() throws Exception {
+  void convertAnDocDocumentToHTML() throws Exception {
     final File convertedDocument =
         converter.convert(getDocumentNamed(DOC_DOCUMENT_NAME), inFormat(html));
     assertThat(convertedDocument.exists(), is(true));
   }
 
   @Test
-  public void convertAnRtfDocumentToHTML() throws Exception {
+  void convertAnRtfDocumentToHTML() throws Exception {
     final File convertedDocument =
         converter.convert(getDocumentNamed(RTF_DOCUMENT_NAME), inFormat(html));
     assertThat(convertedDocument.exists(), is(true));
   }
 
   @Test
-  public void convertAnRtfInputStreamToHTMLOutputStream() throws Exception {
+  void convertAnRtfInputStreamToHTMLOutputStream() throws Exception {
     try(InputStream rtfDocument = openDocumentNamedInputStream()) {
       ByteArrayOutputStream htmlDocument = new ByteArrayOutputStream();
       converter.convert(rtfDocument, inFormat(rtf), htmlDocument, inFormat(html));
@@ -95,19 +95,19 @@ public class ToHTMLConverterIT extends AbstractConverterIntegrationTest {
     }
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnTxtDocumentToHTML() throws Exception {
-    assertConvertAnDocumentToHTML("xml");
+  @Test
+  void convertAnTxtDocumentToHTML() {
+    assertThrows(DocumentFormatException.class, () -> assertConvertAnDocumentToHTML("xml"));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnXMLDocumentToHTML() throws Exception {
-    assertConvertAnDocumentToHTML("xml");
+  @Test
+  void convertAnXMLDocumentToHTML() {
+    assertThrows(DocumentFormatException.class, () -> assertConvertAnDocumentToHTML("xml"));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnPDFDocumentToHTML() throws Exception {
-    assertConvertAnDocumentToHTML("pdf");
+  @Test
+  void convertAnPDFDocumentToHTML() {
+    assertThrows(DocumentFormatException.class, () -> assertConvertAnDocumentToHTML("pdf"));
   }
 
   public void assertConvertAnDocumentToHTML(final String extension) throws Exception {
@@ -116,21 +116,19 @@ public class ToHTMLConverterIT extends AbstractConverterIntegrationTest {
     assertThat(convertedDocument.exists(), is(true));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnODTDocumentToDoc() {
-    final File convertedDocument = converter.convert(document, inFormat(doc));
-    assertThat(convertedDocument.exists(), is(true));
+  @Test
+  void convertAnODTDocumentToDoc() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(doc)));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnODTDocumentToRTF() {
-    final File convertedDocument = converter.convert(document, inFormat(rtf));
-    assertThat(convertedDocument.exists(), is(true));
+  @Test
+  void convertAnODTDocumentToRTF() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(rtf)));
   }
 
-  @Test(expected = DocumentFormatException.class)
-  public void convertAnODTDocumentIntoANonSupportedFormat() {
-    converter.convert(document, inFormat(odt));
+  @Test
+  void convertAnODTDocumentIntoANonSupportedFormat() {
+    assertThrows(DocumentFormatException.class, () -> converter.convert(document, inFormat(odt)));
   }
 
   private InputStream openDocumentNamedInputStream() throws Exception {

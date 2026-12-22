@@ -26,15 +26,10 @@ package org.silverpeas.core.mail;
 import org.apache.commons.io.FileUtils;
 import org.apache.poi.hsmf.MAPIMessage;
 import org.apache.poi.hsmf.datatypes.AttachmentChunks;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.converter.DocumentFormatConverterProvider;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.MavenBuild;
 import org.silverpeas.core.test.office.OfficeServiceInitializationListener;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.kernel.util.StringUtil;
@@ -56,33 +51,17 @@ import static org.silverpeas.core.contribution.converter.DocumentFormat.*;
 /**
  * User: Yohann Chastagnier Date: 21/01/13
  */
-@RunWith(Arquillian.class)
-public class MsgMailExtractorIT {
+@IntegrationTest
+class MsgMailExtractorIT {
 
   private static final String FILENAME_MAIL_WITH_ATTACHMENTS = "mailWithAttachments.msg";
 
   private static final DateFormat DATE_MAIL_FORMAT = new SimpleDateFormat(
       "EEE, dd MMM yyyy HH:mm:ss Z", Locale.ENGLISH);
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(MsgMailExtractorIT.class)
-        .addMavenDependencies("org.apache.poi:poi-scratchpad")
-        .addMavenDependencies("com.icegreen:greenmail")
-        .addMavenDependencies("commons-io:commons-io")
-        .addMavenDependencies("org.jodconverter:jodconverter-local")
-        .addPackages(true, "org.silverpeas.core.contribution.converter")
-        .addPackages(true, "org.silverpeas.core.mail")
-        .addAsResource("org/silverpeas/core/mail/mailWithAttachments.msg")
-        .addWebListener(OfficeServiceInitializationListener.class)
-        .build();
-  }
 
   @Test
-  public void readMailWithAttachmentsMSG() throws Exception {
+  void readMailWithAttachmentsMSG() throws Exception {
     MAPIMessage msg = new MAPIMessage(getAttachedFile().getPath());
     msg.setReturnNullOnMissingChunk(true);
 
@@ -158,7 +137,7 @@ public class MsgMailExtractorIT {
 
   private File getAttachedFile() {
     return FileUtils
-        .getFile(mavenTargetDirectoryRule.getResourceTestDirFile(), "org/silverpeas/core/mail",
+        .getFile(MavenBuild.getTestResourcesDirectory().toFile(), "org/silverpeas/core/mail",
             MsgMailExtractorIT.FILENAME_MAIL_WITH_ATTACHMENTS);
   }
 }

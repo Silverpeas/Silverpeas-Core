@@ -24,17 +24,12 @@
 package org.silverpeas.core.io.media.video.ffmpeg;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.io.media.video.VideoThumbnailExtractor;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.MavenBuild;
 
 import java.io.File;
 import java.io.IOException;
@@ -44,11 +39,8 @@ import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 
-@RunWith(Arquillian.class)
-public class FFmpegThumbnailExtractorIT {
-
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
+@IntegrationTest
+class FFmpegThumbnailExtractorIT {
 
   private VideoThumbnailExtractor videoThumbnailExtractor;
 
@@ -59,30 +51,17 @@ public class FFmpegThumbnailExtractorIT {
   private File flvFile;
   private File movFile;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(FFmpegThumbnailExtractorIT.class)
-        .addIndexingEngine()
-        .addMavenDependencies("org.apache.commons:commons-exec")
-        .addPackages(true, "org.silverpeas.core.io.media")
-        .addAsResource("video.mp4")
-        .addAsResource("video.flv")
-        .addAsResource("video.mov")
-        .build();
-  }
-
-  @Before
-  public void initialize() throws Exception {
+  @BeforeEach
+  void initialize() throws Exception {
     ffmpegToolManager.init();
   }
 
   private String getIntegrationTestResourcePath() {
-    return mavenTargetDirectoryRule.getResourceTestDirFile().getAbsolutePath();
+    return MavenBuild.getTestResourcesDirectory().toString();
   }
 
-
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     String BASE_PATH = getIntegrationTestResourcePath();
     mp4File = getDocumentNamed(BASE_PATH + "/video.mp4");
     flvFile = getDocumentNamed(BASE_PATH + "/video.flv");
@@ -92,8 +71,8 @@ public class FFmpegThumbnailExtractorIT {
     cleanThumbnails();
   }
 
-  @After
-  public void tearDown() throws Exception {
+  @AfterEach
+  void tearDown() throws Exception {
     cleanThumbnails();
   }
 
@@ -104,17 +83,17 @@ public class FFmpegThumbnailExtractorIT {
   }
 
   @Test
-  public void testGenerateThumbnailsFromMp4() {
+  void testGenerateThumbnailsFromMp4() {
     generateThumbnailsFromFile(mp4File);
   }
 
   @Test
-  public void testGenerateThumbnailsFromFlv() {
+  void testGenerateThumbnailsFromFlv() {
     generateThumbnailsFromFile(flvFile);
   }
 
   @Test
-  public void testGenerateThumbnailsFromMov() {
+  void testGenerateThumbnailsFromMov() {
     generateThumbnailsFromFile(movFile);
   }
 
