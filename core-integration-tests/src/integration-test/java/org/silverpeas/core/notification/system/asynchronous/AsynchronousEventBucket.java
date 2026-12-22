@@ -21,40 +21,18 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package org.silverpeas.core.notification.system;
+
+package org.silverpeas.core.notification.system.asynchronous;
 
 import jakarta.inject.Singleton;
 import org.silverpeas.core.annotation.Bean;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import org.silverpeas.core.notification.system.TestResourceEventBucket;
 
 /**
- * A bucket to receive the different {@code org.silverpeas.core.notification.system.TestResourceEvent}
- * events coming from the different way of notifications. As the events are poured concurrently by
- * the listeners of the asynchronous notifications, the bucket is thread-safe.
+ * The bucket of the events received by the listeners of the asynchronous notifications.
  * @author mmoquillon
  */
 @Bean
 @Singleton
-public class TestResourceEventBucket {
-
-  private final List<TestResourceEvent> events = new CopyOnWriteArrayList<>();
-
-  public void pour(final TestResourceEvent event) {
-    events.add(event);
-  }
-
-  public List<TestResourceEvent> getContent() {
-    return Collections.unmodifiableList(events);
-  }
-
-  public boolean isEmpty() {
-    return events.isEmpty();
-  }
-
-  public void empty() {
-    events.clear();
-  }
+public class AsynchronousEventBucket extends TestResourceEventBucket {
 }

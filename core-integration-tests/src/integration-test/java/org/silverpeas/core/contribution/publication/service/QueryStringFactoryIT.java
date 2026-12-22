@@ -25,15 +25,10 @@ package org.silverpeas.core.contribution.publication.service;
 
 import org.apache.commons.io.IOUtils;
 import org.hamcrest.Matchers;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.publication.dao.QueryStringFactory;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.persistence.jdbc.DBUtil;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.Charsets;
 
 import java.sql.Connection;
@@ -44,36 +39,19 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.silverpeas.core.contribution.publication.dao.QueryStringFactory.*;
-import static org.silverpeas.core.test.integration.rule.DbSetupRule.getSafeConnection;
 
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class QueryStringFactoryIT {
+@IntegrationTest
+class QueryStringFactoryIT {
 
   private final String TABLE_NAME = "SB_Publication_Publi";
   private final String USER_ID = "USER_ID";
   private final int NB_EXECUTIONS = 5;
 
-  private static final String TABLE_CREATION_SCRIPT = "create-table.sql";
-  private static final String DATASET_SQL_SCRIPT = "test-empty-dataset.xml";
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT)
-      .loadInitialDataSetFrom(DATASET_SQL_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(QueryStringFactoryIT.class)
-        .addClasses(QueryStringFactory.class)
-        .deleteClasses(PublicationDAOIT.class, PublicationUpdateIT.class,
-            LastPublicationDAOIT.class, ComponentInstancePublicationDeletionIT.class)
-        .build();
-  }
-
   @Test
-  public void testGetSelectByFatherPK_1() throws Exception {
+  void testGetSelectByFatherPK_1() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       assertQuery(getSelectByFatherPK(TABLE_NAME, false, null), "testGetSelectByFatherPK_false");
@@ -86,7 +64,7 @@ public class QueryStringFactoryIT {
   }
 
   @Test
-  public void testGetSelectByFatherPK_2() throws Exception {
+  void testGetSelectByFatherPK_2() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       assertQuery(getSelectByFatherPK(TABLE_NAME, true, null), "testGetSelectByFatherPK_true");
@@ -99,7 +77,7 @@ public class QueryStringFactoryIT {
   }
 
   @Test
-  public void testGetSelectByFatherPK_3() throws Exception {
+  void testGetSelectByFatherPK_3() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       final String query = getSelectByFatherPK(TABLE_NAME);
@@ -109,7 +87,7 @@ public class QueryStringFactoryIT {
   }
 
   @Test
-  public void testGetSelectNotInFatherPK() throws Exception {
+  void testGetSelectNotInFatherPK() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       assertQuery(getSelectNotInFatherPK(TABLE_NAME), "testGetSelectNotInFatherPK");
@@ -117,7 +95,7 @@ public class QueryStringFactoryIT {
   }
 
   @Test
-  public void testGetLoadRow() throws Exception {
+  void testGetLoadRow() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       assertQuery(getLoadRow(TABLE_NAME), "testGetLoadRow");
@@ -125,7 +103,7 @@ public class QueryStringFactoryIT {
   }
 
   @Test
-  public void testGetSelectByName() throws Exception {
+  void testGetSelectByName() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       assertQuery(getSelectByName(), "testGetSelectByName");
@@ -133,7 +111,7 @@ public class QueryStringFactoryIT {
   }
 
   @Test
-  public void testGetSelectByNameAndNodeId() throws Exception {
+  void testGetSelectByNameAndNodeId() throws Exception {
     for (int i = 0; i < NB_EXECUTIONS; i++) {
 
       assertQuery(getSelectByNameAndNodeId(), "testGetSelectByNameAndNodeId");
@@ -161,7 +139,7 @@ public class QueryStringFactoryIT {
   }
 
   private void assertQueryExecution(final String query) throws Exception {
-    try (Connection connection = getSafeConnection();
+    try (Connection connection = DBUtil.openConnection();
          PreparedStatement prepStmt = connection.prepareStatement(query)) {
       String lastQueryPart = "";
       int paramCount = 1;

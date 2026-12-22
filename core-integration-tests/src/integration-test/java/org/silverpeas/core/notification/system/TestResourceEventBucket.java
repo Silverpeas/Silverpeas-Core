@@ -21,48 +21,40 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package org.silverpeas.core.notification.system.synchronous;
+package org.silverpeas.core.notification.system;
 
-import org.silverpeas.core.annotation.Bean;
-import org.silverpeas.core.notification.system.CDIResourceEventListener;
-import org.silverpeas.core.notification.system.TestResourceEvent;
-import org.silverpeas.core.notification.system.TestResourceEventBucket;
-
-import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
+ * A bucket to receive the different {@code org.silverpeas.core.notification.system.TestResourceEvent}
+ * events coming from the different way of notifications. As the events are poured concurrently by
+ * the listeners of the asynchronous notifications, the bucket is thread-safe.
+ * <p>
+ * Each way of notification has its own bucket so that the tests on one of them aren't disturbed
+ * by the events received through the others: all the listeners are deployed together in the
+ * integration tests suite.
+ * </p>
  * @author mmoquillon
  */
-@Bean
-@Singleton
-public class SynchronousTestResourceEventListener
-    extends CDIResourceEventListener<TestResourceEvent> {
+public abstract class TestResourceEventBucket {
 
-  @Inject
-  private TestResourceEventBucket bucket;
+  private final List<TestResourceEvent> events = new CopyOnWriteArrayList<>();
 
-  @Override
-  public void onDeletion(final TestResourceEvent event) {
-    pourEvent(event);
+  public void pour(final TestResourceEvent event) {
+    events.add(event);
   }
 
-  @Override
-  public void onRemoving(final TestResourceEvent event) {
-    pourEvent(event);
+  public List<TestResourceEvent> getContent() {
+    return Collections.unmodifiableList(events);
   }
 
-  @Override
-  public void onUpdate(final TestResourceEvent event) {
-    pourEvent(event);
+  public boolean isEmpty() {
+    return events.isEmpty();
   }
 
-  @Override
-  public void onCreation(final TestResourceEvent event) {
-    pourEvent(event);
-  }
-
-  private void pourEvent(final TestResourceEvent event) {
-    bucket.pour(event);
+  public void empty() {
+    events.clear();
   }
 }

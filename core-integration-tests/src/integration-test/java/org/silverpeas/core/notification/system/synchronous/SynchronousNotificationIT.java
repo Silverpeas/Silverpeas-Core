@@ -24,15 +24,11 @@
 package org.silverpeas.core.notification.system.synchronous;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.notification.system.*;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.time.Instant;
@@ -40,48 +36,39 @@ import java.util.Date;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Integration test on the synchronous mode Silverpeas API Notification.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class SynchronousNotificationIT {
+@IntegrationTest
+class SynchronousNotificationIT {
 
   @Inject
   private SynchronousTestResourceEventNotifier notifier;
 
   @Inject
-  private TestResourceEventBucket bucket;
+  private SynchronousEventBucket bucket;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(SynchronousNotificationIT.class)
-        .addAsResource(
-            "org/silverpeas/notificationManager/settings/notificationManagerSettings.properties")
-        .addClasses(GenericTestResource.class, TestResource.class, TestResourceEvent.class,
-            TestResourceEventBucket.class)
-        .build();
-  }
-
-  @Before
-  public void checkInjection() {
+  @BeforeEach
+  void checkInjection() {
     assertThat(notifier, notNullValue());
     assertThat(bucket, notNullValue());
   }
 
-  @After
-  public void emptyBucket() {
+  @AfterEach
+  void emptyBucket() {
     bucket.empty();
   }
 
   @Test
-  public void emptyTest() {
+  void emptyTest() {
     // just to test the deployment into wildfly works fine.
   }
 
   @Test
-  public void synchronousNotificationShouldWork() {
+  void synchronousNotificationShouldWork() {
     TestResourceEvent event =
         new TestResourceEvent(ResourceEvent.Type.CREATION, aTestResource());
 
@@ -93,7 +80,7 @@ public class SynchronousNotificationIT {
   }
 
   @Test
-  public void synchronousNotificationOnCreationShouldWork() {
+  void synchronousNotificationOnCreationShouldWork() {
     notifier.notifyEventOn(ResourceEvent.Type.CREATION, aTestResource());
 
     assertThat(bucket.isEmpty(), is(false));
@@ -104,7 +91,7 @@ public class SynchronousNotificationIT {
   }
 
   @Test
-  public void synchronousNotificationOnUpdateShouldWork() {
+  void synchronousNotificationOnUpdateShouldWork() {
     notifier.notifyEventOn(ResourceEvent.Type.UPDATE, aTestResource(), aTestResource());
 
     assertThat(bucket.isEmpty(), is(false));
@@ -115,7 +102,7 @@ public class SynchronousNotificationIT {
   }
 
   @Test
-  public void synchronousNotificationOnRemovingShouldWork() {
+  void synchronousNotificationOnRemovingShouldWork() {
     notifier.notifyEventOn(ResourceEvent.Type.REMOVING, aTestResource());
 
     assertThat(bucket.isEmpty(), is(false));
@@ -126,7 +113,7 @@ public class SynchronousNotificationIT {
   }
 
   @Test
-  public void synchronousNotificationOnDeletionShouldWork() {
+  void synchronousNotificationOnDeletionShouldWork() {
     notifier.notifyEventOn(ResourceEvent.Type.DELETION, aTestResource());
 
     assertThat(bucket.isEmpty(), is(false));
@@ -141,9 +128,11 @@ public class SynchronousNotificationIT {
     assertThat(resource instanceof TestResource, is(true));
   }
 
-  @Test(expected = java.lang.ArrayIndexOutOfBoundsException.class)
-  public void synchronousNotificationOnUpdateWithAMissingArgumentShouldFail() {
-    notifier.notifyEventOn(ResourceEvent.Type.UPDATE, aTestResource());
+  @Test
+  void synchronousNotificationOnUpdateWithAMissingArgumentShouldFail() {
+    TestResource resource = aTestResource();
+    assertThrows(ArrayIndexOutOfBoundsException.class,
+        () -> notifier.notifyEventOn(ResourceEvent.Type.UPDATE, resource));
   }
 
   private TestResource aTestResource() {
