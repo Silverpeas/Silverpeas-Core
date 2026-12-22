@@ -55,8 +55,11 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
         ContentRepositories.clear();
         SilverpeasCaches.clear();
       }
-      getDataModification(context).ifPresent(m ->
-          TestDatabase.load(context.getRequiredTestClass(), m.value()));
+      getDataModification(context).ifPresent(m -> {
+        TestDatabase.load(context.getRequiredTestClass(), m.value());
+        // the data set can change data the caches got from the common data set
+        SilverpeasCaches.clear();
+      });
     }
   }
 

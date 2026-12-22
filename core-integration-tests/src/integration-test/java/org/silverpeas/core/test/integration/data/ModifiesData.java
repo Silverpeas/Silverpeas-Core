@@ -33,7 +33,8 @@ import java.lang.annotation.Target;
 /**
  * Marks a test method, or all the test methods of a class, as modifying the persistent data. The
  * data sets given by this annotation are loaded before each of these test methods, on top of the
- * common data set, and the state of Silverpeas is restored after each of them: the database is
+ * common data set, with the caches cleared so that they don't serve the data the data sets have
+ * changed. The state of Silverpeas is restored after each of these test methods: the database is
  * set back to the common data set and the caches are cleared. A data set can create the tables
  * a test needs out of the production schema: they are dropped after the test.
  * <p>
