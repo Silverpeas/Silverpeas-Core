@@ -1,18 +1,8 @@
 /**
- * Silverpeas domains
+ * The data shared by all the integration tests, on top of the reference data inserted by the
+ * scripts creating the database of Silverpeas: the access levels, the domains -1 (internal) and
+ * 0 (Silverpeas), the administrator 0 (login admin), the notification channels, ...
  */
-INSERT INTO st_domain (id, name, propFilename, className, authenticationServer, silverpeasServerURL)
-    VALUES (0, 'Silverpeas', 'org.silverpeas.domains.domainSP',
-            'org.silverpeas.core.admin.domain.driver.SilverpeasDomainDriver', 'autDomainSP', '');
-
-/**
- * Access levels
- */
-INSERT INTO st_accesslevel (id, name) VALUES ('U', 'User');
-INSERT INTO st_accesslevel (id, name) VALUES ('A', 'Administrator');
-INSERT INTO st_accesslevel (id, name) VALUES ('G', 'Guest');
-INSERT INTO st_accesslevel (id, name) VALUES ('K', 'KMManager');
-INSERT INTO st_accesslevel (id, name) VALUES ('D', 'DomainManager');
 
 /**
  * users
@@ -53,11 +43,3 @@ INSERT INTO uniqueid (maxid, tableName) VALUES (1, 'domainsp_group');
 INSERT INTO uniqueid (maxid, tableName) VALUES (1, 'st_group');
 INSERT INTO uniqueid (maxid, tableName) VALUES (6, 'domainsp_user');
 INSERT INTO uniqueid (maxid, tableName) VALUES (6, 'st_user');
-
--- the notification channels, as initialized by the notificationManager migration scripts
-INSERT INTO ST_NotifChannel VALUES (1,'SMTP','','Y','E','Y');
-INSERT INTO ST_NotifChannel VALUES (2,'SMS','','Y',' ','N');
-INSERT INTO ST_NotifChannel VALUES (3,'POPUP','','N','I','N');
-INSERT INTO ST_NotifChannel VALUES (4,'SILVERMAIL','','N','I','Y');
-INSERT INTO ST_NotifChannel VALUES (5,'REMOVE','','N',' ','N');
-INSERT INTO ST_NotifChannel VALUES (6,'SERVER','','N',' ','N');

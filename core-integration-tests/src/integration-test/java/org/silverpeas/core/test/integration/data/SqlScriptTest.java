@@ -26,8 +26,6 @@ package org.silverpeas.core.test.integration.data;
 import org.junit.jupiter.api.Test;
 import org.silverpeas.core.test.integration.IntegrationTest;
 
-import java.util.List;
-
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -72,14 +70,6 @@ class SqlScriptTest {
   @Test
   void anEmptyScriptHasNoStatements() {
     assertThat(SqlScript.parse(SCRIPT, "  \n").statements(), is(empty()));
-  }
-
-  @Test
-  void someStatementsCanBeExcluded() {
-    SqlScript script = new SqlScript(SCRIPT,
-        List.of("CREATE TABLE QRTZ_A (id INT)", "ALTER TABLE QRTZ_A ADD PRIMARY KEY (id)"));
-    assertThat(script.without(s -> s.startsWith("ALTER")).statements(),
-        contains("CREATE TABLE QRTZ_A (id INT)"));
   }
 
   @Test

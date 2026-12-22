@@ -28,7 +28,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -80,15 +79,5 @@ public record SqlScript(String path, List<String> statements) {
         .filter(s -> !s.isEmpty())
         .toList();
     return new SqlScript(path, statements);
-  }
-
-  /**
-   * Gets this script without the statements matching the given predicate.
-   *
-   * @param exclusion a predicate on the statements to exclude.
-   * @return a SQL script with the statements of this one not matching the predicate.
-   */
-  public SqlScript without(Predicate<String> exclusion) {
-    return new SqlScript(path, statements.stream().filter(exclusion.negate()).toList());
   }
 }

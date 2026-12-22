@@ -57,7 +57,10 @@ import static org.hamcrest.Matchers.is;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class TestDataIT {
 
-  private static final long USERS_IN_COMMON_DATA_SET = 5;
+  /**
+   * The administrator 0 of the reference data and the users 1 to 5 of the common data set.
+   */
+  private static final long USERS_IN_COMMON_DATA_SET = 6;
   private static final int HOMER = 4;
   private static final String HOMER_LAST_NAME = "Homer";
   private static final String SIMPSON = "Simpson";

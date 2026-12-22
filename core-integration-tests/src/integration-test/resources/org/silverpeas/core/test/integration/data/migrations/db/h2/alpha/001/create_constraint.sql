@@ -1,0 +1,1 @@
+ALTER TABLE alpha ADD CONSTRAINT pk_alpha PRIMARY KEY (id);
