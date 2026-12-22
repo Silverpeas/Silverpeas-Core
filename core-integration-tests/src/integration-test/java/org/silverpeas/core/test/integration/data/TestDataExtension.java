@@ -23,20 +23,22 @@
  */
 package org.silverpeas.core.test.integration.data;
 
-import org.jboss.arquillian.junit5.ArquillianExtension;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.platform.commons.support.AnnotationSupport;
+import org.silverpeas.core.test.integration.TestExecution;
 
 import java.util.Optional;
 
 /**
  * JUnit extension managing the data of the integration tests. Within the container:
  * <ul>
- *   <li>the common data set is loaded once, before the first test of the deployment;</li>
+ *   <li>the common data set is loaded once, before the first test of the deployment, and the
+ *   content repositories are emptied;</li>
  *   <li>the data sets of a test annotated with {@link ModifiesData} are loaded before it, and the
- *   state of Silverpeas is restored after it.</li>
+ *   state of Silverpeas is restored after it: the common data set is reloaded, the content
+ *   repositories are emptied and the caches are cleared.</li>
  * </ul>
  * The extension does nothing on the client side, where the tests are only relayed to the
  * container.
@@ -47,8 +49,9 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
 
   @Override
   public void beforeEach(ExtensionContext context) {
-    if (isRunInContainer(context)) {
+    if (TestExecution.isInContainer(context)) {
       if (TestDatabase.loadCommonDataSetIfNeeded()) {
+        ContentRepositories.clear();
         SilverpeasCaches.clear();
       }
       getDataModification(context).ifPresent(m ->
@@ -58,16 +61,11 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
 
   @Override
   public void afterEach(ExtensionContext context) {
-    if (isRunInContainer(context) && getDataModification(context).isPresent()) {
+    if (TestExecution.isInContainer(context) && getDataModification(context).isPresent()) {
       TestDatabase.restoreCommonDataSet();
+      ContentRepositories.clear();
       SilverpeasCaches.clear();
     }
-  }
-
-  private static boolean isRunInContainer(ExtensionContext context) {
-    return context.getConfigurationParameter(ArquillianExtension.RUNNING_INSIDE_ARQUILLIAN)
-        .map(Boolean::parseBoolean)
-        .orElse(false);
   }
 
   private static Optional<ModifiesData> getDataModification(ExtensionContext context) {
