@@ -23,17 +23,13 @@
  */
 package org.silverpeas.core.security.authentication.password.service;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.security.authentication.password.constant.PasswordRuleType;
 import org.silverpeas.core.security.authentication.password.rule.AbstractPasswordRule;
 import org.silverpeas.core.security.authentication.password.rule.PasswordRule;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 
 import java.util.ArrayList;
@@ -48,40 +44,27 @@ import static org.hamcrest.Matchers.is;
 /**
  * User: Yohann Chastagnier Date: 08/01/13
  */
-@RunWith(Arquillian.class)
-public class PasswordRulesServiceIT {
+@IntegrationTest
+class PasswordRulesServiceIT {
 
   private PasswordServiceTestContext context;
 
   private PasswordRulesService passwordRulesService;
 
-  @Before
-  public void prepareService() {
+  @BeforeEach
+  void prepareService() {
     context = new PasswordServiceTestContext();
     passwordRulesService = PasswordRulesServiceProvider.getPasswordRulesService();
   }
 
-  @After
-  public void afterTest() {
+  @AfterEach
+  void afterTest() {
     setOriginalSettings();
   }
 
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(PasswordRulesServiceIT.class)
-        .addPackages(true, "org.silverpeas.core.security.authentication.password.constant")
-        .addPackages(true, "org.silverpeas.core.security.authentication.password.service")
-        .addPackages(true, "org.silverpeas.core.security.authentication.password.rule")
-        .addAsResource("org/silverpeas/password/settings/password.properties")
-        .addAsResource("org/silverpeas/password/settings/passwordNotDefined.properties")
-        .addAsResource("org/silverpeas/password/settings/passwordCombinationDefined.properties")
-        .build();
-  }
-
-
   @Test
-  public void getRule() {
+  void getRule() {
     final Set<Class<?>> rules = new HashSet<>();
     for (PasswordRuleType ruleType : PasswordRuleType.values()) {
       rules.add(passwordRulesService.getRule(ruleType).getClass());
@@ -90,30 +73,30 @@ public class PasswordRulesServiceIT {
   }
 
   @Test
-  public void getRules() {
+  void getRules() {
     assertThat(passwordRulesService.getRules().size(), is(PasswordRuleType.values().length));
   }
 
   @Test
-  public void getRequiredRules() {
+  void getRequiredRules() {
     assertThat(passwordRulesService.getRequiredRules().size(),
         is(PasswordRuleType.values().length));
   }
 
   @Test
-  public void getRulesNoneRequiredInSettings() {
+  void getRulesNoneRequiredInSettings() {
     assertThat(passwordRulesService.getRules().size(), is(PasswordRuleType.values().length));
   }
 
   @Test
-  public void getRequiredRulesNoneRequiredInSettings() {
+  void getRequiredRulesNoneRequiredInSettings() {
     setNotDefinedSettings();
     // Max length and blank forbidden are required.
     assertThat(passwordRulesService.getRequiredRules().size(), is(2));
   }
 
   @Test
-  public void check() {
+  void check() {
     String password = "aA0$1234";
     PasswordCheck check = passwordRulesService.check(password);
     assertThat(check.isCorrect(), is(true));
@@ -153,7 +136,7 @@ public class PasswordRulesServiceIT {
   }
 
   @Test
-  public void checkWithCombination() {
+  void checkWithCombination() {
     setCombinationSettings();
 
     String password = "aABC;0$1234";
@@ -206,7 +189,7 @@ public class PasswordRulesServiceIT {
   }
 
   @Test
-  public void generate() {
+  void generate() {
     int nbGenerations = 1000;
     final Set<String> generatedPasswords = new HashSet<>(nbGenerations);
     for (int i = 0; i < nbGenerations; i++) {
@@ -221,7 +204,7 @@ public class PasswordRulesServiceIT {
   }
 
   @Test
-  public void generateWithCombination() {
+  void generateWithCombination() {
     setCombinationSettings();
     int nbGenerations = 1000;
     final Set<String> generatedPasswords = new HashSet<>(nbGenerations);
@@ -237,7 +220,7 @@ public class PasswordRulesServiceIT {
   }
 
   @Test
-  public void getExtraRuleMessage() {
+  void getExtraRuleMessage() {
     assertThat(passwordRulesService.getExtraRuleMessage("fr"),
         is("règles supplémentaires non vérifiables ..."));
   }

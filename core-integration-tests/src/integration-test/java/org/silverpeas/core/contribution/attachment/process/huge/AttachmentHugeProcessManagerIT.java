@@ -24,25 +24,20 @@
 
 package org.silverpeas.core.contribution.attachment.process.huge;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.ResourceReference;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.kernel.SilverpeasRuntimeException;
 import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.contribution.attachment.AttachmentException;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.thread.ManagedThreadPool;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.core.util.annotation.SourceObject;
 import org.silverpeas.core.util.annotation.SourcePK;
 import org.silverpeas.core.util.annotation.TargetPK;
+import org.silverpeas.kernel.SilverpeasRuntimeException;
 
 import jakarta.inject.Inject;
 import java.util.List;
@@ -52,15 +47,15 @@ import java.util.concurrent.Semaphore;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.silverpeas.core.contribution.attachment.process.huge.AttachmentHugeProcessManagerIT.AttachmentServiceImpl4Test.getService;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
 /**
  * @author silveryocha
  */
-@RunWith(Arquillian.class)
-public class AttachmentHugeProcessManagerIT {
+@IntegrationTest
+class AttachmentHugeProcessManagerIT {
 
   private final static AppSemaphore APP_A = new AppSemaphore("A");
   private final static ResourceReference PK_B = new ResourceReference("idB", "B");
@@ -71,16 +66,8 @@ public class AttachmentHugeProcessManagerIT {
   @Inject
   private AttachmentHugeProcessManager manager;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
-
-  @Before
-  public void setup() throws Exception {
+  @BeforeEach
+  void setup() throws Exception {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
     assertThat(manager.isOneRunningOnInstance(APP_A.getInstanceId()), is(false));
     assertThat(manager.isOneRunningOnInstance(PK_B.getInstanceId()), is(false));
@@ -90,7 +77,7 @@ public class AttachmentHugeProcessManagerIT {
 
   @DisplayName("Verifying all kind of managed sources or targets")
   @Test
-  public void verifyingAllSources() throws InterruptedException {
+  void verifyingAllSources() throws InterruptedException {
     APP_A.acquire();
     var thread = new ManagedThread(
         () -> getService().doHugeTreatmentWithAllKindOfSourcesOrTargets(APP_A, PK_B, REF_C));
@@ -110,7 +97,7 @@ public class AttachmentHugeProcessManagerIT {
 
   @DisplayName("Checking if huge treatment is running while one is effectively processing")
   @Test
-  public void verifyingHugeTreatmentOnOneInstance() throws InterruptedException {
+  void verifyingHugeTreatmentOnOneInstance() throws InterruptedException {
     APP_A.acquire();
     final var thread = new ManagedThread(() -> getService().doHugeTreatment(APP_A));
     try {
@@ -130,7 +117,7 @@ public class AttachmentHugeProcessManagerIT {
   @DisplayName("In concurrency context, a huge treatment has performed and then verifying if a " +
       "huge treatment is currently performing")
   @Test
-  public void callHugeTreatmentWithConcurrency() throws InterruptedException {
+  void callHugeTreatmentWithConcurrency() throws InterruptedException {
     APP_A.acquire();
     final var thread = new ManagedThread(() -> getService().doHugeTreatment(APP_A));
     try {
@@ -150,7 +137,7 @@ public class AttachmentHugeProcessManagerIT {
   @DisplayName("In a same thread, a huge treatment has performed and then verifying if a huge " +
       "treatment is currently performing")
   @Test
-  public void callHugeTreatmentButNoConcurrency() {
+  void callHugeTreatmentButNoConcurrency() {
     getService().doHugeTreatment(APP_A);
     assertThat(manager.isOneRunningOnInstance(APP_A.getInstanceId()), is(false));
     assertThat(manager.isOneRunningOnInstance(PK_B.getInstanceId()), is(false));
@@ -160,7 +147,7 @@ public class AttachmentHugeProcessManagerIT {
 
   @DisplayName("In a same thread, calling several huge treatments on same instance is not OK")
   @Test
-  public void callSeveralHugeTreatmentsInSameThreadForSameInstance() {
+  void callSeveralHugeTreatmentsInSameThreadForSameInstance() {
     try {
       getService().doHugeTreatment(APP_A, () -> {
         APP_A.release();
@@ -181,7 +168,7 @@ public class AttachmentHugeProcessManagerIT {
 
   @DisplayName("In a same thread, calling several huge treatments on different instances is OK")
   @Test
-  public void callSeveralHugeTreatmentsInSameThreadForDifferentInstances() {
+  void callSeveralHugeTreatmentsInSameThreadForDifferentInstances() {
     getService().doHugeTreatment(APP_A, () -> {
       APP_A.release();
       try {

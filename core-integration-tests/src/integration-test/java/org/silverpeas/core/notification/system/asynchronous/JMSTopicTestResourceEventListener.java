@@ -28,23 +28,22 @@ import jakarta.ejb.MessageDriven;
 import jakarta.inject.Inject;
 import org.silverpeas.core.notification.system.JMSResourceEventListener;
 import org.silverpeas.core.notification.system.TestResourceEvent;
-import org.silverpeas.core.notification.system.TestResourceEventBucket;
 import org.silverpeas.kernel.logging.SilverLogger;
 
 /**
  * @author mmoquillon
  */
-@MessageDriven(name = "ResourceEventListener2", activationConfig = {
+@MessageDriven(name = "ResourceEventListener", activationConfig = {
     @ActivationConfigProperty(propertyName = "destinationLookup",
         propertyValue = "jms/topic/resource"),
     @ActivationConfigProperty(propertyName = "destinationType",
         propertyValue = "jakarta.jms.Topic"),
     @ActivationConfigProperty(propertyName = "acknowledgeMode",
         propertyValue = "Auto-acknowledge") })
-public class JMSTopicTestResourceEventListener2 extends JMSResourceEventListener<TestResourceEvent> {
+public class JMSTopicTestResourceEventListener extends JMSResourceEventListener<TestResourceEvent> {
 
   @Inject
-  private TestResourceEventBucket bucket;
+  private AsynchronousEventBucket bucket;
 
   @Override
   protected Class<TestResourceEvent> getResourceEventClass() {

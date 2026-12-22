@@ -24,22 +24,16 @@
 package org.silverpeas.core.util.logging;
 
 import jakarta.inject.Inject;
-import org.apache.commons.io.IOUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.LoggerReaderRule;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.LoggerReader;
+import org.silverpeas.core.test.integration.MavenBuild;
+import org.silverpeas.core.test.integration.SystemEnvironmentStub;
 import org.silverpeas.kernel.SilverpeasException;
 import org.silverpeas.kernel.logging.Level;
-import org.silverpeas.kernel.util.SystemWrapper;
 
-import java.io.UncheckedIOException;
 import java.text.MessageFormat;
 import java.util.Date;
 import java.util.List;
@@ -51,21 +45,21 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Integration test on the use of the Error annotation.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ErrorAnnotationIT {
+@IntegrationTest
+class ErrorAnnotationIT {
 
-  @Rule
-  public LoggerReaderRule loggerReaderRule = new LoggerReaderRule();
+  @RegisterExtension
+  final LoggerReader logs = new LoggerReader();
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
+  @RegisterExtension
+  final SystemEnvironmentStub environment = new SystemEnvironmentStub()
+      .setVariable("SILVERPEAS_HOME", MavenBuild.getBuildDirectory().toString());
 
   @Inject
   private AnAnnotatedObject anAnnotatedObject;
@@ -76,31 +70,20 @@ public class ErrorAnnotationIT {
 
   TestContext context = new TestContext();
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ErrorAnnotationIT.class)
-        .addStubbedUserAPI()
-        .addPackages(false, "org.silverpeas.core.util.logging")
-        .build();
-  }
-
-  @Before
-  public void SetUpTestContext() {
+  @BeforeEach
+  void SetUpTestContext() {
     context.setLoggerLevel(Level.DEBUG);
-    SystemWrapper.getInstance()
-        .getenv()
-        .put("SILVERPEAS_HOME", mavenTargetDirectoryRule.getBuildDirFile().getAbsolutePath());
   }
 
   @Test
-  public void invokeMethodOfALogAnnotatedObject() {
+  void invokeMethodOfALogAnnotatedObject() {
     assertThrows(SilverpeasException.class,
         () -> anAnnotatedObject.raiseAnError());
     assertThatLogContainsTheDefaultRecordsFor("AnAnnotatedObject", "raiseAnError()");
   }
 
   @Test
-  public void invokeMethodWithParametersOfALogAnnotatedObject() {
+  void invokeMethodWithParametersOfALogAnnotatedObject() {
     Date today = new Date();
     assertThrows(SilverpeasException.class,
         () -> anAnnotatedObject.raiseAnError("foo", 42.0, today));
@@ -109,21 +92,21 @@ public class ErrorAnnotationIT {
   }
 
   @Test
-  public void invokeMethodOfALogAnnotatedObjectWithAMessage() {
+  void invokeMethodOfALogAnnotatedObjectWithAMessage() {
     assertThrows(SilverpeasException.class,
         () -> anAnnotatedObjectWithAMessage.raiseAnError());
     assertThatLogContainsTheExpectedRecordWith("Oops, an error occurred!");
   }
 
   @Test
-  public void invokeALogAnnotatedMethod() {
+  void invokeALogAnnotatedMethod() {
     assertThrows(SilverpeasException.class,
         () -> anObjectWithAnnotatedMethods.raiseAnError());
     assertThatLogContainsTheDefaultRecordsFor("AnObjectWithAnnotatedMethods", "raiseAnError()");
   }
 
   @Test
-  public void invokeALogAnnotatedMethodWithParameters() {
+  void invokeALogAnnotatedMethodWithParameters() {
     Date today = new Date();
     assertThrows(SilverpeasException.class,
         () -> anObjectWithAnnotatedMethods.raiseAnError("foo", 42.0, today));
@@ -132,14 +115,14 @@ public class ErrorAnnotationIT {
   }
 
   @Test
-  public void invokeALogAnnotatedMethodWithAMessage() {
+  void invokeALogAnnotatedMethodWithAMessage() {
     assertThrows(SilverpeasException.class,
         () -> anObjectWithAnnotatedMethods.raiseAnotherError());
     assertThatLogContainsTheExpectedRecordWith("Oops, an error occurred!");
   }
 
   @Test
-  public void invokeALogAnnotatedMethodWithAMessageExpectingParameters() {
+  void invokeALogAnnotatedMethodWithAMessageExpectingParameters() {
     Date today = new Date();
     assertThrows(SilverpeasException.class,
         () -> anObjectWithAnnotatedMethods.raiseAnotherError("foo", 42.0, today));
@@ -153,38 +136,30 @@ public class ErrorAnnotationIT {
     String record2 =
         MessageFormat.format(ErrorAnnotationProcessor.USER_DEFAULT_PATTERN, "Toto Rabbit",
             100, clazz, method);
-    try {
-      // the log file can contain more than these two records as the tests can be running several
-      // times.
-      await().pollDelay(1, TimeUnit.SECONDS)
-          .atMost(2, TimeUnit.SECONDS)
-          .untilTrue(new AtomicBoolean(true));
-      final List<String> lines = IOUtils.readLines(loggerReaderRule.getReader());
-      assertThat(format("Searching {0} or {1} into \n{2}", record1, record2, lines),
-          lines.stream().filter(line -> line.contains(record1) || line.contains(record2)).count(),
-          is(greaterThanOrEqualTo(1L)));
-      assertThat(format("Searching exception message into \n{0}", lines),
-          lines.stream().filter(line -> line.contains("A failure!")).count(),
-          is(greaterThanOrEqualTo(1L)));
-    } catch (UncheckedIOException e) {
-      fail(e.getMessage());
-    }
+    // the log file can contain more than these two records as the tests can be running several
+    // times.
+    await().pollDelay(1, TimeUnit.SECONDS)
+        .atMost(2, TimeUnit.SECONDS)
+        .untilTrue(new AtomicBoolean(true));
+    final List<String> lines = logs.getLines();
+    assertThat(format("Searching {0} or {1} into \n{2}", record1, record2, lines),
+        lines.stream().filter(line -> line.contains(record1) || line.contains(record2)).count(),
+        is(greaterThanOrEqualTo(1L)));
+    assertThat(format("Searching exception message into \n{0}", lines),
+        lines.stream().filter(line -> line.contains("A failure!")).count(),
+        is(greaterThanOrEqualTo(1L)));
   }
 
   private void assertThatLogContainsTheExpectedRecordWith(String message) {
     String record = format(ErrorAnnotationProcessor.SYSTEM_CUSTOM_PATTERN, message);
-    try {
-      // the log file can contain more than this record as the tests can be running several
-      // times.
-      await().pollDelay(1, TimeUnit.SECONDS)
-          .atMost(2, TimeUnit.SECONDS)
-          .untilTrue(new AtomicBoolean(true));
-      final List<String> lines = IOUtils.readLines(loggerReaderRule.getReader());
-      assertThat(format("Searching {0} into \n{1}", record, lines),
-          lines.stream().filter(line -> line.contains(record)).count(),
-          is(greaterThanOrEqualTo(1L)));
-    } catch (UncheckedIOException e) {
-      fail(e.getMessage());
-    }
+    // the log file can contain more than this record as the tests can be running several
+    // times.
+    await().pollDelay(1, TimeUnit.SECONDS)
+        .atMost(2, TimeUnit.SECONDS)
+        .untilTrue(new AtomicBoolean(true));
+    final List<String> lines = logs.getLines();
+    assertThat(format("Searching {0} into \n{1}", record, lines),
+        lines.stream().filter(line -> line.contains(record)).count(),
+        is(greaterThanOrEqualTo(1L)));
   }
 }

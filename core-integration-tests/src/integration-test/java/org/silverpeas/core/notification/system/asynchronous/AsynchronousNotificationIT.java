@@ -25,17 +25,13 @@ package org.silverpeas.core.notification.system.asynchronous;
 
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.ContributionOperationContextPropertyHandler;
 import org.silverpeas.core.notification.system.*;
 import org.silverpeas.core.notification.user.UserSubscriptionNotificationSendingHandler;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import java.time.Instant;
 import java.util.Date;
@@ -43,14 +39,15 @@ import java.util.Date;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
 /**
  * Integration test on the asynchronous mode of the Silverpeas API Notification.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class AsynchronousNotificationIT {
+@IntegrationTest
+class AsynchronousNotificationIT {
 
   private enum ADDITIONAL_PARAMETER {
     NONE, WITH_VALUE, WITHOUT_VALUE
@@ -63,44 +60,32 @@ public class AsynchronousNotificationIT {
   private JMSTopicTestResourceEventNotifier topicNotifier;
 
   @Inject
-  private TestResourceEventBucket bucket;
+  private AsynchronousEventBucket bucket;
 
   @Inject
   private Event<TestResourceEvent> notification;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(AsynchronousNotificationIT.class)
-        .addClasses(TestResource.class, TestResourceEvent.class,
-            GenericTestResource.class,
-            TestResourceEventBucket.class,
-            UserSubscriptionNotificationSendingHandler.class,
-            ContributionOperationContextPropertyHandler.class)
-        .addAsResource(
-            "org/silverpeas/notificationManager/settings/notificationManagerSettings.properties")
-        .addAsWebInfResource("test-jms.xml", "test-jms.xml")
-        .build();
-  }
-
-  @Before
-  public void checkInjection() {
+  @BeforeEach
+  void checkInjection() {
     assertThat(queueNotifier, notNullValue());
     assertThat(bucket, notNullValue());
+    // the events sent through JMS by the previous tests can be received belatedly
+    bucket.empty();
   }
 
-  @After
-  public void emptyBucket() {
+  @AfterEach
+  void emptyBucket() {
     bucket.empty();
   }
 
   @Test
-  public void emptyTest() {
+  void emptyTest() {
     // just to test the deployment into wildfly works fine.
     assertThat(true, is(true));
   }
 
   @Test
-  public void asynchronousWithQueueNotificationShouldWork() {
+  void asynchronousWithQueueNotificationShouldWork() {
     TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.CREATION, aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
         setupAdditionalParameter(event, ADDITIONAL_PARAMETER.NONE);
@@ -112,7 +97,7 @@ public class AsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousWithTopicsNotificationShouldWork() {
+  void asynchronousWithTopicsNotificationShouldWork() {
     TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.CREATION, aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
         setupAdditionalParameter(event, ADDITIONAL_PARAMETER.WITHOUT_VALUE);
@@ -124,7 +109,7 @@ public class AsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousNotificationFromSynchronousOneShouldWork() {
+  void asynchronousNotificationFromSynchronousOneShouldWork() {
     TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.CREATION, aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
         setupAdditionalParameter(event, ADDITIONAL_PARAMETER.WITH_VALUE);
@@ -136,7 +121,7 @@ public class AsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousNotificationOnCreationShouldWork() {
+  void asynchronousNotificationOnCreationShouldWork() {
     TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.CREATION, aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
         setupAdditionalParameter(event, ADDITIONAL_PARAMETER.NONE);
@@ -150,7 +135,7 @@ public class AsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousNotificationOnUpdateShouldWork() {
+  void asynchronousNotificationOnUpdateShouldWork() {
     TestResourceEvent event =
         new TestResourceEvent(ResourceEvent.Type.UPDATE, aTestResource(), aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
@@ -165,7 +150,7 @@ public class AsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousNotificationOnRemovingShouldWork() {
+  void asynchronousNotificationOnRemovingShouldWork() {
     TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.REMOVING, aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
         setupAdditionalParameter(event, ADDITIONAL_PARAMETER.WITHOUT_VALUE);
@@ -179,7 +164,7 @@ public class AsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousNotificationOnDeletionShouldWork() {
+  void asynchronousNotificationOnDeletionShouldWork() {
     TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.DELETION, aTestResource());
     ADDITIONAL_PARAMETER additionalParameter =
         setupAdditionalParameter(event, ADDITIONAL_PARAMETER.WITH_VALUE);
@@ -192,11 +177,11 @@ public class AsynchronousNotificationIT {
     assertThat(bucket.getContent().get(0).getTransition().getAfter(), nullValue());
   }
 
-  @Test(expected = java.lang.ArrayIndexOutOfBoundsException.class)
-  public void asynchronousNotificationOnUpdateWithAMissingArgumentShouldFail() {
-    TestResourceEvent event = new TestResourceEvent(ResourceEvent.Type.UPDATE, aTestResource());
-
-    queueNotifier.notify(event);
+  @Test
+  void asynchronousNotificationOnUpdateWithAMissingArgumentShouldFail() {
+    TestResource resource = aTestResource();
+    assertThrows(ArrayIndexOutOfBoundsException.class,
+        () -> queueNotifier.notify(new TestResourceEvent(ResourceEvent.Type.UPDATE, resource)));
   }
 
   private TestResource aTestResource() {

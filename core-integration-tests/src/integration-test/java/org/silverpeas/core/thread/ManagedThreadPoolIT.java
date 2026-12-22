@@ -24,19 +24,15 @@
 package org.silverpeas.core.thread;
 
 import org.apache.commons.lang3.tuple.Pair;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestName;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInfo;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.UnitUtil;
 import org.silverpeas.core.util.time.Duration;
 
 import jakarta.inject.Inject;
+import java.lang.reflect.Method;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -54,8 +50,8 @@ import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 import static org.silverpeas.core.thread.ManagedThreadPool.ExecutionConfig.maxThreadPoolSizeOf;
 import static org.silverpeas.core.thread.ManagedThreadPool.ExecutionConfig.timeoutOf;
 
-@RunWith(Arquillian.class)
-public class ManagedThreadPoolIT {
+@IntegrationTest
+class ManagedThreadPoolIT {
 
   private final static long OFFSET_TIME = 350;
   private final static long AWAIT_TIME_OF_1_SECOND = 1000;
@@ -65,25 +61,19 @@ public class ManagedThreadPoolIT {
 
   private ThreadEndTag threadEndTag;
 
-  @Rule
-  public TestName testName = new TestName();
+  private String testName;
 
   @Inject
   private ManagedThreadPool managedThreadPool;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ManagedThreadPoolIT.class)
-        .build();
-  }
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup(TestInfo testInfo) {
+    testName = testInfo.getTestMethod().map(Method::getName).orElse("");
     threadEndTag = new ThreadEndTag();
   }
 
   @Test
-  public void invokeRunnables() throws Exception {
+  void invokeRunnables() throws Exception {
     final List<TestRunnable> runnables = fiveRunnablesOf1SecondOfTreatment();
     Duration duration = executeInvokeRunnableTest(
         () -> managedThreadPool.invoke(runnables.toArray(new Runnable[5])));
@@ -102,7 +92,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeRunnablesAndAwaitTermination() throws Exception {
+  void invokeRunnablesAndAwaitTermination() throws Exception {
     final List<TestRunnable> runnables = fiveRunnablesOf1SecondOfTreatment();
     Duration duration =
         executeInvokeRunnableTest(() -> managedThreadPool.invokeAndAwaitTermination(runnables));
@@ -115,7 +105,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeRunnablesAndAwaitTerminationWithShortTimeout() throws Exception {
+  void invokeRunnablesAndAwaitTerminationWithShortTimeout() throws Exception {
     final List<TestRunnable> runnables = fiveRunnablesOf1SecondOfTreatment();
     Duration duration = executeInvokeRunnableTest(
         () -> managedThreadPool.invokeAndAwaitTermination(runnables, timeoutOf(SHORT_TIMEOUT)));
@@ -134,7 +124,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeRunnablesAndAwaitTerminationWithShortTimeoutAndKillingRunningThreads()
+  void invokeRunnablesAndAwaitTerminationWithShortTimeoutAndKillingRunningThreads()
       throws Exception {
     final List<TestRunnable> runnables = fiveRunnablesOf1SecondOfTreatment();
     Duration duration = executeInvokeRunnableTest(
@@ -180,7 +170,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeRunnablesAndAwaitTerminationWithLargeTimeout() throws Exception {
+  void invokeRunnablesAndAwaitTerminationWithLargeTimeout() throws Exception {
     final List<TestRunnable> runnables = fiveRunnablesOf1SecondOfTreatment();
     Duration duration = executeInvokeRunnableTest(
         () -> managedThreadPool.invokeAndAwaitTermination(runnables, timeoutOf(LARGE_TIMEOUT)));
@@ -193,7 +183,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeRunnablesAndAwaitTerminationWithLargeTimeoutAndKillingRunningThreads()
+  void invokeRunnablesAndAwaitTerminationWithLargeTimeoutAndKillingRunningThreads()
       throws Exception {
     final List<TestRunnable> runnables = fiveRunnablesOf1SecondOfTreatment();
     Duration duration = executeInvokeRunnableTest(() -> managedThreadPool
@@ -207,7 +197,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeCallable() throws Exception {
+  void invokeCallable() throws Exception {
     final TestCallable callable = initializeCallables(AWAIT_TIME_OF_1_SECOND).get(0);
     Pair<Duration, List<Future<Long>>> result = executeInvokeCallableTest(
         () -> Collections.singletonList(managedThreadPool.invoke(callable)));
@@ -228,7 +218,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeCallables() throws Exception {
+  void invokeCallables() throws Exception {
     final List<TestCallable> callables = fiveCallablesOf1SecondOfTreatment();
     Pair<Duration, List<Future<Long>>> result =
         executeInvokeCallableTest(() -> managedThreadPool.invoke(callables));
@@ -252,7 +242,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeCallablesAndSpecifyPoolSize() throws Exception {
+  void invokeCallablesAndSpecifyPoolSize() throws Exception {
     final List<TestCallable> callables = fiveCallablesOf1SecondOfTreatment();
     final List<TestCallable> callablesWithPoolSize = fiveCallablesOf1SecondOfTreatment();
 
@@ -290,7 +280,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeCallablesWithShortTimeout() throws Exception {
+  void invokeCallablesWithShortTimeout() throws Exception {
     final List<TestCallable> callables = fiveCallablesOf1SecondOfTreatment();
     Pair<Duration, List<Future<Long>>> result = executeInvokeCallableTest(
         () -> managedThreadPool.invoke(callables, timeoutOf(SHORT_TIMEOUT)));
@@ -316,7 +306,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeCallablesWithShortTimeoutDemonstrationByNotCallingOfGetMethodOfFuture()
+  void invokeCallablesWithShortTimeoutDemonstrationByNotCallingOfGetMethodOfFuture()
       throws Exception {
     final List<TestCallable> callables = fiveCallablesOf1SecondOfTreatment();
     Pair<Duration, List<Future<Long>>> result = executeInvokeCallableTest(
@@ -339,7 +329,7 @@ public class ManagedThreadPoolIT {
   }
 
   @Test
-  public void invokeCallablesWithShortTimeoutAndKillingRunningThreads() throws Exception {
+  void invokeCallablesWithShortTimeoutAndKillingRunningThreads() throws Exception {
     final List<TestCallable> callables = fiveCallablesOf1SecondOfTreatment();
     Pair<Duration, List<Future<Long>>> result = executeInvokeCallableTest(() -> managedThreadPool
         .invoke(callables, timeoutOf(SHORT_TIMEOUT).killThreadsAfterTimeout()));
@@ -413,7 +403,7 @@ public class ManagedThreadPoolIT {
    */
   private synchronized void log(String message, Object... arguments) {
     Logger.getLogger(ManagedThreadPoolIT.class.getSimpleName())
-        .info(MessageFormat.format(testName.getMethodName() + " - " + message, arguments));
+        .info(MessageFormat.format(testName + " - " + message, arguments));
   }
 
   /**

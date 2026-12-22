@@ -27,19 +27,13 @@ import jakarta.annotation.Resource;
 import jakarta.enterprise.concurrent.ManagedThreadFactory;
 import jakarta.inject.Inject;
 import org.awaitility.core.ThrowingRunnable;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.ContributionOperationContextPropertyHandler;
 import org.silverpeas.core.notification.system.*;
 import org.silverpeas.core.notification.user.UserSubscriptionNotificationSendingHandler;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.TestStatisticRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.time.Duration;
@@ -59,55 +53,39 @@ import static org.hamcrest.Matchers.*;
  * Integration test on the asynchronous mode of the Silverpeas API Notification.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class MassiveAsynchronousNotificationIT {
+@IntegrationTest
+class MassiveAsynchronousNotificationIT {
 
   private enum ADDITIONAL_PARAMETER {
     NONE, WITH_VALUE, WITHOUT_VALUE
   }
 
-  @Rule
-  public TestStatisticRule testStatisticRule = new TestStatisticRule();
 
   @Inject
-  private TestResourceEventBucket bucket;
+  private AsynchronousEventBucket bucket;
 
   @Resource
   private ManagedThreadFactory managedThreadFactory;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(MassiveAsynchronousNotificationIT.class)
-        .addClasses(TestResource.class, TestResourceEvent.class,
-            GenericTestResource.class,
-            TestResourceEventBucket.class,
-            UserSubscriptionNotificationSendingHandler.class,
-            ContributionOperationContextPropertyHandler.class)
-        .addAsResource(
-            "org/silverpeas/notificationManager/settings/notificationManagerSettings.properties")
-        .addAsWebInfResource("test-jms.xml", "test-jms.xml")
-        .build();
-  }
-
-  @Before
-  public void checkInjection() {
+  @BeforeEach
+  void checkInjection() {
     assertThat(getQueueNotifier(), notNullValue());
     assertThat(getTopicNotifier(), notNullValue());
     assertThat(bucket, notNullValue());
   }
 
-  @After
-  public void emptyBucket() {
+  @AfterEach
+  void emptyBucket() {
     bucket.empty();
   }
 
   @Test
-  public void emptyTest() {
+  void emptyTest() {
     assertThat(true, is(true));
   }
 
   @Test
-  public void asynchronousWithoutConcurrency() {
+  void asynchronousWithoutConcurrency() {
     int nbSend = 100;
     List<TestResourceEvent> registeredEventsBeforeSend = new ArrayList<>();
     ADDITIONAL_PARAMETER additionalParameter = ADDITIONAL_PARAMETER.NONE;
@@ -127,7 +105,7 @@ public class MassiveAsynchronousNotificationIT {
   }
 
   @Test
-  public void asynchronousWithConcurrency() throws InterruptedException {
+  void asynchronousWithConcurrency() throws InterruptedException {
     int nbSend = 100;
     final ConcurrentLinkedQueue<TestResourceEvent> registeredEventsBeforeSend =
         new ConcurrentLinkedQueue<>();

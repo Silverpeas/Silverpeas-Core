@@ -24,21 +24,15 @@
 package org.silverpeas.core.util.logging;
 
 import jakarta.inject.Inject;
-import org.apache.commons.io.IOUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.LoggerReaderRule;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.LoggerReader;
+import org.silverpeas.core.test.integration.MavenBuild;
+import org.silverpeas.core.test.integration.SystemEnvironmentStub;
 import org.silverpeas.kernel.logging.Level;
-import org.silverpeas.kernel.util.SystemWrapper;
 
-import java.io.UncheckedIOException;
 import java.text.MessageFormat;
 import java.util.Date;
 import java.util.List;
@@ -48,21 +42,21 @@ import static java.text.MessageFormat.format;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.fail;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
 /**
  * Integration test on the use of the Log annotation.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class LogAnnotationIT {
+@IntegrationTest
+class LogAnnotationIT {
 
-  @Rule
-  public LoggerReaderRule loggerReaderRule = new LoggerReaderRule();
+  @RegisterExtension
+  final LoggerReader logs = new LoggerReader();
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
+  @RegisterExtension
+  final SystemEnvironmentStub environment = new SystemEnvironmentStub()
+      .setVariable("SILVERPEAS_HOME", MavenBuild.getBuildDirectory().toString());
 
   @Inject
   private AnAnnotatedObject anAnnotatedObject;
@@ -73,30 +67,19 @@ public class LogAnnotationIT {
 
   TestContext context = new TestContext();
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ErrorAnnotationIT.class)
-        .addStubbedUserAPI()
-        .addPackages(false, "org.silverpeas.core.util.logging")
-        .build();
-  }
-
-  @Before
-  public void SetUpTestContext() {
+  @BeforeEach
+  void SetUpTestContext() {
     context.setLoggerLevel(Level.DEBUG);
-    SystemWrapper.getInstance()
-        .getenv()
-        .put("SILVERPEAS_HOME", mavenTargetDirectoryRule.getBuildDirFile().getAbsolutePath());
   }
 
   @Test
-  public void invokeMethodOfALogAnnotatedObject() {
+  void invokeMethodOfALogAnnotatedObject() {
     anAnnotatedObject.doSomething();
     assertThatLogContainsTheDefaultRecordsFor("AnAnnotatedObject", "doSomething()");
   }
 
   @Test
-  public void invokeMethodWithParametersOfALogAnnotatedObject() {
+  void invokeMethodWithParametersOfALogAnnotatedObject() {
     Date today = new Date();
     anAnnotatedObject.doSomething("foo", 42.0, today);
     String msg = "doSomething(foo, 42.0, " + today + ")";
@@ -104,19 +87,19 @@ public class LogAnnotationIT {
   }
 
   @Test
-  public void invokeMethodOfALogAnnotatedObjectWithAMessage() {
+  void invokeMethodOfALogAnnotatedObjectWithAMessage() {
     anAnnotatedObjectWithAMessage.doSomething();
     assertThatLogContainsTheExpectedRecordWith("I love to do anything for you", 1);
   }
 
   @Test
-  public void invokeALogAnnotatedMethod() {
+  void invokeALogAnnotatedMethod() {
     anObjectWithAnnotatedMethods.doSomething();
     assertThatLogContainsTheDefaultRecordsFor("AnObjectWithAnnotatedMethods", "doSomething()");
   }
 
   @Test
-  public void invokeALogAnnotatedMethodWithParameters() {
+  void invokeALogAnnotatedMethodWithParameters() {
     Date today = new Date();
     anObjectWithAnnotatedMethods.doSomething("foo", 42.0, today);
     String msg = "doSomething(foo, 42.0, " + today + ")";
@@ -124,13 +107,13 @@ public class LogAnnotationIT {
   }
 
   @Test
-  public void invokeALogAnnotatedMethodWithAMessage() {
+  void invokeALogAnnotatedMethodWithAMessage() {
     anObjectWithAnnotatedMethods.doAnotherThing();
     assertThatLogContainsTheExpectedRecordWith("I love to do anything for you", 1);
   }
 
   @Test
-  public void invokeALogAnnotatedMethodWithAMessageExpectingParameters() {
+  void invokeALogAnnotatedMethodWithAMessageExpectingParameters() {
     Date today = new Date();
     anObjectWithAnnotatedMethods.doAnotherThing("foo", 42.0, today);
     String msg = "I'd like to do foo 42.0 times for you at " + today;
@@ -143,31 +126,23 @@ public class LogAnnotationIT {
     String record2 =
         MessageFormat.format(LogAnnotationProcessor.USER_DEFAULT_BEFORE_PATTERN, "Toto Rabbit",
             100, clazz, method);
-    try {
-      // the log file can contain more than these two records as the tests can be running several
-      // times.
-      awaitUntil(2, TimeUnit.SECONDS);
-      final List<String> lines = IOUtils.readLines(loggerReaderRule.getReader());
-      assertThat(format("Searching {0} or {1} into \n{2}", record1, record2, lines),
-          lines.stream().filter(line -> line.contains(record1) || line.contains(record2)).count(),
-          is(greaterThanOrEqualTo(2L)));
-    } catch (UncheckedIOException e) {
-      fail(e.getMessage());
-    }
+    // the log file can contain more than these two records as the tests can be running several
+    // times.
+    awaitUntil(2, TimeUnit.SECONDS);
+    final List<String> lines = logs.getLines();
+    assertThat(format("Searching {0} or {1} into \n{2}", record1, record2, lines),
+        lines.stream().filter(line -> line.contains(record1) || line.contains(record2)).count(),
+        is(greaterThanOrEqualTo(2L)));
   }
 
   private void assertThatLogContainsTheExpectedRecordWith(String message, long recordsCount) {
     String record = format(LogAnnotationProcessor.SYSTEM_BEFORE_PATTERN, message);
-    try {
-      // the log file can contain more than this record as the tests can be running several
-      // times.
-      awaitUntil(2, TimeUnit.SECONDS);
-      final List<String> lines = IOUtils.readLines(loggerReaderRule.getReader());
-      assertThat(format("Searching {0} into \n{1}", record, lines),
-          lines.stream().filter(line -> line.contains(record)).count(),
-          is(greaterThanOrEqualTo(recordsCount)));
-    } catch (UncheckedIOException e) {
-      fail(e.getMessage());
-    }
+    // the log file can contain more than this record as the tests can be running several
+    // times.
+    awaitUntil(2, TimeUnit.SECONDS);
+    final List<String> lines = logs.getLines();
+    assertThat(format("Searching {0} into \n{1}", record, lines),
+        lines.stream().filter(line -> line.contains(record)).count(),
+        is(greaterThanOrEqualTo(recordsCount)));
   }
 }
