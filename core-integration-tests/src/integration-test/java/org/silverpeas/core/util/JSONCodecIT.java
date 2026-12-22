@@ -24,12 +24,7 @@
 package org.silverpeas.core.util;
 
 import jakarta.json.*;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
 import java.io.StringReader;
@@ -38,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -49,22 +45,16 @@ import static org.hamcrest.Matchers.notNullValue;
  * API of JEE to assert the encoding and decoding work fine.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class JSONCodecIT {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(JSONCodecIT.class)
-        .build();
-  }
+@IntegrationTest
+class JSONCodecIT {
 
   @Test
-  public void emptyTest() {
+  void emptyTest() {
     // just to test the deployment into wildfly works fine.
   }
 
   @Test
-  public void encodeABeanInJSONShouldWork() {
+  void encodeABeanInJSONShouldWork() {
     TestSerializableBean bean = new TestSerializableBean("42", "Toto Chez-les-Papoos", new Date());
 
     String json = JSONCodec.encode(bean);
@@ -80,7 +70,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeAnUnannotatedBeanInJSONShouldWork() {
+  void encodeAnUnannotatedBeanInJSONShouldWork() {
     TestBean bean = new TestBean("42", "Toto Chez-les-Papoos", new Date());
 
     String json = JSONCodec.encode(bean);
@@ -96,7 +86,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeAListOfBeansInJSONShouldWork() {
+  void encodeAListOfBeansInJSONShouldWork() {
     TestSerializableBean bean1 = new TestSerializableBean("42", "Toto Chez-les-Papoos", new Date());
     TestSerializableBean bean2 = new TestSerializableBean("24", "Titi Gros-Minet", new Date());
 
@@ -119,7 +109,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void decodeJSONObjectIntoABeanShouldWork() {
+  void decodeJSONObjectIntoABeanShouldWork() {
     StringWriter json = new StringWriter();
     JsonWriter writer = Json.createWriter(json);
     JsonObject object =
@@ -135,7 +125,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void decodeJSONObjectIntoAnUnannotatedBeanShouldWork() {
+  void decodeJSONObjectIntoAnUnannotatedBeanShouldWork() {
     StringWriter json = new StringWriter();
     JsonWriter writer = Json.createWriter(json);
     JsonObject object =
@@ -151,7 +141,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void decodeJSONStreamIntoABeanShouldWork() {
+  void decodeJSONStreamIntoABeanShouldWork() {
     InputStream jsonStream = getClass().getResourceAsStream("bean.json");
     TestSerializableBean bean = JSONCodec.decode(jsonStream, TestSerializableBean.class);
     assertThat(bean, notNullValue());
@@ -161,7 +151,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void decodeJSONArrayIntoAnArrayOfBeansShouldWork() {
+  void decodeJSONArrayIntoAnArrayOfBeansShouldWork() {
     StringWriter json = new StringWriter();
     JsonWriter writer = Json.createWriter(json);
     JsonArray array = Json.createArrayBuilder().add(
@@ -185,7 +175,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void decodeJSONStreamIntoAnArrayOfBeansShouldWork() {
+  void decodeJSONStreamIntoAnArrayOfBeansShouldWork() {
     InputStream jsonStream = getClass().getResourceAsStream("beanArray.json");
     TestSerializableBean[] beans = JSONCodec.decode(jsonStream, TestSerializableBean[].class);
     assertThat(beans[0], notNullValue());
@@ -200,7 +190,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeDynamicallyAJSONObjectShouldWork() {
+  void encodeDynamicallyAJSONObjectShouldWork() {
     String json = JSONCodec.encodeObject(o -> o.put("name", "Toto Chez-les-Papoos").put("age", 42));
 
     assertThat(json, notNullValue());
@@ -212,7 +202,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeDynamicallyAnEmptyJSONObjectShouldWork() {
+  void encodeDynamicallyAnEmptyJSONObjectShouldWork() {
     String json = JSONCodec.encodeObject(o -> o);
 
     assertThat(json, notNullValue());
@@ -221,7 +211,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeDynamicallyAJSONArrayShouldWork() {
+  void encodeDynamicallyAJSONArrayShouldWork() {
     String json = JSONCodec.encodeArray(
         a -> a.addJSONObject(o -> o.put("name", "Toto Chez-les-Papoos").put("age", 42))
             .addJSONObject(o -> o.put("name", "Titi Gros-Minet").put("age", 24)));
@@ -239,7 +229,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeDynamicallyAnEmptyJSONArrayShouldWork() {
+  void encodeDynamicallyAnEmptyJSONArrayShouldWork() {
     String json = JSONCodec.encodeArray(a -> a);
 
     assertThat(json, notNullValue());
@@ -248,7 +238,7 @@ public class JSONCodecIT {
   }
 
   @Test
-  public void encodeListAsJSONArrayShouldWork() {
+  void encodeListAsJSONArrayShouldWork() {
     List<String> elements = new ArrayList<>();
     elements.add("one");
     elements.add("two");
