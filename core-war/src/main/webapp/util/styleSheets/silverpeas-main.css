@@ -4270,6 +4270,28 @@ li.application  .applicationName {
   float: left;
   width: 75%;
 }
+/* Pie chart and its legend, side by side */
+.chart-with-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+ 
+/* The pie no longer shares its area with the legend: a square is enough */
+.chart-with-legend > .chart {
+  flex: none;
+  width: 350px;
+  height: 350px;
+}
+ 
+/* Compact rows, whatever the general style of the tables */
+.chart-legend .legendColorBox,
+.chart-legend .legendLabel {
+  height: auto;
+  padding: 2px 4px;
+  line-height: 1.2;
+}
 
 .admin.stats.volume #total {
   float: left;
