@@ -35,9 +35,6 @@ import org.silverpeas.core.contribution.tracking.Publication.PublicationID;
 import org.silverpeas.core.persistence.datasource.model.jpa.InstantAttributeConverter;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.stub.ComponentInstImpl;
-import org.silverpeas.core.test.stub.StubbedComponentInstanceProvider;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.io.BufferedReader;
@@ -59,35 +56,8 @@ import static org.hamcrest.Matchers.*;
  */
 public class TestContext {
 
-  static final String TABLE_CREATION_SCRIPT = "create-table.sql";
-  static final String DATASET_SQL_SCRIPT = "test-publication-dataset.sql";
   static final String KMELIA_ID = "kmelia200";
   private static final InstantAttributeConverter INSTANT_CONVERTER = new InstantAttributeConverter();
-
-  public TestContext() {
-    // the component instances
-    StubbedComponentInstanceProvider.addComponentInstance(ComponentInstImpl.builder("100")
-        .setName("A kmelia 100")
-        .setSpaceId("1")
-        .build());
-    StubbedComponentInstanceProvider.addComponentInstance(ComponentInstImpl.builder("200")
-        .setName("A kmelia 200")
-        .setSpaceId("1")
-        .build());
-    StubbedComponentInstanceProvider.addComponentInstance(ComponentInstImpl.builder("300")
-        .setName("A kmelia 300")
-        .setSpaceId("1")
-        .build());
-
-    // the users
-    StubbedUserProvider.addUser("0");
-    StubbedUserProvider.addUser("1");
-    StubbedUserProvider.addUser("2");
-    StubbedUserProvider.addUser("3");
-    StubbedUserProvider.addUser("100");
-    StubbedUserProvider.addUser("101");
-    StubbedUserProvider.addUser("200");
-  }
 
   /**
    * Sets up a user requester of the current test.

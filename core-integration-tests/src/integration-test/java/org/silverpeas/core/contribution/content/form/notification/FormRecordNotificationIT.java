@@ -25,62 +25,40 @@ package org.silverpeas.core.contribution.content.form.notification;
 
 import jakarta.transaction.Status;
 import jakarta.transaction.UserTransaction;
-import javax.naming.InitialContext;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import javax.naming.InitialContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.content.form.FormException;
 import org.silverpeas.core.contribution.content.form.field.TextFieldImpl;
-import org.silverpeas.core.contribution.content.form.record.GenericFieldTemplate;
 import org.silverpeas.core.contribution.content.form.record.GenericDataRecord;
+import org.silverpeas.core.contribution.content.form.record.GenericFieldTemplate;
 import org.silverpeas.core.contribution.content.form.record.GenericRecordSetManager;
 import org.silverpeas.core.contribution.content.form.record.GenericRecordTemplate;
 import org.silverpeas.core.contribution.content.form.record.IdentifiedRecordTemplate;
 import org.silverpeas.core.notification.system.ResourceEvent;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
-import org.silverpeas.core.security.encryption.cipher.CryptoException;
-import org.silverpeas.core.security.encryption.ContentEncryptionService;
-import org.silverpeas.core.security.encryption.ContentEncryptionServiceProvider;
-import org.silverpeas.core.security.encryption.EncryptionContentIterator;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Verifies SQL persistence and AFTER_SUCCESS notification in a real JTA transaction. */
-@RunWith(Arquillian.class)
-public class FormRecordNotificationIT {
+@IntegrationTest
+@ModifiesData("form-template-data-set.sql")
+class FormRecordNotificationIT {
 
   private static final String TEMPLATE_ID = "webPages42:example";
-
-  @Rule
-  public DbSetupRule database = DbSetupRule.createTablesFrom(
-      "/org/silverpeas/core/contribution/content/form/notification/create-database.sql");
+  private static final int MAX_FIELD_VALUE_LENGTH = 4000;
 
   private GenericRecordSetManager manager;
   private IdentifiedRecordTemplate template;
   private CommittedFormRecordListener listener;
 
-  @Deployment
-  public static Archive<?> deployment() {
-    return LibCoreWarBuilder.onWarForTestClass(FormRecordNotificationIT.class)
-        .addI18n()
-        .addClasses(CryptoException.class, ContentEncryptionService.class,
-            ContentEncryptionServiceProvider.class, EncryptionContentIterator.class)
-        .addPackages(true, "org.silverpeas.core.contribution.content.form",
-            "org.silverpeas.core.contribution.template.publication")
-        .build();
-  }
-
-  @Before
-  public void prepare() {
+  @BeforeEach
+  void prepare() {
     manager = GenericRecordSetManager.getInstance();
     template = new IdentifiedRecordTemplate(new GenericRecordTemplate());
     template.setExternalId(TEMPLATE_ID);
@@ -90,7 +68,7 @@ public class FormRecordNotificationIT {
   }
 
   @Test
-  public void creationIsCommittedBeforeDeliveryWithoutAnExistingTransaction() throws Exception {
+  void creationIsCommittedBeforeDeliveryWithoutAnExistingTransaction() throws Exception {
     manager.insertRecord(template, record());
     assertEquals(1, countRecords());
     assertEquals(1, listener.events().size());
@@ -100,7 +78,7 @@ public class FormRecordNotificationIT {
   }
 
   @Test
-  public void explicitCommitDeliversAllChangesOnlyOnceAfterCommit() throws Exception {
+  void explicitCommitDeliversAllChangesOnlyOnceAfterCommit() throws Exception {
     UserTransaction transaction = transaction();
     transaction.begin();
     try {
@@ -121,7 +99,7 @@ public class FormRecordNotificationIT {
   }
 
   @Test
-  public void rolledBackCreationDoesNotPersistOrNotify() throws Exception {
+  void rolledBackCreationDoesNotPersistOrNotify() throws Exception {
     UserTransaction transaction = transaction();
     transaction.begin();
     try {
@@ -135,7 +113,7 @@ public class FormRecordNotificationIT {
   }
 
   @Test
-  public void rolledBackDeletionPreservesTheRecordAndDoesNotNotify() throws Exception {
+  void rolledBackDeletionPreservesTheRecordAndDoesNotNotify() throws Exception {
     var record = record();
     manager.insertRecord(template, record);
     listener.reset();
@@ -153,9 +131,10 @@ public class FormRecordNotificationIT {
   }
 
   @Test
-  public void failedFieldInsertRollsBackTheRecordHeaderAndDoesNotNotify() throws Exception {
+  void failedFieldInsertRollsBackTheRecordHeaderAndDoesNotNotify() throws Exception {
     var record = record();
-    record.getField("description").setStringValue("FAIL");
+    // longer than the column of the field values
+    record.getField("description").setStringValue("x".repeat(MAX_FIELD_VALUE_LENGTH + 1));
     try {
       manager.insertRecord(template, record);
       fail("The field constraint should reject the insertion");

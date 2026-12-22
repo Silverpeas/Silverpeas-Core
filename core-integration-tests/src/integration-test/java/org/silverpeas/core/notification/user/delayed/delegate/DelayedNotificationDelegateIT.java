@@ -28,23 +28,17 @@
 package org.silverpeas.core.notification.user.delayed.delegate;
 
 import org.apache.commons.io.IOUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.notification.user.client.NotificationParameters;
 import org.silverpeas.core.notification.user.client.constant.NotifAction;
 import org.silverpeas.core.notification.user.client.constant.NotifChannel;
-import org.silverpeas.core.notification.user.delayed.DelayedNotificationManagerIT;
 import org.silverpeas.core.notification.user.delayed.DelayedNotificationProvider;
 import org.silverpeas.core.notification.user.delayed.model.DelayedNotificationData;
 import org.silverpeas.core.notification.user.model.NotificationResourceData;
 import org.silverpeas.core.notification.user.server.NotificationData;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.Charsets;
 
 import java.io.InputStream;
@@ -54,8 +48,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
-@RunWith(Arquillian.class)
-public class DelayedNotificationDelegateIT {
+@IntegrationTest
+@ModifiesData("insert-script.sql")
+class DelayedNotificationDelegateIT {
 
   private static final Integer USER_ID = 1;
   private static final Integer FROM_USER_ID = 1;
@@ -66,19 +61,8 @@ public class DelayedNotificationDelegateIT {
   private static final String RESOURCE_DATA_LOCATION_1 = "Test > Resource > Location";
   private static final String RESOURCE_DATA_URL_1 = "Test resource URL";
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom("create-database.sql")
-      .loadInitialDataSetFrom("insert-script.sql");
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(DelayedNotificationManagerIT.class)
-        .addAsResource("org/silverpeas/core/notification/user/delayed")
-        .build();
-  }
-
   @Test
-  public void newNotification() throws Exception {
+  void newNotification() throws Exception {
 
     // Has to be delayed
     DelayedNotificationData dndTest = buildValidDelayedNotificationData();
@@ -229,14 +213,14 @@ public class DelayedNotificationDelegateIT {
   }
 
   @Test
-  public void delayedNotifications_1() throws Exception {
+  void delayedNotifications_1() throws Exception {
     // Forcing
     assertDelayedNotificationsAreForciblySent(1, 53);
     assertDelayedNotificationsAreForciblySent(1, 55);
   }
 
   @Test
-  public void delayedNotifications_2() throws Exception {
+  void delayedNotifications_2() throws Exception {
     // Forcing
     assertDelayedNotificationsAreForciblySent(9, null);
     assertDelayedNotificationsAreForciblySent(0, 53);
@@ -244,7 +228,7 @@ public class DelayedNotificationDelegateIT {
   }
 
   @Test
-  public void delayedNotifications_3() throws Exception {
+  void delayedNotifications_3() throws Exception {
     // Weekly
     assertDelayedNotificationsAreSent(java.sql.Timestamp.valueOf("2012-10-01 12:45:23.125"),
         new int[]{51, 53, 54}, "fr");
@@ -254,13 +238,13 @@ public class DelayedNotificationDelegateIT {
   }
 
   @Test
-  public void delayedNotifications_3Bis() throws Exception {
+  void delayedNotifications_3Bis() throws Exception {
     assertDelayedNotificationsAreSent(java.sql.Timestamp.valueOf("2012-10-01 12:45:23.125"),
         new int[]{51, 53, 54}, "en");
   }
 
   @Test
-  public void delayedNotifications_3Ter() throws Exception {
+  void delayedNotifications_3Ter() throws Exception {
     assertDelayedNotificationsAreSent(java.sql.Timestamp.valueOf("2012-10-01 12:45:23.125"),
         new int[]{51, 53, 54}, "de");
   }

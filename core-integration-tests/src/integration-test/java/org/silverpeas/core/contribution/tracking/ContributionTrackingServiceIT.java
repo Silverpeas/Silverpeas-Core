@@ -25,25 +25,16 @@
 package org.silverpeas.core.contribution.tracking;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.jboss.shrinkwrap.api.spec.WebArchive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
-import org.silverpeas.core.contribution.ContributionModificationContextHandler;
-import org.silverpeas.core.contribution.ContributionOperationContextPropertyHandler;
-import org.silverpeas.core.contribution.publication.model.PublicationRuntimeException;
 import org.silverpeas.core.contribution.tracking.Publication.PublicationID;
 import org.silverpeas.core.contribution.tracking.TestContext.TrackingEventRecord;
 import org.silverpeas.core.persistence.Transaction;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import java.util.Date;
 
@@ -56,43 +47,27 @@ import static org.hamcrest.Matchers.notNullValue;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ContributionTrackingServiceIT {
+@IntegrationTest
+@ModifiesData("tracking-data-set.sql")
+class ContributionTrackingServiceIT {
 
   @Inject
   ContributionTrackingService trackingService;
 
   TestContext context = new TestContext();
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TestContext.TABLE_CREATION_SCRIPT)
-      .loadInitialDataSetFrom(TestContext.DATASET_SQL_SCRIPT);
-
-  @Deployment
-  public static Archive<WebArchive> createDeployment() {
-    return LibCoreWarBuilder.onWarForTestClass(ContributionTrackingServiceIT.class)
-        .addStubbedUserAPI()
-        .addStubbedAppAPI()
-        .addPackages(true, "org.silverpeas.core.contribution.tracking")
-        .addClasses(PublicationRuntimeException.class,
-            ContributionModificationContextHandler.class,
-            ContributionOperationContextPropertyHandler.class)
-        .addAsResource("org/silverpeas/contribution")
-        .build();
-  }
-
-  @Before
-  public void setUp() {
+  @BeforeEach
+  void setUp() {
     assertThat(trackingService, notNullValue());
   }
 
-  @After
-  public void cleanUp() {
+  @AfterEach
+  void cleanUp() {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
   }
 
   @Test
-  public void saveAMajorModification() {
+  void saveAMajorModification() {
     context.setUpUserRequester();
     context.setUpModificationType(false);
 
@@ -109,7 +84,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveAMinorModification() {
+  void saveAMinorModification() {
     context.setUpUserRequester();
     context.setUpModificationType(true);
 
@@ -126,7 +101,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveASimpleModification() {
+  void saveASimpleModification() {
     context.setUpUserRequester();
 
     Date now = new Date();
@@ -142,7 +117,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveASimpleModificationInABatchProcess() {
+  void saveASimpleModificationInABatchProcess() {
     // no requester in a batch process
 
     Date now = new Date();
@@ -158,7 +133,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveASimpleModificationWithoutAnyUpdaterInABatchProcess() {
+  void saveASimpleModificationWithoutAnyUpdaterInABatchProcess() {
     // no requester in a batch process
 
     Date now = new Date();
@@ -174,7 +149,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveADeletion() {
+  void saveADeletion() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -187,7 +162,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveADeletionInABatchProcess() {
+  void saveADeletionInABatchProcess() {
     // no requester in a batch process
 
     var publication = context.getPublication("100");
@@ -200,7 +175,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveACreation() {
+  void saveACreation() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -213,7 +188,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveACreationInABatchProcess() {
+  void saveACreationInABatchProcess() {
     // no requester in a batch process
 
     var publication = context.getPublication("100");
@@ -226,7 +201,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveACreationWithoutAnyCreatorInABatchProcess() {
+  void saveACreationWithoutAnyCreatorInABatchProcess() {
     // no requester in a batch process
 
     var publication = context.getPublication("100");
@@ -240,7 +215,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveAnInnerMove() {
+  void saveAnInnerMove() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -253,7 +228,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveAnOuterMove() {
+  void saveAnOuterMove() {
     context.setUpUserRequester();
 
     var publication = context.getPublication("100");
@@ -268,7 +243,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveAnInnerMoveInABatchProcess() {
+  void saveAnInnerMoveInABatchProcess() {
     // no requester in a batch process
 
     var publication = context.getPublication("100");
@@ -281,7 +256,7 @@ public class ContributionTrackingServiceIT {
   }
 
   @Test
-  public void saveAnOuterMoveInABatchProcess() {
+  void saveAnOuterMoveInABatchProcess() {
     // no requester in a batch process
 
     var publication = context.getPublication("100");

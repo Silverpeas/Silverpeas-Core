@@ -1,22 +1,27 @@
 /**
- * Access levels
+ * The publications, as managed by the tests of the tracking of the contributions.
  */
-INSERT INTO st_accesslevel (id, name)
-VALUES ('U', 'User'),
-       ('A', 'Administrator'),
-       ('G', 'Guest'),
-       ('K', 'KMManager'),
-       ('D', 'DomainManager');
+CREATE TABLE SB_Publications
+(
+    id           INT          NOT NULL,
+    title        VARCHAR(400) NOT NULL,
+    description  VARCHAR(2000) NULL,
+    creationDate TIMESTAMP  NOT NULL,
+    creatorId    VARCHAR(100) NOT NULL,
+    version      VARCHAR(100) NULL,
+    keywords     VARCHAR(1000) NULL,
+    content      VARCHAR(2000) NULL,
+    updateDate   TIMESTAMP NOT NULL,
+    updaterId    VARCHAR(100) NOT NULL,
+    instanceId   VARCHAR(50)  NOT NULL,
+    CONSTRAINT PK_Publication PRIMARY KEY (id)
+);
 
 /**
- * users
+ * the users, in addition to the ones of the common data set
  */
 INSERT INTO st_user (id, domainId, specificId, lastName, firstName, login, accessLevel, state, stateSaveDate)
-VALUES (0, 0, '0', 'Administrateur', '', 'SilverAdmin', 'A', 'VALID', '2012-01-01 00:00:00.000'),
-       (1, 0, '1', 'Foo', 'John','jfoo', 'U', 'VALID', '2012-01-01 00:00:00.000'),
-       (2, 0, '2', 'Hetfield', 'John', 'jhetfield', 'U', 'VALID', '2013-02-11 00:00:00.000'),
-       (3, 0, '3', 'Hammett', 'Karl', 'khammett', 'U', 'VALID', '2013-02-11 00:00:00.000'),
-       (100, 0, '100', 'Simpson', 'Bart', 'bsimpson', 'U', 'VALID', '2013-02-11 00:00:00.000'),
+VALUES (100, 0, '100', 'Simpson', 'Bart', 'bsimpson', 'U', 'VALID', '2013-02-11 00:00:00.000'),
        (101, 0, '101', 'Simpson', 'Emma', 'esimpson','U', 'VALID', '2013-02-11 00:00:00.000'),
        (200, 0, '200', 'Dalton', 'Joe', 'jdalton','U', 'VALID', '2013-02-11 00:00:00.000');
 

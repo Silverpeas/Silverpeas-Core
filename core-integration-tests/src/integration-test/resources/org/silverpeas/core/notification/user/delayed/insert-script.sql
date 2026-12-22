@@ -1,16 +1,11 @@
 /*
-COMMONS
+COMMONS: the URL of the server of the default domain, used in the links of the notifications, and
+the users receiving the notifications, out of the common data set
  */
-
-INSERT INTO st_domain (id, name, description, propFileName, className, authenticationServer,
-                       silverpeasserverurl)
-VALUES (0, 'domainSilverpeas', 'default domain for Silverpeas',
-        'org.silverpeas.domains.domainSP',
-        'org.silverpeas.core.admin.domain.driver.SilverpeasDomainDriver', 'autDomainSP',
-        'https://www.silverpeas.org');
+UPDATE st_domain SET silverpeasServerURL = 'https://www.silverpeas.org' WHERE id = 0;
 
 INSERT INTO st_user (id, domainId, specificId, lastName, login, accessLevel, state, stateSaveDate)
-VALUES (9, 0, '9', 'LastName9', 'Login51', 'U', 'VALID', '2012-01-01 00:00:00.000'),
+VALUES (9, 0, '9', 'LastName9', 'Login9', 'U', 'VALID', '2012-01-01 00:00:00.000'),
        (50, 0, '50', 'LastName50', 'Login50', 'U', 'VALID', '2012-01-01 00:00:00.000'),
        (51, 0, '51', 'LastName51', 'Login51', 'U', 'VALID', '2012-01-01 00:00:00.000'),
        (52, 0, '52', 'LastName52', 'Login52', 'U', 'VALID', '2012-01-01 00:00:00.000'),
@@ -20,7 +15,12 @@ VALUES (9, 0, '9', 'LastName9', 'Login51', 'U', 'VALID', '2012-01-01 00:00:00.00
        (56, 0, '56', 'LastName56', 'Login56', 'U', 'VALID', '2012-01-01 00:00:00.000'),
        (60, 0, '60', 'LastName60', 'Login60', 'U', 'VALID', '2012-01-01 00:00:00.000'),
        (70, 0, '70', 'LastName70', 'Login70', 'U', 'VALID', '2012-01-01 00:00:00.000'),
-       (80, 0, '80', 'LastName80', 'Login80', 'U', 'VALID', '2012-01-01 00:00:00.000');
+       (80, 0, '80', 'LastName80', 'Login80', 'U', 'VALID', '2012-01-01 00:00:00.000'),
+       (10, 0, '10', 'LastName10', 'Login10', 'U', 'VALID', '2012-01-01 00:00:00.000'),
+       (20, 0, '20', 'LastName20', 'Login20', 'U', 'VALID', '2012-01-01 00:00:00.000'),
+       (90, 0, '90', 'LastName90', 'Login90', 'U', 'VALID', '2012-01-01 00:00:00.000'),
+       (100, 0, '100', 'LastName100', 'Login100', 'U', 'VALID', '2012-01-01 00:00:00.000'),
+       (500, 0, '500', 'LastName500', 'Login500', 'U', 'VALID', '2012-01-01 00:00:00.000');
 
 INSERT INTO st_notificationresource (id, resourceId, resourceType, resourceName, resourceDescription, resourceLocation, resourceUrl, componentInstanceId)
 VALUES (1, '10', 'publication', 'Test resource name', 'Test resource description',
@@ -114,3 +114,15 @@ INSERT INTO st_delayednotification (id, userId, fromUserId, channel, action, not
 VALUES (840, 55, 500, 1, 2, 40, '2012-01-01 08:10:25.023', 'fr');
 INSERT INTO st_delayednotification (id, userId, fromUserId, channel, action, notificationResourceId, creationDate, language)
 VALUES (850, 56, 500, 6, 3, 40, '2012-01-01 08:10:25.023', 'fr');
+/*
+The users to whom the tests save delayed notifications and notification settings: the identifiers
+are computed from 1000 by the tests, and doubled for the senders.
+ */
+INSERT INTO st_user (id, domainId, specificId, lastName, login, accessLevel, state, stateSaveDate)
+SELECT x, 0, CAST(x AS VARCHAR), 'LastName' || x, 'Login' || x, 'U', 'VALID',
+       '2012-01-01 00:00:00.000'
+FROM SYSTEM_RANGE(1000, 1400);
+INSERT INTO st_user (id, domainId, specificId, lastName, login, accessLevel, state, stateSaveDate)
+SELECT x, 0, CAST(x AS VARCHAR), 'LastName' || x, 'Login' || x, 'U', 'VALID',
+       '2012-01-01 00:00:00.000'
+FROM SYSTEM_RANGE(2000, 2100);

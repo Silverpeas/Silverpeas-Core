@@ -27,21 +27,16 @@
  */
 package org.silverpeas.core.notification.user.delayed;
 
+import org.apache.commons.lang3.ArrayUtils;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.notification.user.client.constant.NotifAction;
+import org.silverpeas.core.notification.user.client.constant.NotifChannel;
 import org.silverpeas.core.notification.user.delayed.constant.DelayedNotificationFrequency;
 import org.silverpeas.core.notification.user.delayed.model.DelayedNotificationData;
 import org.silverpeas.core.notification.user.delayed.model.DelayedNotificationUserSetting;
 import org.silverpeas.core.notification.user.model.NotificationResourceData;
-import org.silverpeas.core.notification.user.client.constant.NotifAction;
-import org.silverpeas.core.notification.user.client.constant.NotifChannel;
-import org.apache.commons.lang3.ArrayUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import jakarta.inject.Inject;
 import java.util.Arrays;
@@ -54,8 +49,9 @@ import java.util.Set;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-@RunWith(Arquillian.class)
-public class DelayedNotificationManagerIT {
+@IntegrationTest
+@ModifiesData("insert-script.sql")
+class DelayedNotificationManagerIT {
 
   private static final int TEST_CASE_1 = 1;
   private static final int TEST_CASE_2 = 2;
@@ -71,25 +67,14 @@ public class DelayedNotificationManagerIT {
   private static final String RESOURCE_DATA_LOCATION_100 = "Test > Resource > Location no desc";
   private static final String RESOURCE_DATA_URL_100 = "Test resource URL no desc";
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom("create-database.sql")
-      .loadInitialDataSetFrom("insert-script.sql");
-
   @Inject
   private DelayedNotification manager;
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(DelayedNotificationManagerIT.class)
-        .addAsResource("org/silverpeas/core/notification/user/delayed")
-        .build();
-  }
 
   /*
    * Common
    */
   @Test
-  public void testGetPossibleFrequencies() {
+  void testGetPossibleFrequencies() {
     final Set<DelayedNotificationFrequency> possibleFrequencies = manager.getPossibleFrequencies();
     assertThat(possibleFrequencies, containsInAnyOrder(DelayedNotificationFrequency.values()));
   }
@@ -98,7 +83,7 @@ public class DelayedNotificationManagerIT {
    * Resource Data
    */
   @Test
-  public void testGetExistingResource() {
+  void testGetExistingResource() {
 
     // Exists already several resources (extraordinary case)
     NotificationResourceData query = buildNotificationResourceData(TEST_CASE_1);
@@ -208,7 +193,7 @@ public class DelayedNotificationManagerIT {
    * Delayed Notification Data
    */
   @Test
-  public void testFindAllUsersToBeNotified() {
+  void testFindAllUsersToBeNotified() {
     Set<NotifChannel> ac = getAimedChannelsBase();
     assertThat(manager.findAllUsersToBeNotified(ac).size(), is(9));
     ac = getAimedChannelsAll();
@@ -219,7 +204,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testFindUsersToBeNotified_Daily() {
+  void testFindUsersToBeNotified_Daily() {
     for (final Date date : new Date[]{java.sql.Timestamp.valueOf("2012-05-08 12:45:23.125"),
           java.sql.Timestamp.valueOf("2012-05-09 12:45:23.125"),
           java.sql.Timestamp.valueOf("2012-05-10 12:45:23.125"),
@@ -269,7 +254,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testFindUsersToBeNotified_Weekly() {
+  void testFindUsersToBeNotified_Weekly() {
     // Monday (not first of month)
     final Date date = java.sql.Timestamp.valueOf("2012-05-14 12:45:23.125");
 
@@ -315,7 +300,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testFindUsersToBeNotified_Monthly() {
+  void testFindUsersToBeNotified_Monthly() {
     // First of month (not a Monday)
     final Date date = java.sql.Timestamp.valueOf("2012-05-01 12:45:23.125");
 
@@ -361,7 +346,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testFindUsersToBeNotified_All() {
+  void testFindUsersToBeNotified_All() {
     // Monday anf first of month
     final Date date = java.sql.Timestamp.valueOf("2012-10-01 12:45:23.125");
 
@@ -434,7 +419,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testFindDelayedNotificationByUserIdGroupByChannel() {
+  void testFindDelayedNotificationByUserIdGroupByChannel() {
     Map<NotifChannel, List<DelayedNotificationData>> delayedNotificationDataMap =
         manager.findDelayedNotificationByUserIdGroupByChannel(0, getAimedChannelsAll());
     assertThat(delayedNotificationDataMap, notNullValue());
@@ -452,7 +437,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testSaveDelayedNotification() {
+  void testSaveDelayedNotification() {
     final NotifChannel[] channels = NotifChannel.values();
     final NotifAction[] actions = NotifAction.values();
     int userIdTest = 1000;
@@ -531,7 +516,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testDeleteDelayedNotifications() {
+  void testDeleteDelayedNotifications() {
     int nbDeletes = manager.deleteDelayedNotifications(List.of());
     assertThat(nbDeletes, is(0));
 
@@ -544,7 +529,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testDeleteDelayedNotifications2() {
+  void testDeleteDelayedNotifications2() {
     int nbDeletes =
         manager.deleteDelayedNotifications(Arrays.asList(100L, 200L, 300L, 400L, 500L, 600L));
     assertThat(nbDeletes, is(6));
@@ -558,7 +543,7 @@ public class DelayedNotificationManagerIT {
    * User settings
    */
   @Test
-  public void testFindDelayedNotificationUserSettingByUserId() {
+  void testFindDelayedNotificationUserSettingByUserId() {
     List<DelayedNotificationUserSetting> delayedNotificationUserSettings =
         manager.findDelayedNotificationUserSettingByUserId(0);
     assertThat(delayedNotificationUserSettings, notNullValue());
@@ -574,7 +559,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testGetDelayedNotificationUserSettingByUserIdAndChannelId() {
+  void testGetDelayedNotificationUserSettingByUserIdAndChannelId() {
     DelayedNotificationUserSetting delayedNotificationUserSetting =
         manager.getDelayedNotificationUserSettingByUserIdAndChannel(0, NotifChannel.SMTP);
     assertThat(delayedNotificationUserSetting, nullValue());
@@ -596,7 +581,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testGetDelayedNotificationUserSetting() {
+  void testGetDelayedNotificationUserSetting() {
     DelayedNotificationUserSetting delayedNotificationUserSetting =
         manager.getDelayedNotificationUserSetting(1);
     assertThat(delayedNotificationUserSetting, nullValue());
@@ -609,7 +594,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testSaveDelayedNotificationUserSetting() {
+  void testSaveDelayedNotificationUserSetting() {
 
     final DelayedNotificationFrequency[] codes = DelayedNotificationFrequency.values();
     final NotifChannel[] channels = NotifChannel.values();
@@ -640,7 +625,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testUpdateDelayedNotificationUserSetting() {
+  void testUpdateDelayedNotificationUserSetting() {
     final DelayedNotificationUserSetting delayedNotificationUserSettingTest =
         manager.getDelayedNotificationUserSetting(30);
     assertThat(delayedNotificationUserSettingTest.getId(), is("30"));
@@ -666,7 +651,7 @@ public class DelayedNotificationManagerIT {
   }
 
   @Test
-  public void testDeleteDelayedNotificationUserSetting() {
+  void testDeleteDelayedNotificationUserSetting() {
     List<DelayedNotificationUserSetting> myDelayedNotificationUserSettings =
         manager.findDelayedNotificationUserSettingByUserId(10);
     assertThat(myDelayedNotificationUserSettings, notNullValue());

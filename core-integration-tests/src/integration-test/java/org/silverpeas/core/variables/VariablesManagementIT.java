@@ -23,24 +23,15 @@
  */
 package org.silverpeas.core.variables;
 
-import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
-import org.silverpeas.core.admin.user.service.UserProvider;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.date.Period;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -49,58 +40,32 @@ import java.util.Optional;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Integration tests on the management of {@link Variable} with their
  * {@link VariableScheduledValue}.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class VariablesManagementIT {
+@IntegrationTest
+@ModifiesData("variables-dataset.sql")
+class VariablesManagementIT {
 
-  static final String TABLE_CREATION_SCRIPT = "/org/silverpeas/core/variables/create_table.sql";
-
-  static final String INITIALIZATION_SCRIPT =
-      "/org/silverpeas/core/variables/variables-dataset.sql";
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT)
-      .loadInitialDataSetFrom(INITIALIZATION_SCRIPT);
-
-  @Inject
-  private UserProvider userProvider;
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(VariablesManagementIT.class)
-        .addStubbedUserAPI()
-        .addPackages(true, "org.silverpeas.core.variables")
-        .addAsResource(TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(INITIALIZATION_SCRIPT.substring(1))
-        .build();
-  }
-
-  @Before
-  public void setUpTest() {
-    User user = StubbedUserProvider.addUser("26");
+  @BeforeEach
+  void setUpTest() {
+    User user = User.getById("4");
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
     CacheAccessorProvider.getSessionCacheAccessor().newSessionCache(user);
     OperationContext.fromUser(user);
   }
 
-  @After
-  public void cleanUp() {
-    StubbedUserProvider.removeAllUsers();
-  }
-
   @Test
-  public void empty() {
+  void empty() {
     assertThat(true, is(true));
   }
 
   @Test
-  public void createANonValuedVariable() {
+  void createANonValuedVariable() {
     final String label = "A Label";
     final String description = "A short description about the variable";
     Variable variable = new Variable(label, description);
@@ -115,7 +80,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void createAValuedVariableInAFixedPeriod() {
+  void createAValuedVariableInAFixedPeriod() {
     final String label = "A Label";
     final String description = "A short description about the variable";
     final LocalDate yesterday = LocalDate.now().minusDays(1);
@@ -139,7 +104,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void createAValuedVariableEndingAtAFixedDate() {
+  void createAValuedVariableEndingAtAFixedDate() {
     final String label = "A Label";
     final String description = "A short description about the variable";
     final LocalDate tomorrow = LocalDate.now().plusDays(1);
@@ -162,7 +127,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void createAValuedVariableStartingAtAFixedDate() {
+  void createAValuedVariableStartingAtAFixedDate() {
     final String label = "A Label";
     final String description = "A short description about the variable";
     final LocalDate yesterday = LocalDate.now().minusDays(1);
@@ -185,7 +150,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void createAValuedVariableInANonFixedPeriod() {
+  void createAValuedVariableInANonFixedPeriod() {
     final String label = "A Label";
     final String description = "A short description about the variable";
     Variable variable = new Variable(label, description);
@@ -207,7 +172,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void findTheCurrentVariableValueAmongSeverals() {
+  void findTheCurrentVariableValueAmongSeverals() {
     final String label = "A Label";
     final String description = "A short description about the variable";
     final LocalDate yesterday = LocalDate.now().minusDays(1);
@@ -233,7 +198,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void findCurrentNextAndPreviousScheduledValues() {
+  void findCurrentNextAndPreviousScheduledValues() {
     final String variableId = "2";
     final LocalDate today = LocalDate.now();
     Variable variable = Variable.getById(variableId);
@@ -245,7 +210,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void addANewVariableValueForAGivenPeriod() {
+  void addANewVariableValueForAGivenPeriod() {
     final String variableId = "2";
     final String newValue = "A New Value 2";
     final LocalDate today = LocalDate.now();
@@ -271,7 +236,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void updateAnExistingVariableValue() {
+  void updateAnExistingVariableValue() {
     final String variableId = "3";
     final String newValue = "A New Value 3";
     final LocalDate today = LocalDate.now();
@@ -302,7 +267,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void deleteAnExistingVariableValue() {
+  void deleteAnExistingVariableValue() {
     final String variableId = "3";
     final Variable variable = Variable.getById(variableId);
     assertThat(variable.getVariableValues().size(), is(1));
@@ -317,7 +282,7 @@ public class VariablesManagementIT {
   }
 
   @Test
-  public void getAllTheCurrentVariableValues() {
+  void getAllTheCurrentVariableValues() {
     List<VariableScheduledValue> currentValues = VariableScheduledValue.getCurrentOnes();
     assertThat(currentValues.size(), is(1));
     assertThat(currentValues.get(0).getId(), is("3"));
