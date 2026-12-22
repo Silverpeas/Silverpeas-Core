@@ -23,18 +23,11 @@
  */
 package org.silverpeas.core.persistence.datasource.repository.jpa;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
 import org.hamcrest.MatcherAssert;
 import org.hibernate.LazyInitializationException;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.date.Period;
@@ -44,11 +37,9 @@ import org.silverpeas.core.persistence.datasource.repository.jpa.model.Animal;
 import org.silverpeas.core.persistence.datasource.repository.jpa.model.AnimalType;
 import org.silverpeas.core.persistence.datasource.repository.jpa.model.Equipment;
 import org.silverpeas.core.persistence.datasource.repository.jpa.model.Person;
-import org.silverpeas.core.persistence.jdbc.bean.SilverpeasBeanDAOIT;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.TestDateTimes;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.sql.Timestamp;
@@ -60,7 +51,7 @@ import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * This class of tests verifies:
@@ -77,86 +68,26 @@ import static org.junit.Assert.assertThrows;
  * User: Yohann Chastagnier
  * Date: 20/11/13
  */
-@RunWith(Arquillian.class)
-public class SilverpeasJpaEntityRepositoryIT {
+@IntegrationTest
+@ModifiesData({"/org/silverpeas/core/persistence/datasource/create_table.sql",
+    "silverpeas-jpa-entity-repository-data-set.sql"})
+class SilverpeasJpaEntityRepositoryIT {
 
   private JpaEntityServiceTest jpaEntityServiceTest;
 
-  public static final String TABLES_CREATION =
-      "/org/silverpeas/core/persistence/datasource/create_table.sql";
-  private static final Operation PERSON_SET_UP = Operations.insertInto("test_persons")
-      .columns("id", "firstName", "lastName", "birthday", "createDate", "createdBy",
-          "lastUpdateDate", "lastUpdatedBy", "version")
-      .values("person_1", "Hugo", "Lambert", "1980-01-01", "2013-11-21 09:57:30.003", "1",
-          "2013-11-21 09:57:30.003", "1", 0L)
-      .values("person_2", "Thibaut", "Vasseron", "1980-01-01", "2013-11-21 09:57:30.003", "1",
-          "2013-11-21 09:57:30.003", "1", 0L)
-      .values("person_3", "Paul", "Martin", "1985-06-15", "2013-11-21 09:57:30.003", "2",
-          "2013-11-22 22:00:50.006", "10", 3L)
-      .values("person_1000", "firstName", "lastName", "1980-01-01", "2013-11-21 09:57:30.003", "1",
-          "2013-11-21 09:57:30.003", "1", 0L)
-      .values("person_1001", "firstName", "lastName", "1980-01-01", "2013-11-21 09:57:30.003", "1",
-          "2013-11-21 09:57:30.003", "1", 0L).build();
-  private static final Operation ANIMAL_SET_UP = Operations.insertInto("test_animals")
-      .columns("id", "type", "name", "personId", "createDate", "createdBy", "lastUpdateDate",
-          "lastUpdatedBy", "version")
-      .values(1L, "cat", "Blacky", "person_1", "2013-11-21 09:57:30.003", "1",
-          "2013-11-22 22:00:50.006", "2", 2L)
-      .values(2L, "dog", "Bagels", "person_2", "2013-11-21 09:57:30.003", "10",
-          "2013-11-21 09:57:30.003", "10", 0L)
-      .values(3L, "bird", "Titi", "person_2", "2013-11-21 09:57:30.003", "10",
-          "2013-11-21 09:57:30.003", "10", 0L)
-      .values(1000L, "cat", "name", "person_1000", "2013-11-21 09:57:30.003", "10",
-          "2013-11-21 09:57:30.003", "10", 0L)
-      .values(1001L, "dog", "name", "person_1001", "2013-11-21 09:57:30.003", "10",
-          "2013-11-21 09:57:30.003", "10", 0L)
-      .build();
-  private static final Operation EQUIPEMENT_SET_UP = Operations.insertInto("test_equipments")
-      .columns("id", "name", "animalId", "startDate", "endDate", "inDays", "createDate",
-          "createdBy", "lastUpdateDate", "lastUpdatedBy", "version")
-      .values("equipment_1", "necklace", 2L, "0001-01-01 00:00:00.000", "9999-12-31 00:00:00.000",
-          1, "2013-11-21 09:57:30.003", "1", "2013-11-22 22:00:50.006", "2", 10L)
-      .build();
-  private static final Operation UNIQUE_ID_SET_UP = Operations.insertInto("UniqueId")
-      .columns("maxId", "tableName")
-      .values(9, "test_animals")
-      .build();
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLES_CREATION)
-      .loadInitialDataSetFrom(PERSON_SET_UP, ANIMAL_SET_UP, EQUIPEMENT_SET_UP, UNIQUE_ID_SET_UP);
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     jpaEntityServiceTest = ServiceProvider.getService(JpaEntityServiceTest.class);
 
-    StubbedUserProvider.addUser("0");
-    StubbedUserProvider.addUser("1");
-    StubbedUserProvider.addUser("2");
-    StubbedUserProvider.addUser("10");
-    StubbedUserProvider.addUser("26");
-    StubbedUserProvider.addUser("200");
-    StubbedUserProvider.addUser("400");
-    StubbedUserProvider.addUser("500");
   }
 
-  @After
-  public void cleanUp() {
+  @AfterEach
+  void cleanUp() {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
-    StubbedUserProvider.removeAllUsers();
-  }
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(SilverpeasBeanDAOIT.class)
-        .addStubbedUserAPI()
-        .addPackages(true, "org.silverpeas.core.persistence.datasource.repository")
-        .addAsResource("org/silverpeas/core/persistence/datasource/create_table.sql")
-        .build();
   }
 
   @Test
-  public void getAll() {
+  void getAll() {
     List<Person> persons = jpaEntityServiceTest.getAllPersons();
     assertThat(persons, hasSize(5));
     List<Animal> animals = jpaEntityServiceTest.getAllAnimals();
@@ -166,7 +97,7 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPerson() {
+  void getPerson() {
     Person person = jpaEntityServiceTest.getPersonById("person_1");
     assertThat(person, not(sameInstance(jpaEntityServiceTest.getPersonById("person_1"))));
     assertThat(person, notNullValue());
@@ -206,7 +137,7 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(person.getLastName(), is("Martin"));
     assertThat(person.getCreatorId(), is("2"));
     assertThat(person.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
-    assertThat(person.getLastUpdaterId(), is("10"));
+    assertThat(person.getLastUpdaterId(), is("3"));
     assertThat(person.getLastUpdateDate(), is(dateFrom("2013-11-22 22:00:50.006")));
     assertThat(person.getAnimals(), empty());
     assertThat(person.getVersion(), is(3L));
@@ -215,14 +146,14 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPersons() {
+  void getPersons() {
     List<Person> persons = jpaEntityServiceTest
         .getPersonById("person_1", "person_11", "person_3", "person_12", "person_2", "person_13");
     assertThat(persons, hasSize(3));
   }
 
   @Test
-  public void getAnimal() {
+  void getAnimal() {
     Animal animal = jpaEntityServiceTest.getAnimalById("1");
     assertThat(animal, not(sameInstance(jpaEntityServiceTest.getAnimalById("1"))));
     assertThat(animal, notNullValue());
@@ -248,9 +179,9 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(animal, notNullValue());
     assertThat(animal.getType(), is(AnimalType.dog));
     assertThat(animal.getName(), is("Bagels"));
-    assertThat(animal.getCreatorId(), is("10"));
+    assertThat(animal.getCreatorId(), is("3"));
     assertThat(animal.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
-    assertThat(animal.getLastUpdaterId(), is("10"));
+    assertThat(animal.getLastUpdaterId(), is("3"));
     assertThat(animal.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
     assertThat(animal.getVersion(), is(0L));
     assertThat(animal.getPerson(), notNullValue());
@@ -268,9 +199,9 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(animal, notNullValue());
     assertThat(animal.getType(), is(AnimalType.bird));
     assertThat(animal.getName(), is("Titi"));
-    assertThat(animal.getCreatorId(), is("10"));
+    assertThat(animal.getCreatorId(), is("3"));
     assertThat(animal.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
-    assertThat(animal.getLastUpdaterId(), is("10"));
+    assertThat(animal.getLastUpdaterId(), is("3"));
     assertThat(animal.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
     assertThat(animal.getPerson(), notNullValue());
     assertThat(animal.getVersion(), is(0L));
@@ -289,13 +220,13 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getAnimals() {
+  void getAnimals() {
     List<Animal> animals = jpaEntityServiceTest.getAnimalById("1", "11", "3", "12", "2", "13");
     assertThat(animals, hasSize(3));
   }
 
   @Test
-  public void getEquipment() {
+  void getEquipment() {
     Equipment equipment = jpaEntityServiceTest.getEquipmentById("equipment_1");
 
     assertThat(equipment, notNullValue());
@@ -313,7 +244,7 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void saveEquipment() {
+  void saveEquipment() {
     OperationContext.fromUser("0");
     Animal updatedDog = Transaction.performInOne(() -> {
       Animal dog = jpaEntityServiceTest.getAnimalById("2");
@@ -345,7 +276,7 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void saveEquipmentRentedAGivenPeriod() {
+  void saveEquipmentRentedAGivenPeriod() {
     OffsetDateTime yesterday =
         TestDateTimes.now().withOffsetSameInstant(ZoneOffset.UTC).minusDays(1);
     OffsetDateTime tomorrow =
@@ -385,49 +316,57 @@ public class SilverpeasJpaEntityRepositoryIT {
   /**
    * Created by information is missing on insert.
    */
-  @Test(expected = Exception.class)
-  public void savePersonBadlyInsert() {
-    Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
-    jpaEntityServiceTest.save(null, newPerson);
+  @Test
+  void savePersonBadlyInsert() {
+    assertThrows(Exception.class, () -> {
+      Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
+      jpaEntityServiceTest.save(null, newPerson);
+    });
   }
 
   /**
    * Created by information is missing on insert.
    */
-  @Test(expected = Exception.class)
-  public void savePersonBadlyInsert2() {
-    OperationContext.fromUser((User)null);
-    Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
-    jpaEntityServiceTest.save(newPerson);
+  @Test
+  void savePersonBadlyInsert2() {
+    assertThrows(Exception.class, () -> {
+      OperationContext.fromUser((User)null);
+      Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
+      jpaEntityServiceTest.save(newPerson);
+    });
   }
 
   /**
    * Created by information is missing on insert.
    */
-  @Test(expected = Exception.class)
-  public void savePersonBadlyInsert3() {
-    Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
-    newPerson.createdBy("   ");
-    jpaEntityServiceTest.save(newPerson);
+  @Test
+  void savePersonBadlyInsert3() {
+    assertThrows(Exception.class, () -> {
+      Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
+      newPerson.createdBy("   ");
+      jpaEntityServiceTest.save(newPerson);
+    });
   }
 
   /**
    * Last updated by information is missing on update.
    */
-  @Test(expected = Exception.class)
-  public void savePersonBadUpdate() {
-    Person person = jpaEntityServiceTest.getPersonById("person_1");
-    assertThat(person, notNullValue());
-    person.setFirstName("FirstName");
-    person.setLastName("LastName");
-    person.lastUpdatedBy("");
-    jpaEntityServiceTest.save(person);
+  @Test
+  void savePersonBadUpdate() {
+    assertThrows(Exception.class, () -> {
+      Person person = jpaEntityServiceTest.getPersonById("person_1");
+      assertThat(person, notNullValue());
+      person.setFirstName("FirstName");
+      person.setLastName("LastName");
+      person.lastUpdatedBy("");
+      jpaEntityServiceTest.save(person);
+    });
   }
 
   @Test
-  public void entityGetUpdateCloneBehaviour() {
+  void entityGetUpdateCloneBehaviour() {
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
-    OperationContext.fromUser("26");
+    OperationContext.fromUser("4");
 
     // Get
     Person person = jpaEntityServiceTest.getPersonById("person_1");
@@ -439,13 +378,13 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(person.getVersion(), is(0L));
 
     // Update
-    person.lastUpdatedBy("26");
+    person.lastUpdatedBy("4");
     Person personUpdated = jpaEntityServiceTest.save(person);
     assertThat(personUpdated, not(sameInstance(person)));
     assertThat(personUpdated.getId(), notNullValue());
     assertThat(person.getCreatorId(), is("1"));
     assertThat(person.getCreationDate(), is(person.getCreationDate()));
-    assertThat(personUpdated.getLastUpdaterId(), is("26"));
+    assertThat(personUpdated.getLastUpdaterId(), is("4"));
     assertThat(personUpdated.getLastUpdateDate(), notNullValue());
     assertThat(personUpdated.getVersion(), is(1L));
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
@@ -463,7 +402,7 @@ public class SilverpeasJpaEntityRepositoryIT {
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
 
     // Save clone
-    personCloned.createdBy("26");
+    personCloned.createdBy("4");
     Person personSaveResult = jpaEntityServiceTest.save(personCloned);
     assertThat(personSaveResult, sameInstance(personCloned));
     Person personClonedReloaded = jpaEntityServiceTest.getPersonById(personCloned.getId());
@@ -482,14 +421,14 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void savePerson() {
-    OperationContext.fromUser("200");
+  void savePerson() {
+    OperationContext.fromUser("5");
     Date createdAndLastUpdateDate = new Date();
     Person newPerson = new Person().setFirstName("Emma")
         .setLastName("Girard")
         .setBirthday(LocalDate.parse("1984-01-01"))
-        .createdBy(User.getById("200"), createdAndLastUpdateDate)
-        .updatedBy(User.getById("400"), createdAndLastUpdateDate);
+        .createdBy(User.getById("5"), createdAndLastUpdateDate)
+        .updatedBy(User.getById("6"), createdAndLastUpdateDate);
     assertThat(newPerson.getVersion(), is(0L));
     assertThat(newPerson.getId(), nullValue());
 
@@ -503,10 +442,10 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(personCreated.getFirstName(), is("Emma"));
     assertThat(personCreated.getLastName(), is("Girard"));
     assertThat(personCreated.getBirthday(), is(LocalDate.parse("1984-01-01")));
-    assertThat(personCreated.getCreatorId(), is("200"));
+    assertThat(personCreated.getCreatorId(), is("5"));
     assertThat(personCreated.getCreationDate().getTime(),
         is(newPerson.getCreationDate().getTime()));
-    assertThat(personCreated.getLastUpdaterId(), is("400"));
+    assertThat(personCreated.getLastUpdaterId(), is("6"));
     assertThat(personCreated.getLastUpdateDate().getTime(),
         is(personCreated.getCreationDate().getTime()));
     assertThat(personCreated.getVersion(), is(0L));
@@ -516,24 +455,24 @@ public class SilverpeasJpaEntityRepositoryIT {
       jpaEntityServiceTest.save(new Person().setFirstName("FirstName_" + i)
           .setLastName("LastName_" + i)
           .setBirthday(LocalDate.parse("1984-01-01"))
-          .createdBy("26"), new Person().setFirstName("FirstName#" + i)
+          .createdBy("4"), new Person().setFirstName("FirstName#" + i)
           .setLastName("LastName#" + i)
           .setBirthday(LocalDate.parse("1984-01-01"))
-          .createdBy("26"));
+          .createdBy("4"));
     }
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(106));
   }
 
   @Test
-  public void saveAsUsualAPersonWithIdSetManually() {
+  void saveAsUsualAPersonWithIdSetManually() {
     final String manualId = "id_that_will_be_changed";
-    OperationContext.fromUser("400");
+    OperationContext.fromUser("6");
 
     Person newPerson = new Person().setId(manualId)
         .setFirstName("Emma")
         .setLastName("Girard")
         .setBirthday(LocalDate.parse("1984-01-01"))
-        .createdBy("400");
+        .createdBy("6");
     assertThat(newPerson.getVersion(), is(0L));
     assertThat(newPerson.getId(), is(manualId));
     Person personSaveResult = jpaEntityServiceTest.save(newPerson);
@@ -546,7 +485,7 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(personCreated, notNullValue());
     assertThat(personCreated, not(sameInstance(newPerson)));
     assertThat(personCreated, is(personCreated));
-    assertThat(personCreated.getCreatorId(), is("400"));
+    assertThat(personCreated.getCreatorId(), is("6"));
     assertThat(personCreated.getCreationDate().getTime(),
         is(personSaveResult.getCreationDate().getTime()));
     assertThat(personCreated.getLastUpdaterId(), is(personCreated.getCreatorId()));
@@ -559,16 +498,16 @@ public class SilverpeasJpaEntityRepositoryIT {
       jpaEntityServiceTest.save(new Person().setFirstName("FirstName_" + i)
           .setLastName("LastName_" + i)
           .setBirthday(LocalDate.parse("1984-01-01"))
-          .createdBy("26"), new Person().setFirstName("FirstName#" + i)
+          .createdBy("4"), new Person().setFirstName("FirstName#" + i)
           .setLastName("LastName#" + i)
           .setBirthday(LocalDate.parse("1984-01-01"))
-          .createdBy("26"));
+          .createdBy("4"));
     }
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(106));
   }
 
   @Test
-  public void verifyLastUpdateDateWhenSavingPerson() {
+  void verifyLastUpdateDateWhenSavingPerson() {
     Person person1 = jpaEntityServiceTest.getPersonById("person_1");
     assertThat(person1, notNullValue());
     assertThat(person1.getLastUpdaterId(), is("1"));
@@ -576,7 +515,7 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(person1.getVersion(), is(0L));
     assertThat(person1.hasBeenModified(), is(false));
 
-    OperationContext.fromUser("400");
+    OperationContext.fromUser("6");
 
     // No changes
     Person personSaveResult = jpaEntityServiceTest.save(person1);
@@ -590,7 +529,7 @@ public class SilverpeasJpaEntityRepositoryIT {
     person1.markAsModified();
     assertThat(person1.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.004")));
     personSaveResult = jpaEntityServiceTest.save(person1);
-    assertThat(personSaveResult.getLastUpdaterId(), is("400"));
+    assertThat(personSaveResult.getLastUpdaterId(), is("6"));
     assertThat(personSaveResult.getLastUpdateDate(),
         greaterThan(dateFrom("2013-11-21 09:57:30.004")));
     assertThat(personSaveResult.getVersion(), is(1L));
@@ -598,13 +537,13 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void saveAnimal() {
+  void saveAnimal() {
     Person person = jpaEntityServiceTest.getPersonById("person_3");
-    OperationContext.fromUser("500");
+    OperationContext.fromUser("7");
 
     Animal newAnimal =
-        new Animal().setType(AnimalType.cat).setName("Pilou").createdBy("400").setPerson(person)
-            .lastUpdatedBy("500");
+        new Animal().setType(AnimalType.cat).setName("Pilou").createdBy("6").setPerson(person)
+            .lastUpdatedBy("7");
     assertThat(newAnimal.getId(), nullValue());
     Animal animalSaveResult = jpaEntityServiceTest.save(newAnimal);
     assertThat(animalSaveResult, sameInstance(newAnimal));
@@ -615,21 +554,21 @@ public class SilverpeasJpaEntityRepositoryIT {
     assertThat(animalCreated, not(sameInstance(newAnimal)));
     assertThat(animalCreated, is(animalCreated));
     assertThat(animalCreated.getId(), is("10"));
-    assertThat(animalCreated.getCreatorId(), is("400"));
+    assertThat(animalCreated.getCreatorId(), is("6"));
     assertThat(animalCreated.getCreationDate().getTime(),
         is(newAnimal.getCreationDate().getTime()));
-    assertThat(animalCreated.getLastUpdaterId(), is("500"));
+    assertThat(animalCreated.getLastUpdaterId(), is("7"));
     assertThat(animalCreated.getVersion(), is(0L));
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(6));
 
     for (long i = 0; i < 50; i++) {
-      Animal animal1 = new Animal().setType(AnimalType.bird).setName("Name_" + i).createdBy("26")
-          .setPerson(person).lastUpdatedBy("500");
-      Animal animal2 = new Animal().setType(AnimalType.cat).setName("Name#" + i).createdBy("26")
-          .setPerson(person).lastUpdatedBy("500");
+      Animal animal1 = new Animal().setType(AnimalType.bird).setName("Name_" + i).createdBy("4")
+          .setPerson(person).lastUpdatedBy("7");
+      Animal animal2 = new Animal().setType(AnimalType.cat).setName("Name#" + i).createdBy("4")
+          .setPerson(person).lastUpdatedBy("7");
       Animal animal3 =
-          new Animal().setType(AnimalType.dog).setName("Name-" + i).createdBy("26")
-              .setPerson(person).lastUpdatedBy("500");
+          new Animal().setType(AnimalType.dog).setName("Name-" + i).createdBy("4")
+              .setPerson(person).lastUpdatedBy("7");
       jpaEntityServiceTest.save(animal1, animal2, animal3);
       assertThat(animal1.getId(), is(String.valueOf(11 + (i * 3))));
       assertThat(animal2.getId(), is(String.valueOf(12 + (i * 3))));
@@ -639,8 +578,7 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void deleteEntity() {
-
+  void deleteEntity() {
     // Animals (animals are dependents to persons, so they have to be deleted before)
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllEquiments(), hasSize(1));
     MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(5));
@@ -665,7 +603,7 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void deleteEntityById() {
+  void deleteEntityById() {
     // Equipments (equipments are dependent to animals, so they have to be deleted before)
     List<Equipment> equipments = jpaEntityServiceTest.getAllEquiments();
     Equipment oneEquipment = equipments.get(0);
@@ -711,24 +649,26 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPersonsByLastName() {
+  void getPersonsByLastName() {
     MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsByLastName("Vasseron"), hasSize(1));
     MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsByLastName("Thibaut"), hasSize(0));
   }
 
   @Test
-  public void getPersonsByFirstName() {
+  void getPersonsByFirstName() {
     assertThat(jpaEntityServiceTest.getPersonsByFirstName("Thibaut"), notNullValue());
     assertThat(jpaEntityServiceTest.getPersonsByFirstName("Vasseron"), nullValue());
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void getPersonsByFirstNameNotUnique() {
-    jpaEntityServiceTest.getPersonsByFirstName("firstName");
+  @Test
+  void getPersonsByFirstNameNotUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      jpaEntityServiceTest.getPersonsByFirstName("firstName");
+    });
   }
 
   @Test
-  public void getAnimalsOfPersonByLastName() {
+  void getAnimalsOfPersonByLastName() {
     MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByLastNameOfPerson("Vasseron"), hasSize(2));
     MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByLastNameOfPerson("vasseron"), hasSize(0));
     MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsByLastName("Martin"), hasSize(1));
@@ -736,24 +676,26 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getAnimalsByName() {
+  void getAnimalsByName() {
     assertThat(jpaEntityServiceTest.getAnimalsByName("Titi"), notNullValue());
     assertThat(jpaEntityServiceTest.getAnimalsByName("titi"), nullValue());
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void getAnimalsByNameNotUnique() {
-    jpaEntityServiceTest.getAnimalsByName("name");
+  @Test
+  void getAnimalsByNameNotUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      jpaEntityServiceTest.getAnimalsByName("name");
+    });
   }
 
   @Test
-  public void getAnimalsByType() {
+  void getAnimalsByType() {
     MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByType(AnimalType.bird), hasSize(1));
     MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByType(AnimalType.frog), hasSize(0));
   }
 
   @Test
-  public void getPersonsHaveTypeOfAnimal() {
+  void getPersonsHaveTypeOfAnimal() {
     MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsHaveTypeOfAnimal(AnimalType.bird),
         hasSize(1));
     MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsHaveTypeOfAnimal(AnimalType.frog),
@@ -761,7 +703,7 @@ public class SilverpeasJpaEntityRepositoryIT {
   }
 
   @Test
-  public void deleteAnimalsByType() {
+  void deleteAnimalsByType() {
     var animals = jpaEntityServiceTest.getAnimalsByType(AnimalType.cat);
     assertThat(animals, not(empty()));
     assertThat(animals.size(), is(2));

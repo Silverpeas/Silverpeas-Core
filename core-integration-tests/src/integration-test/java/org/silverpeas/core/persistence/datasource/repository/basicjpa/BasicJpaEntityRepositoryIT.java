@@ -23,83 +23,40 @@
  */
 package org.silverpeas.core.persistence.datasource.repository.basicjpa;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
 import org.hamcrest.Matchers;
 import org.hibernate.LazyInitializationException;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.datasource.repository.basicjpa.model.AnimalBasicEntity;
 import org.silverpeas.core.persistence.datasource.repository.basicjpa.model.AnimalTypeBasicEntity;
 import org.silverpeas.core.persistence.datasource.repository.basicjpa.model.EquipmentBasicEntity;
 import org.silverpeas.core.persistence.datasource.repository.basicjpa.model.PersonBasicEntity;
 import org.silverpeas.core.persistence.datasource.repository.jpa.BasicJpaEntityServiceTest;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@RunWith(Arquillian.class)
-public class BasicJpaEntityRepositoryIT {
+@IntegrationTest
+@ModifiesData({"/org/silverpeas/core/persistence/datasource/basicjpa/create_table.sql",
+    "basic-jpa-entity-repository-data-set.sql"})
+class BasicJpaEntityRepositoryIT {
 
   private BasicJpaEntityServiceTest basicJpaEntityServiceTest;
 
-  public static final String TABLES_CREATION =
-      "/org/silverpeas/core/persistence/datasource/basicjpa/create_table.sql";
-  public static final Operation PERSON_SET_UP = Operations.insertInto("test_persons")
-      .columns("id", "firstName", "lastName")
-      .values("person_1", "Hugo", "Lambert")
-      .values("person_2", "Thibaut", "Vasseron")
-      .values("person_3", "Paul", "Martin")
-      .values("person_1000", "firstName", "lastName")
-      .values("person_1001", "firstName", "lastName")
-      .build();
-  public static final Operation ANIMAL_SET_UP = Operations.insertInto("test_animals")
-      .columns("id", "type", "name", "personId")
-      .values(1L, "cat", "Blacky", "person_1")
-      .values(2L, "dog", "Bagels", "person_2")
-      .values(3L, "bird", "Titi", "person_2")
-      .values(1000L, "cat", "name", "person_1000")
-      .values(1001L, "dog", "name", "person_1001")
-      .build();
-  public static final Operation EQUIPEMENT_SET_UP = Operations.insertInto("test_equipments")
-      .columns("id", "name", "animalId")
-      .values("equipment_1", "necklace", 2L)
-      .build();
-  public static final Operation UNIQUE_ID_SET_UP =
-      Operations.insertInto("UniqueId").columns("maxId", "tableName").values(9, "test_animals")
-          .build();
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLES_CREATION)
-      .loadInitialDataSetFrom(PERSON_SET_UP, ANIMAL_SET_UP, EQUIPEMENT_SET_UP, UNIQUE_ID_SET_UP);
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     basicJpaEntityServiceTest = ServiceProvider.getService(BasicJpaEntityServiceTest.class);
   }
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(BasicJpaEntityRepositoryIT.class)
-        .addStubbedUserAPI()
-        .addPackages(true, "org.silverpeas.core.persistence.datasource.repository")
-        .addAsResource("org/silverpeas/core/persistence/datasource/basicjpa/create_table.sql")
-        .build();
-  }
-
   @Test
-  public void getAll() {
+  void getAll() {
     List<PersonBasicEntity> personCustomEntities = basicJpaEntityServiceTest.getAllPersons();
     assertThat(personCustomEntities, hasSize(5));
     List<AnimalBasicEntity> animalCustomEntities = basicJpaEntityServiceTest.getAllAnimals();
@@ -110,7 +67,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPerson() {
+  void getPerson() {
     PersonBasicEntity personBasicEntity = basicJpaEntityServiceTest.getPersonById("person_1");
     assertThat(personBasicEntity,
         not(sameInstance(basicJpaEntityServiceTest.getPersonById("person_1"))));
@@ -139,14 +96,14 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPersons() {
+  void getPersons() {
     List<PersonBasicEntity> personCustomEntities = basicJpaEntityServiceTest
         .getPersonById("person_1", "person_11", "person_3", "person_12", "person_2", "person_13");
     assertThat(personCustomEntities, hasSize(3));
   }
 
   @Test
-  public void getAnimal() {
+  void getAnimal() {
     AnimalBasicEntity animalBasicEntity = basicJpaEntityServiceTest.getAnimalById("1");
     assertThat(animalBasicEntity,
         not(sameInstance(basicJpaEntityServiceTest.getAnimalById("1"))));
@@ -184,7 +141,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getAnimals() {
+  void getAnimals() {
     List<AnimalBasicEntity> animalCustomEntities =
         basicJpaEntityServiceTest.getAnimalById("1", "11", "3", "12", "2", "13");
     assertThat(animalCustomEntities, hasSize(3));
@@ -193,21 +150,25 @@ public class BasicJpaEntityRepositoryIT {
   /**
    * Created by information is missing on insert.
    */
-  @Test(expected = Exception.class)
-  public void savePersonBadlyInsert() {
-    PersonBasicEntity newPersonBasicEntity =
-        new PersonBasicEntity().setFirstName("Emma").setLastName("Girard");
-    basicJpaEntityServiceTest.save(null, newPersonBasicEntity);
-  }
-
-  @Test(expected = LazyInitializationException.class)
-  public void entityCloneFailureWithLazyFetching() {
-    AnimalBasicEntity animal = basicJpaEntityServiceTest.getAnimalsByName("Titi");
-    animal.copy();
+  @Test
+  void savePersonBadlyInsert() {
+    assertThrows(Exception.class, () -> {
+      PersonBasicEntity newPersonBasicEntity =
+          new PersonBasicEntity().setFirstName("Emma").setLastName("Girard");
+      basicJpaEntityServiceTest.save(null, newPersonBasicEntity);
+    });
   }
 
   @Test
-  public void entityGetUpdateCloneBehaviour() {
+  void entityCloneFailureWithLazyFetching() {
+    assertThrows(LazyInitializationException.class, () -> {
+      AnimalBasicEntity animal = basicJpaEntityServiceTest.getAnimalsByName("Titi");
+      animal.copy();
+    });
+  }
+
+  @Test
+  void entityGetUpdateCloneBehaviour() {
     assertThat(basicJpaEntityServiceTest.getAllPersons(), hasSize(5));
 
     // Get
@@ -225,7 +186,6 @@ public class BasicJpaEntityRepositoryIT {
     assertThat(personBasicEntityUpdated, not(sameInstance(personBasicEntity)));
     assertThat(personBasicEntityUpdated.getId(), notNullValue());
     assertThat(basicJpaEntityServiceTest.getAllPersons(), hasSize(5));
-
 
     // Clone
     PersonBasicEntity personBasicEntityCloned = personBasicEntityUpdated.copy();
@@ -251,7 +211,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void savePerson() {
+  void savePerson() {
     PersonBasicEntity newPersonBasicEntity =
         new PersonBasicEntity().setFirstName("Emma").setLastName("Girard");
     assertThat(newPersonBasicEntity.getId(), nullValue());
@@ -275,7 +235,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void savePersonWithIdSetManually() {
+  void savePersonWithIdSetManually() {
     PersonBasicEntity newPersonBasicEntity =
         new PersonBasicEntity().setId("id_that_will_be_changed").setFirstName("Emma")
             .setLastName("Girard");
@@ -301,7 +261,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void saveAnimal() {
+  void saveAnimal() {
     PersonBasicEntity personBasicEntity = basicJpaEntityServiceTest.getPersonById("person_3");
 
     AnimalBasicEntity newAnimalBasicEntity =
@@ -340,7 +300,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void deleteEntity() {
+  void deleteEntity() {
 
     // Animals (animals are dependents to persons, so they have to be deleted before)
     assertThat(basicJpaEntityServiceTest.getAllEquiments(), hasSize(1));
@@ -365,7 +325,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void deleteEntityById() {
+  void deleteEntityById() {
 
     // Animals (animals are dependents to persons, so they have to be deleted before)
     assertThat(basicJpaEntityServiceTest.getAllEquiments(), hasSize(1));
@@ -395,24 +355,26 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPersonsByLastName() {
+  void getPersonsByLastName() {
     assertThat(basicJpaEntityServiceTest.getPersonsByLastName("Vasseron"), hasSize(1));
     assertThat(basicJpaEntityServiceTest.getPersonsByLastName("Thibaut"), hasSize(0));
   }
 
   @Test
-  public void getPersonsByFirstName() {
+  void getPersonsByFirstName() {
     assertThat(basicJpaEntityServiceTest.getPersonsByFirstName("Thibaut"), notNullValue());
     assertThat(basicJpaEntityServiceTest.getPersonsByFirstName("Vasseron"), nullValue());
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void getPersonsByFirstNameNotUnique() {
-    basicJpaEntityServiceTest.getPersonsByFirstName("firstName");
+  @Test
+  void getPersonsByFirstNameNotUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      basicJpaEntityServiceTest.getPersonsByFirstName("firstName");
+    });
   }
 
   @Test
-  public void getAnimalsOfPersonByLastName() {
+  void getAnimalsOfPersonByLastName() {
     assertThat(basicJpaEntityServiceTest.getAnimalsByLastNameOfPerson("Vasseron"), hasSize(2));
     assertThat(basicJpaEntityServiceTest.getAnimalsByLastNameOfPerson("vasseron"), hasSize(0));
     assertThat(basicJpaEntityServiceTest.getPersonsByLastName("Martin"), hasSize(1));
@@ -420,18 +382,20 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getAnimalsByName() {
+  void getAnimalsByName() {
     assertThat(basicJpaEntityServiceTest.getAnimalsByName("Titi"), notNullValue());
     assertThat(basicJpaEntityServiceTest.getAnimalsByName("titi"), nullValue());
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void getAnimalsByNameNotUnique() {
-    basicJpaEntityServiceTest.getAnimalsByName("name");
+  @Test
+  void getAnimalsByNameNotUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      basicJpaEntityServiceTest.getAnimalsByName("name");
+    });
   }
 
   @Test
-  public void getAnimalsByType() {
+  void getAnimalsByType() {
     assertThat(basicJpaEntityServiceTest.getAnimalsByType(AnimalTypeBasicEntity.bird),
         hasSize(1));
     assertThat(basicJpaEntityServiceTest.getAnimalsByType(AnimalTypeBasicEntity.frog),
@@ -439,7 +403,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void getPersonsHaveTypeOfAnimal() {
+  void getPersonsHaveTypeOfAnimal() {
     assertThat(basicJpaEntityServiceTest.getPersonsHaveTypeOfAnimal(AnimalTypeBasicEntity.bird),
         hasSize(1));
     assertThat(basicJpaEntityServiceTest.getPersonsHaveTypeOfAnimal(AnimalTypeBasicEntity.frog),
@@ -447,7 +411,7 @@ public class BasicJpaEntityRepositoryIT {
   }
 
   @Test
-  public void deleteAnimalsByType() {
+  void deleteAnimalsByType() {
     var animalBasicEntities = basicJpaEntityServiceTest.getAnimalsByType(AnimalTypeBasicEntity.cat);
     assertThat(animalBasicEntities, not(empty()));
     assertThat(animalBasicEntities.size(), is(2));

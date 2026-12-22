@@ -24,16 +24,11 @@
 
 package org.silverpeas.core.persistence.jdbc.bean;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -51,34 +46,21 @@ import static org.silverpeas.core.persistence.jdbc.bean.BeanCriteria.OPERATOR.*;
  * Integration tests on the {@link SilverpeasBeanDAO} operations.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
+@IntegrationTest
+@ModifiesData({"create-table.sql", "test-dao-dataset.sql"})
 @SuppressWarnings("deprecation")
-public class SilverpeasBeanDAOIT {
-
-  private static final String TABLE_CREATION_SCRIPT = "create-table.sql";
-  private static final String DATASET_SQL_SCRIPT = "test-dao-dataset.sql";
+class SilverpeasBeanDAOIT {
 
   private SilverpeasBeanDAO<PersonBean> dao;
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT)
-      .loadInitialDataSetFrom(DATASET_SQL_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(SilverpeasBeanDAOIT.class)
-        .addPackages(true, "org.silverpeas.core.persistence.jdbc.bean")
-        .build();
-  }
-
-  @Before
-  public void setUpDAO() throws PersistenceException {
+  @BeforeEach
+  void setUpDAO() throws PersistenceException {
     dao = SilverpeasBeanDAOFactory.getDAO(PersonBean.class);
     assertThat(dao, is(notNullValue()));
   }
 
   @Test
-  public void getAnExistingPerson() throws PersistenceException {
+  void getAnExistingPerson() throws PersistenceException {
     PersonPK pk = new PersonPK("1");
     PersonBean actual = dao.findByPrimaryKey(pk);
     assertThat(actual, is(notNullValue()));
@@ -90,14 +72,14 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeAnExistingPerson() throws PersistenceException {
+  void removeAnExistingPerson() throws PersistenceException {
     PersonPK pk = new PersonPK("1");
     dao.remove(pk);
     assertThat(isPersonExists(pk), is(false));
   }
 
   @Test
-  public void removeAnExistingPersonByItsName() throws PersistenceException {
+  void removeAnExistingPersonByItsName() throws PersistenceException {
     dao.removeBy(BeanCriteria.addCriterion("firstName", "John"));
     assertThat(isPersonExists(new PersonPK("1")), is(false));
     assertThat(isPersonExists(new PersonPK("2")), is(true));
@@ -106,7 +88,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeAnExistingPersonByItsAddress() throws PersistenceException {
+  void removeAnExistingPersonByItsAddress() throws PersistenceException {
     PersonPK pk = new PersonPK("1");
     dao.removeBy(BeanCriteria.addCriterion("address", LIKE, "%Tooper%"));
     assertThat(isPersonExists(pk), is(false));
@@ -116,7 +98,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeAnExistingPersonByItsNameAndAddress() throws PersistenceException {
+  void removeAnExistingPersonByItsNameAndAddress() throws PersistenceException {
     dao.removeBy(BeanCriteria.addCriterion("firstName", "John")
         .and("address", LIKE, "%Tooper%"));
     assertThat(isPersonExists(new PersonPK("1")), is(false));
@@ -126,7 +108,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeAnExistingPersonByItsNameOrAddress() throws PersistenceException {
+  void removeAnExistingPersonByItsNameOrAddress() throws PersistenceException {
     dao.removeBy(BeanCriteria.addCriterion("firstName", "Toto")
         .or("address", LIKE, "%Tooper%"));
     assertThat(isPersonExists(new PersonPK("1")), is(false));
@@ -136,7 +118,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeExistingPersonsByItsAge() throws PersistenceException {
+  void removeExistingPersonsByItsAge() throws PersistenceException {
     dao.removeBy(BeanCriteria.addCriterion("age", GREATER_OR_EQUAL, 26));
     assertThat(isPersonExists(new PersonPK("1")), is(false));
     assertThat(isPersonExists(new PersonPK("2")), is(false));
@@ -145,7 +127,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeAllPersons() throws PersistenceException {
+  void removeAllPersons() throws PersistenceException {
     dao.removeBy(BeanCriteria.emptyCriteria());
     assertThat(isPersonExists(new PersonPK("1")), is(false));
     assertThat(isPersonExists(new PersonPK("2")), is(false));
@@ -154,7 +136,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removeSomePersons() throws PersistenceException {
+  void removeSomePersons() throws PersistenceException {
     dao.removeBy(BeanCriteria.addCriterion("id", IN, List.of(1, 2, 3)));
     assertThat(isPersonExists(new PersonPK("1")), is(false));
     assertThat(isPersonExists(new PersonPK("2")), is(false));
@@ -163,7 +145,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void removePersonsInAlpesJUGAsso() throws PersistenceException {
+  void removePersonsInAlpesJUGAsso() throws PersistenceException {
     dao.removeBy(BeanCriteria.emptyCriteria().andSubQuery("id", IN,
         "personId FROM SB_Membership", BeanCriteria.addCriterion("assoId", 1)));
     assertThat(isPersonExists(new PersonPK("3")), is(false));
@@ -173,7 +155,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findAnExistingPersonByItsName() throws PersistenceException {
+  void findAnExistingPersonByItsName() throws PersistenceException {
     var persons = new ArrayList<>(dao.findBy(BeanCriteria.addCriterion("firstName",
         "John")));
     assertThat(persons.size(), is(1));
@@ -182,7 +164,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findAnExistingPersonByItsAddress() throws PersistenceException {
+  void findAnExistingPersonByItsAddress() throws PersistenceException {
     var persons = new ArrayList<>(dao.findBy(BeanCriteria.addCriterion("address", LIKE,
         "%Tooper%")));
     assertThat(persons.size(), is(1));
@@ -191,7 +173,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findAnExistingPersonByItsNameAndAddress() throws PersistenceException {
+  void findAnExistingPersonByItsNameAndAddress() throws PersistenceException {
     var persons = new ArrayList<>(dao.findBy(BeanCriteria.addCriterion("firstName", "John")
         .and("address", LIKE, "%Tooper%")));
     assertThat(persons.size(), is(1));
@@ -201,7 +183,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findAnExistingPersonByItsNameOrAddress() throws PersistenceException {
+  void findAnExistingPersonByItsNameOrAddress() throws PersistenceException {
     BeanCriteria criteria = BeanCriteria.addCriterion("firstName", "Toto")
         .or("address", LIKE, "%Tooper%");
     criteria.setAscOrderBy("id");
@@ -212,7 +194,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findAnExistingPersonByItsAge() throws PersistenceException {
+  void findAnExistingPersonByItsAge() throws PersistenceException {
     var criteria = BeanCriteria.addCriterion("age", 26);
     var persons = new ArrayList<>(dao.findBy(criteria));
     assertThat(persons.size(), is(1));
@@ -220,7 +202,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findExistingPersonsByTheirAge() throws PersistenceException {
+  void findExistingPersonsByTheirAge() throws PersistenceException {
     var criteria = BeanCriteria.addCriterion("age", GREATER_OR_EQUAL, 26);
     criteria.setAscOrderBy("id");
     var persons = new ArrayList<>(dao.findBy(criteria));
@@ -231,7 +213,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findAllExistingPersons() throws PersistenceException {
+  void findAllExistingPersons() throws PersistenceException {
     var criteria = BeanCriteria.emptyCriteria();
     criteria.setAscOrderBy("id");
     var persons = new ArrayList<>(dao.findBy(criteria));
@@ -243,7 +225,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findSomeExistingPersons() throws PersistenceException {
+  void findSomeExistingPersons() throws PersistenceException {
     var criteria = BeanCriteria.addCriterion("id", IN, List.of(1, 2, 3));
     criteria.setAscOrderBy("id");
     var persons = new ArrayList<>(dao.findBy(criteria));
@@ -254,7 +236,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findExistingPersonsInAlpesJUGAsso() throws PersistenceException {
+  void findExistingPersonsInAlpesJUGAsso() throws PersistenceException {
     var criteria = BeanCriteria.emptyCriteria().andSubQuery("id", IN,
         "personId FROM SB_Membership", BeanCriteria.addCriterion("assoId", 1));
     criteria.setAscOrderBy("id");
@@ -265,7 +247,7 @@ public class SilverpeasBeanDAOIT {
   }
 
   @Test
-  public void findExistingPersonsByAgeRangeAndBySomeNames() throws PersistenceException {
+  void findExistingPersonsByAgeRangeAndBySomeNames() throws PersistenceException {
     var criteria = BeanCriteria.addCriterion("age", GREATER_OR_EQUAL, 26)
             .and(BeanCriteria.addCriterion("firstName", "John").or("firstName", "Toto"));
     criteria.setAscOrderBy("id");

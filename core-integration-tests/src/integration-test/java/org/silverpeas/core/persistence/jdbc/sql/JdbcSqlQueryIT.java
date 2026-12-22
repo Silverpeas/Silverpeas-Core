@@ -23,21 +23,14 @@
  */
 package org.silverpeas.core.persistence.jdbc.sql;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Insert;
-import com.ninja_squad.dbsetup.operation.Operation;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.concurrent.ManagedThreadFactory;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.Transaction;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.Database;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -51,44 +44,27 @@ import java.util.logging.Logger;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery.*;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
 /**
  * Integration tests on the different features exposed by the {@link JdbcSqlQuery} technical class.
  */
-@RunWith(Arquillian.class)
-public class JdbcSqlQueryIT {
+@IntegrationTest
+@ModifiesData("jdbc-sql-query-data-set.sql")
+class JdbcSqlQueryIT {
 
-  public static final Operation TABLES_CREATION = Operations
-      .sql("CREATE TABLE a_table (id int8 PRIMARY KEY NOT NULL, val varchar(50) NOT NULL)");
-  public static final Operation TABLE_SET_UP;
-
-  private final static long NB_ROW_AT_BEGINNING = 100L;
-
-  static {
-    Insert.Builder insertBuilder = Operations.insertInto("a_table").columns("id", "val");
-    for (long l = 0; l < NB_ROW_AT_BEGINNING; l++) {
-      insertBuilder.values(l, "value_" + l);
-    }
-    TABLE_SET_UP = insertBuilder.build();
-  }
+  /**
+   * The rows of the table of the dedicated data set.
+   */
+  private static final long NB_ROW_AT_BEGINNING = 100L;
 
   @Resource
   private ManagedThreadFactory managedThreadFactory;
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom("create_table_favorit_space.sql")
-      .loadInitialDataSetFrom(TABLES_CREATION, TABLE_SET_UP);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(JdbcSqlQueryIT.class)
-        .build();
-  }
-
   @Test
-  public void deletionCommitWithExceptionAfterTransaction() throws Exception {
+  void deletionCommitWithExceptionAfterTransaction() throws Exception {
     List<String> result = executeMultiThreadedOperations(false);
     assertThat(String.join(System.lineSeparator(), result), is(String.join(System.lineSeparator(),
         "DELETION PROCESS - In transaction",
@@ -100,9 +76,8 @@ public class JdbcSqlQueryIT {
         "VERIFICATION PROCESS - AFTER TRANSACTION - 0 line(s)")));
   }
 
-
   @Test
-  public void deletionRollbackWithExceptionDuringTransaction() throws Exception {
+  void deletionRollbackWithExceptionDuringTransaction() throws Exception {
     List<String> result = executeMultiThreadedOperations(true);
     assertThat(String.join(System.lineSeparator(), result), is(String.join(System.lineSeparator(),
         "DELETION PROCESS - In transaction",
@@ -125,9 +100,9 @@ public class JdbcSqlQueryIT {
     Thread deletionProcess = managedThreadFactory.newThread(() -> {
       try {
         Transaction.performInOne(() -> {
-          try (final Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread()) {
+          try (final Connection connection = Database.openConnection()) {
             Transaction.performInOne(() -> {
-              try (Connection otherConnection = dbSetupRule.getSafeConnectionFromDifferentThread()) {
+              try (Connection otherConnection = Database.openConnection()) {
                 // Just opening two connections for pleasure :-)
                 awaitUntil(50, MILLISECONDS);
                 synchronized (monitorOfVerification) {
@@ -216,7 +191,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectCountVerifications() throws SQLException {
+  void selectCountVerifications() throws SQLException {
     assertThat(countAll().from("a_table").execute(), is(NB_ROW_AT_BEGINNING));
     assertThat(countAll().from("a_table").where("id != ?", 8).execute(),
         is(NB_ROW_AT_BEGINNING - 1));
@@ -225,7 +200,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectAll() throws SQLException {
+  void selectAll() throws SQLException {
     List<Pair<Long, String>> rows =
         select("* from a_table").execute(new TableResultProcess());
     long l = 0;
@@ -241,13 +216,15 @@ public class JdbcSqlQueryIT {
     assertThat(rows, hasSize(resultLimit));
   }
 
-  @Test(expected = IllegalArgumentException.class)
-  public void selectAllButUsingUnique() throws SQLException {
-    select("* from a_table").executeUnique(new TableResultProcess());
+  @Test
+  void selectAllButUsingUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      select("* from a_table").executeUnique(new TableResultProcess());
+    });
   }
 
   @Test
-  public void selectOneParameter() throws SQLException {
+  void selectOneParameter() throws SQLException {
     List<Pair<Long, String>> rows = select("*").from("a_table").where("id = ?", 30)
         .execute(new TableResultProcess());
     assertThat(rows, hasSize(1));
@@ -260,7 +237,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectUsingOneAppendParameter() throws SQLException {
+  void selectUsingOneAppendParameter() throws SQLException {
     List<Pair<Long, String>> rows =
         select("*").from("a_table").where("id = ?", 26).execute(new TableResultProcess());
     assertThat(rows, hasSize(1));
@@ -270,7 +247,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectUsingTwoAppendParametersAndAppendListOfParameters() throws SQLException {
+  void selectUsingTwoAppendParametersAndAppendListOfParameters() throws SQLException {
     JdbcSqlQuery sqlQuery = select("*").from("a_table").where("id = ?", 26)
       .or("LENGTH(val) <= ?", 7)
       .or("id").in(38, 39, 40);
@@ -279,7 +256,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectUsingAppendListOfParameters() throws SQLException {
+  void selectUsingAppendListOfParameters() throws SQLException {
     List<Pair<Long, String>> rows =
         select("*").from("a_table").where("id").in(38, 39, 40).execute(new TableResultProcess());
     assertThat(rows, hasSize(3));
@@ -311,7 +288,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectWithOffsetAndLimitAll() throws SQLException {
+  void selectWithOffsetAndLimitAll() throws SQLException {
     List<Pair<Long, String>> rows = select("*").from("a_table").where("val like ?", "%0")
         .orderBy("id desc").execute(new TableResultProcess());
     assertThat(rows, hasSize(10));
@@ -339,7 +316,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void selectWithAnOffsetBeyondTheSelectedRows() throws SQLException {
+  void selectWithAnOffsetBeyondTheSelectedRows() throws SQLException {
     // no row at all is selected: the scrolling to the offset must not fail
     List<Pair<Long, String>> rows = select("*").from("a_table").where("val like ?", "no_value%")
         .orderBy("id desc")
@@ -359,7 +336,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void createRowUsingAppendSaveParameter() {
+  void createRowUsingAppendSaveParameter() {
     assertThat(getTableLines(), hasSize(100));
     JdbcSqlQuery insertSqlQuery = JdbcSqlQuery.insertInto("a_table");
     insertSqlQuery.withInsertParam("id", 200);
@@ -374,7 +351,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void updateTwoRowsFromThreeUpdatesUsingAppendSaveParameter() {
+  void updateTwoRowsFromThreeUpdatesUsingAppendSaveParameter() {
     assertThat(getTableLines().get(0), is("0@value_0"));
     assertThat(getTableLines().get(26), is("26@value_26"));
     assertThat(getTableLines().get(38), is("38@value_38"));
@@ -404,7 +381,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void updateTwoRowsFromThreeUpdatesUsingAppendSaveParameterWithExistingConnection() {
+  void updateTwoRowsFromThreeUpdatesUsingAppendSaveParameterWithExistingConnection() {
     assertThat(getTableLines().get(0), is("0@value_0"));
     assertThat(getTableLines().get(26), is("26@value_26"));
     assertThat(getTableLines().get(38), is("38@value_38"));
@@ -422,7 +399,7 @@ public class JdbcSqlQueryIT {
     thirdInsertSqlQuery.where("id = ?", 200);
 
     Transaction.performInOne(() -> {
-      try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread()) {
+      try (Connection connection = Database.openConnection()) {
         long updateCount = JdbcSqlExecutorProvider.getJdbcSqlExecutor()
             .executeModify(connection, firstInsertSqlQuery, secondInsertSqlQuery,
                 thirdInsertSqlQuery);
@@ -437,7 +414,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void deleteRows() {
+  void deleteRows() {
     assertThat(getTableLines(), hasSize(100));
     Transaction.performInOne(() -> {
       long deleteCount = deleteFrom("a_table").where("LENGTH(val) <= ?", 7).execute();
@@ -448,7 +425,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void dropTableA() throws SQLException {
+  void dropTableA() throws SQLException {
     assertThat(countAll().from("INFORMATION_SCHEMA.TABLES").where("lower(TABLE_NAME) = ?", "a_table")
         .execute(), is(1L));
     Transaction.performInOne(() -> {
@@ -460,7 +437,7 @@ public class JdbcSqlQueryIT {
   }
 
   @Test
-  public void createTableB() throws SQLException {
+  void createTableB() throws SQLException {
     assertThat(countAll().from("INFORMATION_SCHEMA.TABLES").where("lower(TABLE_NAME) = ?", "b_table")
         .execute(), is(0L));
     Transaction.performInOne(() -> {
@@ -480,7 +457,7 @@ public class JdbcSqlQueryIT {
    * @return the content of a_table.
    */
   private List<String> getTableLines() {
-    try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread();
+    try (Connection connection = Database.openConnection();
          PreparedStatement statement = connection
              .prepareStatement("SELECT * FROM a_table ORDER BY id");
          ResultSet resultSet = statement.executeQuery()) {
