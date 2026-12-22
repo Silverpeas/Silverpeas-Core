@@ -89,6 +89,14 @@ INSERT INTO st_spaceuserrole_group_rel (spaceUserRoleId, groupId) VALUES (4, 1);
 INSERT INTO st_spaceuserrole_user_rel (spaceUserRoleId, userId) VALUES (5, 4);
 
 /**
+ * API tokens of some users, to call the REST web services (see CommonDataSet)
+ */
+INSERT INTO st_token (id, tokenType, resourceId, token, saveCount, saveDate)
+    VALUES (1, 'USER', '4', 'cf2c6a0a4cbb4bb4a1d4a6d1e8f5b4c4', 1, '2013-02-11 00:00:00.000');
+INSERT INTO st_token (id, tokenType, resourceId, token, saveCount, saveDate)
+    VALUES (2, 'USER', '3', '5d1f3b5e8a0c4e2f9b7d6c4a2e0f8b6d', 1, '2013-02-11 00:00:00.000');
+
+/**
  * Last Unique Id for tables used in tests
  */
 INSERT INTO uniqueid (maxid, tableName) VALUES (2, 'domainsp_group');
@@ -97,3 +105,4 @@ INSERT INTO uniqueid (maxid, tableName) VALUES (7, 'domainsp_user');
 INSERT INTO uniqueid (maxid, tableName) VALUES (7, 'st_user');
 INSERT INTO uniqueid (maxid, tableName) VALUES (4, 'st_space');
 INSERT INTO uniqueid (maxid, tableName) VALUES (5, 'st_spaceuserrole');
+INSERT INTO uniqueid (maxid, tableName) VALUES (2, 'st_token');
