@@ -68,6 +68,11 @@ class TestDataIT {
   private static final int LISA = 1000;
   private static final int HOMER = 4;
   private static final String HOMER_LAST_NAME = "Homer";
+  /**
+   * A user of the common data set renamed by the dedicated data set.
+   */
+  private static final int BART = 5;
+  private static final String BART_LAST_NAME = "Bart";
   private static final String SIMPSON = "Simpson";
   private static final String INSTANCE = "kmelia42";
   /**
@@ -83,15 +88,17 @@ class TestDataIT {
   void theCommonDataSetIsLoadedAndTheCachesAreUpToDate() throws SQLException, AdminException {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET));
     assertThat(admin.getUserDetail(String.valueOf(HOMER)).getLastName(), is(HOMER_LAST_NAME));
+    assertThat(admin.getUserDetail(String.valueOf(BART)).getLastName(), is(BART_LAST_NAME));
   }
 
   @Test
   @Order(2)
   @ModifiesData("test-data-set.sql")
   void aDedicatedDataSetIsLoadedOnTopOfTheCommonOne() throws SQLException, RepositoryException,
-      IOException {
+      IOException, AdminException {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET + 1));
     assertThat(lastNameOfUser(LISA), is(SIMPSON));
+    assertThat(admin.getUserDetail(String.valueOf(BART)).getLastName(), is(SIMPSON));
     assertThat(tableExists(OWN_TABLE), is(true));
 
     Transaction.performInOne(() ->

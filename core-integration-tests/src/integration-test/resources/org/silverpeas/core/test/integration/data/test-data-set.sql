@@ -5,6 +5,11 @@ INSERT INTO st_user (id, domainId, specificId, lastName, login, accessLevel, sta
     VALUES (1000, 0, '1000', 'Simpson', 'lisa', 'U', 'VALID', '2013-02-11 00:00:00.000');
 
 /**
+ * A user of the common data set modified for the test.
+ */
+UPDATE st_user SET lastName = 'Simpson' WHERE id = 5;
+
+/**
  * A table out of the production schema, as some tests need: it is dropped with the restoration of
  * the common data set.
  */
