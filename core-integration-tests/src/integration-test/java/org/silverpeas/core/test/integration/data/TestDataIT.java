@@ -30,10 +30,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
+import org.silverpeas.core.jcr.JCRSession;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
 import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.util.file.FileRepositoryManager;
 
+import javax.jcr.RepositoryException;
+import javax.jcr.nodetype.NodeType;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -41,8 +48,8 @@ import static org.hamcrest.Matchers.is;
 
 /**
  * Integration tests on the management of the data by {@link TestDataExtension}. The tests are
- * ordered: a test modifying the data is followed by a test checking the common data set is
- * restored.
+ * ordered: a test modifying the data (database, JCR, files) is followed by a test checking the
+ * common data set is restored and the content repositories emptied.
  *
  * @author mmoquillon
  */
@@ -54,6 +61,7 @@ class TestDataIT {
   private static final int HOMER = 4;
   private static final String HOMER_LAST_NAME = "Homer";
   private static final String SIMPSON = "Simpson";
+  private static final String INSTANCE = "kmelia42";
 
   @Inject
   private Administration admin;
@@ -68,7 +76,8 @@ class TestDataIT {
   @Test
   @Order(2)
   @ModifiesData("test-data-set.sql")
-  void aDedicatedDataSetIsLoadedOnTopOfTheCommonOne() throws SQLException {
+  void aDedicatedDataSetIsLoadedOnTopOfTheCommonOne() throws SQLException, RepositoryException,
+      IOException {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET + 1));
     assertThat(lastNameOfUser(6), is(SIMPSON));
 
@@ -76,15 +85,41 @@ class TestDataIT {
         JdbcSqlQuery.update("st_user").withUpdateParam("lastName", SIMPSON).where("id = ?", HOMER)
             .execute());
     assertThat(lastNameOfUser(HOMER), is(SIMPSON));
+
+    addJcrFolderOf(INSTANCE);
+    assertThat(jcrFolderExistsFor(INSTANCE), is(true));
+    Path file = uploadDirectoryOf(INSTANCE).resolve("file.txt");
+    Files.createDirectories(file.getParent());
+    Files.writeString(file, "content");
+    assertThat(Files.exists(file), is(true));
   }
 
   @Test
   @Order(3)
   void theCommonDataSetIsRestoredAfterATestModifyingTheData()
-      throws SQLException, AdminException {
+      throws SQLException, AdminException, RepositoryException {
     assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET));
     assertThat(lastNameOfUser(HOMER), is(HOMER_LAST_NAME));
     assertThat(admin.getUserDetail(String.valueOf(HOMER)).getLastName(), is(HOMER_LAST_NAME));
+    assertThat(jcrFolderExistsFor(INSTANCE), is(false));
+    assertThat(Files.exists(uploadDirectoryOf(INSTANCE)), is(false));
+  }
+
+  private static void addJcrFolderOf(String instanceId) throws RepositoryException {
+    try (JCRSession session = JCRSession.openSystemSession()) {
+      session.getRootNode().addNode(instanceId, NodeType.NT_FOLDER);
+      session.save();
+    }
+  }
+
+  private static boolean jcrFolderExistsFor(String instanceId) throws RepositoryException {
+    try (JCRSession session = JCRSession.openSystemSession()) {
+      return session.getRootNode().hasNode(instanceId);
+    }
+  }
+
+  private static Path uploadDirectoryOf(String instanceId) {
+    return Path.of(FileRepositoryManager.getAbsolutePath(instanceId));
   }
 
   private static long countUsers() throws SQLException {

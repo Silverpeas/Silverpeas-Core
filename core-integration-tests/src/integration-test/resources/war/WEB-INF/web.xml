@@ -34,4 +34,7 @@
   <listener>
     <listener-class>org.silverpeas.core.test.integration.IIOProviderContextListener</listener-class>
   </listener>
+  <listener>
+    <listener-class>org.silverpeas.core.test.integration.JcrRepositoryInitialization</listener-class>
+  </listener>
 </web-app>
