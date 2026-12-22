@@ -1,0 +1,217 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.silverpeas.core.test.integration.data;
+
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The database of the integration tests: an in-memory H2 database of WildFly, shared by all the
+ * tests of the deployment.
+ * <p>
+ * The common schema and the common data set are loaded once, before the first test of the
+ * deployment. A test modifying the data loads its own data set on top of the common one, and the
+ * common data set is restored after it.
+ * </p>
+ * <p>
+ * The tables of the persistent scheduler (Quartz) are never dropped, as the scheduler is started
+ * with the deployment: they are only emptied.
+ * </p>
+ *
+ * @author mmoquillon
+ */
+public final class TestDatabase {
+
+  private static final String DATA_SOURCE = "java:/datasources/silverpeas";
+  private static final String QUARTZ_TABLE_PREFIX = "QRTZ_";
+  /**
+   * The tables of Quartz to empty, ordered so that their emptying doesn't violate any of their
+   * foreign keys. QRTZ_LOCKS isn't listed: it is the row-based semaphore of the scheduler, whose
+   * rows are managed by Quartz itself.
+   */
+  private static final List<String> QUARTZ_TABLES =
+      List.of("QRTZ_FIRED_TRIGGERS", "QRTZ_SIMPLE_TRIGGERS", "QRTZ_SIMPROP_TRIGGERS",
+          "QRTZ_CRON_TRIGGERS", "QRTZ_BLOB_TRIGGERS", "QRTZ_TRIGGERS", "QRTZ_JOB_DETAILS",
+          "QRTZ_CALENDARS", "QRTZ_PAUSED_TRIGGER_GRPS", "QRTZ_SCHEDULER_STATE");
+  private static final List<String> COMMON_SCHEMA =
+      List.of("/dbsetup_default_tables.sql", "/common-data/schema/admin.sql");
+  private static final List<String> COMMON_DATA_SET = List.of("/common-data/data-set/admin.sql");
+
+  private static boolean commonDataSetLoaded = false;
+
+  private TestDatabase() {
+  }
+
+  /**
+   * Loads the common schema and the common data set if it isn't yet done in this deployment. The
+   * tables left by a previous deployment are dropped first.
+   *
+   * @return true if the common data set was loaded, false if it was already loaded.
+   */
+  public static synchronized boolean loadCommonDataSetIfNeeded() {
+    if (commonDataSetLoaded) {
+      return false;
+    }
+    execute(connection -> {
+      List<String> tables = getTables(connection);
+      dropTables(connection, tables);
+      emptyQuartzTables(connection, tables);
+      boolean quartzTablesExist = tables.stream().anyMatch(TestDatabase::isQuartzTable);
+      for (String script : COMMON_SCHEMA) {
+        SqlScript schema = SqlScript.read(TestDatabase.class, script);
+        run(connection, quartzTablesExist ? schema.without(TestDatabase::isQuartzConstraint) :
+            schema);
+      }
+      run(connection, COMMON_DATA_SET);
+    });
+    commonDataSetLoaded = true;
+    return true;
+  }
+
+  /**
+   * Loads the specified data sets on top of the common one.
+   *
+   * @param testClass the class of the test against the package of which the relative paths of
+   * the scripts are resolved.
+   * @param scripts the paths of the SQL scripts of the data sets.
+   */
+  public static void load(Class<?> testClass, String... scripts) {
+    execute(connection -> {
+      for (String script : scripts) {
+        run(connection, SqlScript.read(testClass, script));
+      }
+    });
+  }
+
+  /**
+   * Restores the common data set: all the tables are emptied and the common data set is loaded
+   * again. The schema is left unchanged.
+   */
+  public static void restoreCommonDataSet() {
+    execute(connection -> {
+      List<String> tables = getTables(connection);
+      try (Statement statement = connection.createStatement()) {
+        statement.execute("SET REFERENTIAL_INTEGRITY FALSE");
+        try {
+          for (String table : tables) {
+            if (!isQuartzTable(table)) {
+              statement.execute("TRUNCATE TABLE " + table + " RESTART IDENTITY");
+            }
+          }
+        } finally {
+          statement.execute("SET REFERENTIAL_INTEGRITY TRUE");
+        }
+      }
+      emptyQuartzTables(connection, tables);
+      run(connection, COMMON_DATA_SET);
+    });
+  }
+
+  private static void run(Connection connection, List<String> scripts) throws SQLException {
+    for (String script : scripts) {
+      run(connection, SqlScript.read(TestDatabase.class, script));
+    }
+  }
+
+  private static void run(Connection connection, SqlScript script) throws SQLException {
+    try (Statement statement = connection.createStatement()) {
+      for (String sql : script.statements()) {
+        try {
+          statement.execute(sql);
+        } catch (SQLException e) {
+          throw new SQLException("Error in " + script.path() + " with: " + sql, e);
+        }
+      }
+    }
+  }
+
+  private static List<String> getTables(Connection connection) throws SQLException {
+    List<String> tables = new ArrayList<>();
+    try (ResultSet rs = connection.getMetaData()
+        .getTables(connection.getCatalog(), connection.getSchema(), "%", new String[]{"TABLE"})) {
+      while (rs.next()) {
+        tables.add(rs.getString("TABLE_NAME"));
+      }
+    }
+    return tables;
+  }
+
+  private static void dropTables(Connection connection, List<String> tables) throws SQLException {
+    try (Statement statement = connection.createStatement()) {
+      for (String table : tables) {
+        if (!isQuartzTable(table)) {
+          statement.execute("DROP TABLE " + table + " CASCADE");
+        }
+      }
+    }
+  }
+
+  private static void emptyQuartzTables(Connection connection, List<String> tables)
+      throws SQLException {
+    try (Statement statement = connection.createStatement()) {
+      for (String table : QUARTZ_TABLES) {
+        if (tables.stream().anyMatch(table::equalsIgnoreCase)) {
+          statement.execute("DELETE FROM " + table);
+        }
+      }
+    }
+  }
+
+  private static boolean isQuartzTable(String table) {
+    return table.toUpperCase(Locale.ROOT).startsWith(QUARTZ_TABLE_PREFIX);
+  }
+
+  private static boolean isQuartzConstraint(String statement) {
+    return statement.toUpperCase(Locale.ROOT).startsWith("ALTER TABLE " + QUARTZ_TABLE_PREFIX);
+  }
+
+  private static void execute(SqlOperation operation) {
+    try (Connection connection = getDataSource().getConnection()) {
+      operation.execute(connection);
+    } catch (SQLException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static DataSource getDataSource() {
+    try {
+      return InitialContext.doLookup(DATA_SOURCE);
+    } catch (NamingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  @FunctionalInterface
+  private interface SqlOperation {
+    void execute(Connection connection) throws SQLException;
+  }
+}
