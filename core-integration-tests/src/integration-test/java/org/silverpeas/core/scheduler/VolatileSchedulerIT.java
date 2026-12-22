@@ -23,21 +23,13 @@
  */
 package org.silverpeas.core.scheduler;
 
-import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.scheduler.SchedulerInitializer.SchedulerType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.scheduler.trigger.CronJobTrigger;
 import org.silverpeas.core.scheduler.trigger.JobTrigger;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.kernel.logging.SilverLogger;
+import org.silverpeas.core.scheduler.trigger.TimeUnit;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import java.text.ParseException;
 import java.time.Instant;
@@ -45,12 +37,12 @@ import java.time.OffsetDateTime;
 import java.util.Calendar;
 import java.util.concurrent.Callable;
 
-import static java.time.temporal.ChronoUnit.HOURS;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * The scheduling engine in Silverpeas provides an API to get either a volatile or a persistent
@@ -62,39 +54,27 @@ import static org.junit.Assert.fail;
  * this is why a there is a great use of the scheduler event listeners in the code to perform the
  * actual jobs (instead of using a {@link Job} itself).
  * <p>
- * This integration test is about the persistent scheduler.
+ * This integration test is about the volatile scheduler.
  * </p>
  */
-@RunWith(Arquillian.class)
-public class PersistentSchedulerIT {
+@IntegrationTest
+class VolatileSchedulerIT {
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createDefaultTables();
-
-  private static final String JOB_NAME = "persistent-test";
-  @Inject
+  private static final String JOB_NAME = "test";
   private MySchedulingEventListener eventHandler;
+  private boolean isJobExecuted;
   private Scheduler scheduler = null;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(PersistentSchedulerIT.class)
-        .addSchedulingEngine()
-        .build();
-  }
-
-  @Before
-  public void setUp() {
-    SchedulerInitializer.get().init(SchedulerType.PERSISTENT);
-    scheduler = SchedulerProvider.getPersistentScheduler();
+  @BeforeEach
+  void setUp() {
+    scheduler = SchedulerProvider.getVolatileScheduler();
     assertThat(scheduler, notNullValue());
-    assertThat(eventHandler, notNullValue());
-    assertThat(scheduler.isJobScheduled(JOB_NAME), is(false));
-    eventHandler.reset();
+    eventHandler = new MySchedulingEventListener();
+    isJobExecuted = false;
   }
 
-  @After
-  public void tearDown() throws SchedulerException {
+  @AfterEach
+  void tearDown() throws Exception {
     scheduler.unscheduleJob(JOB_NAME);
   }
 
@@ -102,126 +82,164 @@ public class PersistentSchedulerIT {
    * An empty test just to check the setting up of the fixture is ok.
    */
   @Test
-  public void emptyTest() {
-    assertThat(true, is(true));
+  void emptyTest() {
+
   }
 
   @Test
-  public void schedulingAJobThatIsPerformedByAnEventListener() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusHours(1));
+  void schedulingAJobThatIsPerformedByAnEventListener()
+      throws Exception {
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
     ScheduledJob job = scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
     assertThat(job, notNullValue());
     assertThat(JOB_NAME, is(job.getName()));
-    assertThat(Instant.now().plus(1, HOURS),
+    assertThat(Instant.now().plusSeconds(1),
         greaterThanOrEqualTo(job.getNextExecutionTime().toInstant()));
   }
 
   @Test
-  public void schedulingAJobWithoutEventListener() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusHours(1));
-    ScheduledJob job = scheduler.scheduleJob(new MyJob(JOB_NAME), trigger);
+  void schedulingAJobWithoutEventListener()
+      throws Exception {
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+    ScheduledJob job = scheduler.scheduleJob(new Job(JOB_NAME) {
+      @Override
+      public void execute(JobExecutionContext context) {
+        jobExecuted();
+      }
+    }, trigger);
     assertThat(job, notNullValue());
     assertThat(JOB_NAME, is(job.getName()));
-    assertThat(Instant.now().plus(1, HOURS),
+    assertThat(Instant.now().plusSeconds(1),
         greaterThanOrEqualTo(job.getNextExecutionTime().toInstant()));
   }
 
   @Test
-  public void schedulingAJobWithAnEventListener() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusHours(1));
-    ScheduledJob job = scheduler.scheduleJob(new MyJob(JOB_NAME), trigger, eventHandler);
+  void schedulingAJobWithAnEventListener()
+      throws Exception {
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+    ScheduledJob job = scheduler.scheduleJob(new Job(JOB_NAME) {
+      @Override
+      public void execute(JobExecutionContext context) {
+        jobExecuted();
+      }
+    }, trigger, eventHandler);
     assertThat(job, notNullValue());
     assertThat(JOB_NAME, is(job.getName()));
-    assertThat(Instant.now().plus(1, HOURS),
+    assertThat(Instant.now().plusSeconds(1),
         greaterThanOrEqualTo(job.getNextExecutionTime().toInstant()));
   }
 
-  @Test(expected = SchedulerException.class)
-  public void schedulingAnAlreadyScheduledJobShouldThrowASchedulerException() throws Exception {
-    scheduleAJob();
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusHours(1));
-    scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
-  }
-
-  @Test(expected = SchedulerException.class)
-  public void schedulingAnAlreadyScheduledJobExecutionShouldThrowASchedulerException()
-      throws Exception {
-    scheduleAJob();
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusHours(1));
-    scheduler.scheduleJob(new MyJob(JOB_NAME), trigger, eventHandler);
+  @Test
+  void schedulingAnAlreadyScheduledJobShouldThrowASchedulerException() {
+    assertThrows(SchedulerException.class, () -> {
+      scheduleAJob();
+      JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+      scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
+    });
   }
 
   @Test
-  public void schedulingAtGivenTimeAJobExecutionShouldSendAnExecutionEventAtTheExpectedTime()
+  void schedulingAnAlreadyScheduledJobExecutionShouldThrowASchedulerException() {
+    assertThrows(SchedulerException.class, () -> {
+      scheduleAJob();
+      JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+      scheduler.scheduleJob(new Job(JOB_NAME) {
+
+        @Override
+        public void execute(JobExecutionContext context) {
+          jobExecuted();
+        }
+      }, trigger, eventHandler);
+    });
+  }
+
+  @Test
+  void schedulingEveryTimeAJobExecutionShouldSendAnExecutionEventAtTheExpectedTime()
       throws Exception {
-    SilverLogger.getLogger(this)
-        .info(
-            "scheduling at given time a job execution should send an execution event at the " +
-                "expected time");
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusSeconds(30));
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
-    await().pollInterval(5, SECONDS).atMost(44, SECONDS).until(eventHandlingCompleted());
+    await().atMost(2, SECONDS).until(eventHandlingCompleted());
     assertThat(eventHandler.isJobFired(), is(true));
     assertThat(eventHandler.isJobSucceeded(), is(true));
   }
 
   @Test
-  public void schedulingAJobInThePastShouldFireIt() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().minusDays(1));
-    scheduler.scheduleJob(new MyJob(JOB_NAME), trigger);
-    await().pollInterval(5, SECONDS).atMost(44, SECONDS).until(jobIsExecuted());
-    assertThat(isJobExecuted(), is(true));
-  }
-
-  @Test
-  public void aFailureJobExecutionShouldFireACorrespondingSchedulerEvent() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusSeconds(30));
+  void aFailureJobExecutionShouldFireACorrespondingSchedulerEvent() throws Exception {
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler.mustFail());
-    await().pollInterval(5, SECONDS).atMost(44, SECONDS).until(eventHandlingCompleted());
+    await().atMost(2, SECONDS).until(eventHandlingCompleted());
     assertThat(eventHandler.isJobFired(), is(true));
     assertThat(eventHandler.isJobSucceeded(), is(false));
   }
 
   @Test
-  public void schedulingAJobWithoutEventListenerShouldRunThatJobAtTheExpectedTime()
+  void schedulingAJobWithoutEventListenerShouldRunThatJobAtTheExpectedTime()
       throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusSeconds(30));
-    scheduler.scheduleJob(new MyJob(JOB_NAME), trigger);
-    await().pollInterval(5, SECONDS).atMost(44, SECONDS).until(jobIsExecuted());
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+    scheduler.scheduleJob(new Job(JOB_NAME) {
+      @Override
+      public void execute(JobExecutionContext context) {
+        jobExecuted();
+      }
+    }, trigger);
+    await().atMost(2, SECONDS).until(jobIsExecuted());
     assertThat(isJobExecuted(), is(true));
   }
 
   @Test
-  public void aFailureJobShouldFireACorrespondingSchedulerEvent() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusSeconds(30));
-    scheduler.scheduleJob(new MyFailureJob(JOB_NAME), trigger, eventHandler);
-    await().pollInterval(5, SECONDS).atMost(44, SECONDS).until(eventHandlingCompleted());
-    assertThat(eventHandler.isJobFired(), is(true));
+  void aFailureJobShouldFireACorrespondingSchedulerEvent() throws Exception {
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+    scheduler.scheduleJob(new Job(JOB_NAME) {
+      @Override
+      public void execute(JobExecutionContext context) {
+        throw new UnsupportedOperationException("Not supported yet.");
+      }
+    }, trigger, eventHandler);
+    await().atMost(2, SECONDS).until(eventHandlingCompleted());
     assertThat(eventHandler.isJobSucceeded(), is(false));
   }
 
   @Test
-  public void schedulingAtGivenTimeAJobShouldRunThatJobAtTheExpectedTime() throws Exception {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusSeconds(30));
-    scheduler.scheduleJob(new MyJob(JOB_NAME), trigger, eventHandler);
-    await().pollInterval(5, SECONDS).atMost(44, SECONDS).until(jobIsExecuted());
+  void schedulingEveryTimeAJobShouldRunThatJobAtTheExpectedTime() throws Exception {
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
+    scheduler.scheduleJob(new Job(JOB_NAME) {
+      @Override
+      public void execute(JobExecutionContext context) {
+        jobExecuted();
+      }
+    }, trigger, eventHandler);
+    await().atMost(3, SECONDS).until(jobIsExecuted());
     assertThat(eventHandler.isJobSucceeded(), is(true));
   }
 
   @Test
-  public void schedulingWithDayOfMonthAndDayOfWeekBothSetShouldThrowAnException() {
+  void schedulingAJobInThePastShouldFireIt() throws Exception {
+    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().minusDays(1));
+    scheduler.scheduleJob(new Job(JOB_NAME) {
+      @Override
+      public void execute(JobExecutionContext context) {
+        jobExecuted();
+      }
+    }, trigger, eventHandler);
+    await().atMost(1, SECONDS).until(jobIsExecuted());
+    assertThat(eventHandler.isJobSucceeded(), is(true));
+  }
+
+  @Test
+  void schedulingWithDayOfMonthAndDayOfWeekBothSetShouldThrowAnException() {
     try {
       String cron = "* * 24 * 3";
       JobTrigger.triggerAt(cron);
       fail("A SchedulerException should be thrown!");
     } catch (ParseException ex) {
-      assertThat("Support for specifying both a day-of-week AND a day-of-month parameter is not " +
-          "implemented.", is(ex.getMessage()));
+      assertThat(
+          "Support for specifying both a day-of-week AND a day-of-month parameter is not " +
+              "implemented.", is(ex.getMessage()));
     }
   }
 
   @Test
-  public void aScheduledJobShouldBeFound() throws Exception {
+  void aScheduledJobShouldBeFound() throws Exception {
     Calendar calendar = Calendar.getInstance();
     calendar.add(Calendar.MINUTE, 1);
     int minute = calendar.get(Calendar.MINUTE);
@@ -233,7 +251,7 @@ public class PersistentSchedulerIT {
   }
 
   @Test
-  public void aScheduledJobAtAGivenTimeInEveryDayShouldBeFound() throws Exception {
+  void aScheduledJobAtAGivenTimeInEveryDayShouldBeFound() throws Exception {
     String cron = "0 5 * * *";
     JobTrigger trigger = JobTrigger.triggerAt(cron);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
@@ -241,7 +259,7 @@ public class PersistentSchedulerIT {
   }
 
   @Test
-  public void aScheduledJobAtWithATwoDigitsShouldBeFound() throws Exception {
+  void aScheduledJobAtWithATwoDigitsShouldBeFound() throws Exception {
     String cron = "05 13 * * *";
     CronJobTrigger trigger = (CronJobTrigger) JobTrigger.triggerAt(cron);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
@@ -249,7 +267,7 @@ public class PersistentSchedulerIT {
   }
 
   @Test
-  public void aScheduledJobAtWhateverTheDayOfWeekShouldBeFound() throws Exception {
+  void aScheduledJobAtWhateverTheDayOfWeekShouldBeFound() throws Exception {
     String cron = "0 5 * * ?";
     JobTrigger trigger = JobTrigger.triggerAt(cron);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
@@ -257,7 +275,7 @@ public class PersistentSchedulerIT {
   }
 
   @Test
-  public void aScheduledJobAtWhateverTheDayOfMonthShouldBeFound() throws Exception {
+  void aScheduledJobAtWhateverTheDayOfMonthShouldBeFound() throws Exception {
     String cron = "0 5 ? * *";
     JobTrigger trigger = JobTrigger.triggerAt(cron);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
@@ -265,28 +283,29 @@ public class PersistentSchedulerIT {
   }
 
   @Test
-  public void aScheduledJobAtASpecificDayOfWeekShouldBeFound() throws Exception {
+  void aScheduledJobAtASpecificDayOfWeekShouldBeFound() throws Exception {
     String cron = "0 5 * * 6";
     JobTrigger trigger = JobTrigger.triggerAt(cron);
     scheduler.scheduleJob(JOB_NAME, trigger, eventHandler);
     assertThat(scheduler.isJobScheduled(JOB_NAME), is(true));
   }
 
-  @Test(expected = ParseException.class)
-  public void aScheduledJobAtWhateverTheDayOfWeekAndMonthShouldThrowAnException() throws Exception {
-    String cron = "0 5 ? * ?";
-    JobTrigger.triggerAt(cron);
+  @Test
+  void aScheduledJobAtWhateverTheDayOfWeekAndMonthShouldThrowAnException() {
+    assertThrows(ParseException.class, () -> {
+      String cron = "0 5 ? * ?";
+      JobTrigger.triggerAt(cron);
+    });
   }
 
   @Test
-  public void aNonScheduledJobShouldBeNotFound() {
+  void aNonScheduledJobShouldBeNotFound() {
     assertThat(scheduler.isJobScheduled(JOB_NAME), is(false));
   }
 
   @Test
-  public void unscheduleANonScheduledJobShouldDoesNothing() throws Exception {
+  void unscheduleANonScheduledJobShouldDoesNothing() throws Exception {
     scheduler.unscheduleJob(JOB_NAME);
-    assertThat(true, is(true));
   }
 
   /**
@@ -308,8 +327,20 @@ public class PersistentSchedulerIT {
     return () -> eventHandler.isCompleted();
   }
 
-  private boolean isJobExecuted() {
-    return TestJobExecutionContext.get().isJobExecuted();
+  /**
+   * Sets the job as executed.
+   */
+  protected void jobExecuted() {
+    isJobExecuted = true;
+  }
+
+  /**
+   * Is the job executed?
+   *
+   * @return true if the job has been executed. False otherwise.
+   */
+  protected boolean isJobExecuted() {
+    return isJobExecuted;
   }
 
   /**
@@ -317,9 +348,9 @@ public class PersistentSchedulerIT {
    * the job scheduling throw an exception, then the fixture will fail.
    */
   protected void scheduleAJob() {
-    JobTrigger trigger = JobTrigger.triggerAt(OffsetDateTime.now().plusSeconds(30));
+    JobTrigger trigger = JobTrigger.triggerEvery(1, TimeUnit.SECOND);
     try {
-      ScheduledJob job = scheduler.scheduleJob(PersistentSchedulerIT.JOB_NAME, trigger, eventHandler);
+      ScheduledJob job = scheduler.scheduleJob(VolatileSchedulerIT.JOB_NAME, trigger, eventHandler);
       assertThat(job, notNullValue());
     } catch (SchedulerException ex) {
       fail(ex.getMessage());

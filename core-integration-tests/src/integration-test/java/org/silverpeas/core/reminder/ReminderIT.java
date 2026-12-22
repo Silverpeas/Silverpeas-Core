@@ -23,43 +23,23 @@
  */
 package org.silverpeas.core.reminder;
 
-import jakarta.annotation.Priority;
-import jakarta.enterprise.inject.Alternative;
-import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
-import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.backgroundprocess.BackgroundProcessLogger;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.contribution.model.ContributionIdentifier;
 import org.silverpeas.core.date.TimeUnit;
-import org.silverpeas.core.personalization.UserMenuDisplay;
-import org.silverpeas.core.personalization.UserPreferences;
-import org.silverpeas.core.personalization.service.DefaultPersonalizationService;
-import org.silverpeas.core.scheduler.SchedulerInitializer;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.TestDateTimes;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.kernel.logging.Level;
-import org.silverpeas.kernel.util.SystemWrapper;
 
-import java.io.File;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.Callable;
 
-import static jakarta.interceptor.Interceptor.Priority.APPLICATION;
 import static java.util.concurrent.TimeUnit.MINUTES;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;
@@ -72,8 +52,9 @@ import static org.hamcrest.Matchers.instanceOf;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ReminderIT {
+@IntegrationTest
+@ModifiesData("reminder-dataset.sql")
+class ReminderIT {
 
   private static final ReminderProcessName PROCESS_NAME = () -> "TestReminderProcess";
 
@@ -90,47 +71,12 @@ public class ReminderIT {
 
   private static final String REMINDER_ID = "Reminder#1ed074deee814b6a8035b9ced02ff56d";
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
-
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("/org/silverpeas/core/scheduler/create_quartz_tables.sql",
-              "/org/silverpeas/core/reminder/create_table.sql")
-          .loadInitialDataSetFrom("/org/silverpeas/core/reminder/reminder-dataset.sql");
-
-  @Inject
-  private SchedulerInitializer schedulerInitializer;
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ReminderIT.class)
-        .addStubbedUserAPI()
-        .addStubbedAppAPI()
-        .addSchedulingEngine()
-        .addClasses(ContributionReminderListener.class,
-            DefaultContributionReminderUserNotification.class, DefaultReminderRepository.class,
-            UserPreferenceReminderListener.class, UserReminderListener.class,
-            ContribService.class, EventContrib.class)
-        .addAsResource("org/silverpeas/core/admin/create_space_components_database.sql")
-        .addAsResource("org/silverpeas/core/reminder/create_table.sql")
-        .addAsResource("org/silverpeas/core/reminder/reminder-dataset.sql")
-        .addAsResource("org/silverpeas/core/scheduler/create_quartz_tables.sql")
-        .build();
-  }
-
-  @Before
-  public void initSchedulers() {
-    File silverpeasHome = mavenTargetDirectoryRule.getResourceTestDirFile();
-    SystemWrapper.getInstance().getenv().put("SILVERPEAS_HOME", silverpeasHome.getPath());
-    //WAComponentRegistry.get().init();
+  @BeforeEach
+  void initSchedulers() {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
 
-    schedulerInitializer.init();
     ContribService manager = ContribService.get();
-    StubbedUserProvider.addUser(USER1_ID);
-    User aUser = StubbedUserProvider.addUser(USER2_ID);
-    StubbedUserProvider.addUser(USER3_ID);
+    User aUser = User.getById(USER2_ID);
     manager.clearAll();
     manager.addContribution(new EventContrib(CONTRIBUTION_FOR_NOW).authoredBy(aUser));
     manager.addContribution(new EventContrib(CONTRIBUTION_FOR_LATER).authoredBy(aUser)
@@ -138,20 +84,14 @@ public class ReminderIT {
     BackgroundProcessLogger.get().setLevel(Level.DEBUG);
   }
 
-  @After
-  public void releaseScheduler() {
-    schedulerInitializer.release();
-    StubbedUserProvider.removeAllUsers();
-  }
-
   @Test
-  public void emptyTest() {
+  void emptyTest() {
     // empty test to check the testing environment is working
     assertThat(true, is(true));
   }
 
   @Test
-  public void getAllRemindersAboutAGivenContribution() {
+  void getAllRemindersAboutAGivenContribution() {
     List<Reminder> reminders = Reminder.getByContribution(
         ContributionIdentifier.from("myApp42", "42", EventContrib.class.getSimpleName()));
     assertThat(reminders.size(), is(2));
@@ -166,7 +106,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void getAllRemindersOfAGivenUser() {
+  void getAllRemindersOfAGivenUser() {
     List<Reminder> reminders = Reminder.getByUser(User.getById(USER3_ID));
     assertThat(reminders.size(), is(2));
     assertThat(reminders.get(0).getId(), is("Reminder#1ed074deee814b6a8035b9ced02ff56e"));
@@ -180,7 +120,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void getAllRemindersOfAGivenUserAboutAGivenContribution() {
+  void getAllRemindersOfAGivenUserAboutAGivenContribution() {
     List<Reminder> reminders = Reminder.getByContributionAndUser(
         ContributionIdentifier.from("myApp42", "42", EventContrib.class.getSimpleName()),
         User.getById(USER3_ID));
@@ -192,20 +132,20 @@ public class ReminderIT {
   }
 
   @Test
-  public void getNoRemindersAboutAContributionWithoutAnyReminders() {
+  void getNoRemindersAboutAContributionWithoutAnyReminders() {
     List<Reminder> reminders = Reminder.getByContribution(
         ContributionIdentifier.from("bidule22", "22", EventContrib.class.getSimpleName()));
     assertThat(reminders.isEmpty(), is(true));
   }
 
   @Test
-  public void getNoRemindersOfAUserHavingSetNoReminders() {
+  void getNoRemindersOfAUserHavingSetNoReminders() {
     List<Reminder> reminders = Reminder.getByUser(User.getById(USER1_ID));
     assertThat(reminders.isEmpty(), is(true));
   }
 
   @Test
-  public void getNoRemindersOfAUserAboutAContributionWithoutAnyReminders() {
+  void getNoRemindersOfAUserAboutAContributionWithoutAnyReminders() {
     List<Reminder> reminders = Reminder.getByContributionAndUser(
         ContributionIdentifier.from("bidule22", "22", EventContrib.class.getSimpleName()),
         User.getById(USER2_ID));
@@ -213,7 +153,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void getNoRemindersOfAUserHavingSetNoRemindersAndAboutAContribution() {
+  void getNoRemindersOfAUserHavingSetNoRemindersAndAboutAContribution() {
     List<Reminder> reminders = Reminder.getByContributionAndUser(
         ContributionIdentifier.from("myApp42", "42", EventContrib.class.getSimpleName()),
         User.getById(USER1_ID));
@@ -221,7 +161,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void scheduleAReminderInDateTimeWillPersistIt() {
+  void scheduleAReminderInDateTimeWillPersistIt() {
     final String reminderText = "Remind me!";
     final OffsetDateTime triggerDate = TestDateTimes.now().plusDays(1);
     Reminder expectedReminder =
@@ -245,7 +185,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void scheduleASystemReminderInDateTimeWillPersistIt() {
+  void scheduleASystemReminderInDateTimeWillPersistIt() {
     final String reminderText = "Remind me!";
     final OffsetDateTime triggerDate = TestDateTimes.now().plusDays(1);
     Reminder expectedReminder =
@@ -269,7 +209,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void scheduleASystemReminderInDateTimeFromModelPropertyWillPersistIt() {
+  void scheduleASystemReminderInDateTimeFromModelPropertyWillPersistIt() {
     final String reminderText = "Remind me!";
     Reminder expectedReminder =
         new DateTimeReminder(CONTRIBUTION_FOR_LATER, PROCESS_NAME).withText(reminderText)
@@ -296,7 +236,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void scheduleAReminderAtADurationBeforeAGivenAttributeWillPersistIt() {
+  void scheduleAReminderAtADurationBeforeAGivenAttributeWillPersistIt() {
     final String reminderText = "Remind me!";
     Reminder expectedReminder =
         new DurationReminder(CONTRIBUTION_FOR_LATER, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
@@ -320,7 +260,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void scheduleAReminderAtADurationBeforeAGivenPropertyWillPersistIt() {
+  void scheduleAReminderAtADurationBeforeAGivenPropertyWillPersistIt() {
     final String reminderText = "Remind me!";
     Reminder expectedReminder =
         new DurationReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
@@ -344,7 +284,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void rescheduleAScheduledReminderShouldApplyTheChange() {
+  void rescheduleAScheduledReminderShouldApplyTheChange() {
     final String reminderText = "Remind me!";
     final OffsetDateTime triggerDate = TestDateTimes.now().plusSeconds(5);
     DateTimeReminder reminder = getAReminderScheduledInOneDay();
@@ -372,7 +312,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void rescheduleAScheduledSystemReminderShouldRemoveItAfterTriggered() {
+  void rescheduleAScheduledSystemReminderShouldRemoveItAfterTriggered() {
     final String reminderText = "Remind me!";
     final OffsetDateTime triggerDate = TestDateTimes.now().plusSeconds(15);
     DateTimeReminder reminder = getASystemReminderScheduledInOneDay();
@@ -394,7 +334,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void basicDateTimeReminderTriggeringShouldFireItOneShot() {
+  void basicDateTimeReminderTriggeringShouldFireItOneShot() {
     final String reminderText = "Remind me!";
     Reminder reminder =
         new DateTimeReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME)
@@ -412,7 +352,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void basicDurationReminderTriggeringShouldFireItOneShot() {
+  void basicDurationReminderTriggeringShouldFireItOneShot() {
     final String reminderText = "Remind me!";
     Reminder reminder =
         new DurationReminder(CONTRIBUTION_FOR_LATER, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
@@ -429,7 +369,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void repeatableDurationReminderTriggeringShouldFireItSeveralTimes() {
+  void repeatableDurationReminderTriggeringShouldFireItSeveralTimes() {
     final String reminderText = "Remind me!";
     Reminder reminder =
         new DurationReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
@@ -456,7 +396,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void unscheduleANonYetTriggeredReminderShouldRemoveIt() {
+  void unscheduleANonYetTriggeredReminderShouldRemoveIt() {
     Reminder reminder = getAReminderScheduledInOneDay();
     assertThat(reminder.isTriggered(), is(false));
     assertThat(reminder.isScheduled(), is(true));
@@ -468,7 +408,7 @@ public class ReminderIT {
   }
 
   @Test
-  public void unscheduleAnAlreadyTriggeredReminderShouldRemoveIt() {
+  void unscheduleAnAlreadyTriggeredReminderShouldRemoveIt() {
     Reminder reminder = getATriggeredReminder();
     assertThat(reminder.isTriggered(), is(true));
     assertThat(reminder.isScheduled(), is(false));
@@ -500,26 +440,4 @@ public class ReminderIT {
   private Callable<Boolean> isTriggered(final Reminder reminder) {
     return () -> Reminder.getById(reminder.getId()).isTriggered();
   }
-
-  /**
-   * @author Yohann Chastagnier
-   */
-  @Service
-  @Alternative
-  @Priority(APPLICATION + 10)
-  public static class StubbedPersonalizationService extends DefaultPersonalizationService {
-
-    @Override
-    public UserPreferences getUserSettings(final String userId) {
-      var preferences = new UserPreferences(userId, "fr", ZoneId.of("UTC"));
-      preferences.setLook("");
-      preferences.setPersonalWorkSpaceId("");
-      preferences.setDisplay(UserMenuDisplay.DEFAULT);
-      preferences.enableThesaurus(false);
-      preferences.enableDragAndDrop(false);
-      preferences.enableWebdavEdition(false);
-      return preferences;
-    }
-  }
 }
-  

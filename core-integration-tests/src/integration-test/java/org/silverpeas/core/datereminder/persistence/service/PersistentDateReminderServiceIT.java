@@ -24,13 +24,8 @@
 package org.silverpeas.core.datereminder.persistence.service;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.datereminder.exception.DateReminderValidationException;
 import org.silverpeas.core.datereminder.persistence.DateReminderDetail;
 import org.silverpeas.core.datereminder.persistence.MyEntityReference;
@@ -38,61 +33,46 @@ import org.silverpeas.core.datereminder.persistence.MyUnknownEntityReference;
 import org.silverpeas.core.datereminder.persistence.PersistentResourceDateReminder;
 import org.silverpeas.core.persistence.EntityReference;
 import org.silverpeas.core.persistence.datasource.OperationContext;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.stub.StubbedUserProvider;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import java.util.Date;
 import java.util.Objects;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * @author Cécile Bonin
  */
-@RunWith(Arquillian.class)
-public class PersistentDateReminderServiceIT {
-
-  private static final String TABLES_CREATION = "create_dateReminder_table.sql";
-
-  private static final String DATASET_CREATION = "dateReminder_dataset.sql";
+@IntegrationTest
+@ModifiesData("dateReminder_dataset.sql")
+class PersistentDateReminderServiceIT {
 
   private final EntityReference<String> dummyRef = new MyEntityReference("dummy");
   private final EntityReference<String> existingRef = new MyEntityReference("38");
   private final EntityReference<String> newRef = new MyEntityReference("26");
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLES_CREATION).loadInitialDataSetFrom(DATASET_CREATION);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(PersistentDateReminderServiceIT.class)
-        .addStubbedUserAPI()
-        .addSchedulingEngine()
-        .addPackages(true, "org.silverpeas.core.datereminder")
-        .build();
-  }
-
   @Inject
   private PersistentDateReminderService dateReminderService;
 
-  @Before
-  public void setUpTestContext() {
-    StubbedUserProvider.addUser("0");
+  @BeforeEach
+  void setUpTestContext() {
     OperationContext.fromUser("0");
   }
 
-  @Test(expected = NullPointerException.class)
-  public void testGetNullDateReminder() {
+  @Test
+  void testGetNullDateReminder() {
+    assertThrows(NullPointerException.class, () -> {
 
-    // Testing getting a null resource
-    dateReminderService.get(null);
+      // Testing getting a null resource
+      dateReminderService.get(null);
+    });
   }
 
   @Test
-  public void testGetDummyDateReminder() {
+  void testGetDummyDateReminder() {
 
     // Testing from a dummy key (doesn't exist in database)
     PersistentResourceDateReminder dateReminder = dateReminderService.get(dummyRef);
@@ -103,7 +83,7 @@ public class PersistentDateReminderServiceIT {
   }
 
   @Test
-  public void testGetExistingDateReminder() {
+  void testGetExistingDateReminder() {
 
     // Testing from an existing key
     PersistentResourceDateReminder dateReminder = dateReminderService.get(existingRef);
@@ -120,7 +100,7 @@ public class PersistentDateReminderServiceIT {
   }
 
   @Test
-  public void testCreateFromNewKey() throws Exception {
+  void testCreateFromNewKey() throws Exception {
     createNewDateReminder();
   }
 
@@ -162,80 +142,102 @@ public class PersistentDateReminderServiceIT {
     assertThat(dateReminder.getDateReminder().getMessage(), is("Rappel"));
   }
 
-  @Test(expected = DateReminderValidationException.class)
-  public void testCreateNullNull() throws Exception {
-    dateReminderService.create(null, null);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testCreateNullResource() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderService.create(null, dateReminderDetail);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testCreateNullDateReminder() throws Exception {
-    dateReminderService.create(newRef, null);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testCreateNotValidResourceAndDateReminder() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderDetail.setDateReminder(null);
-    dateReminderService.create(new MyEntityReference(null), dateReminderDetail);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testCreateNotValidResource() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderService.create(new MyEntityReference(null), dateReminderDetail);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testCreateNotValidDateReminder() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderDetail.setDateReminder(null);
-    dateReminderService.create(newRef, dateReminderDetail);
-  }
-
-  @Test(expected = NullPointerException.class)
-  public void testSetNullNull() throws Exception {
-    dateReminderService.set(null, null);
-  }
-
-  @Test(expected = NullPointerException.class)
-  public void testSetNullResource() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderService.set(null, dateReminderDetail);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testSetNullDateReminder() throws Exception {
-    dateReminderService.set(newRef, null);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testSetNotValidResourceAndDateReminder() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderDetail.setDateReminder(null);
-    dateReminderService.set(new MyEntityReference(null), dateReminderDetail);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testSetNotValidResource() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderService.set(new MyEntityReference(null), dateReminderDetail);
-  }
-
-  @Test(expected = DateReminderValidationException.class)
-  public void testSetNotValidDateReminder() throws Exception {
-    DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
-    dateReminderDetail.setDateReminder(null);
-    dateReminderService.set(newRef, dateReminderDetail);
+  @Test
+  void testCreateNullNull() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      dateReminderService.create(null, null);
+    });
   }
 
   @Test
-  public void testSetFromExistingKey() throws Exception {
+  void testCreateNullResource() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderService.create(null, dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testCreateNullDateReminder() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      dateReminderService.create(newRef, null);
+    });
+  }
+
+  @Test
+  void testCreateNotValidResourceAndDateReminder() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderDetail.setDateReminder(null);
+      dateReminderService.create(new MyEntityReference(null), dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testCreateNotValidResource() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderService.create(new MyEntityReference(null), dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testCreateNotValidDateReminder() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderDetail.setDateReminder(null);
+      dateReminderService.create(newRef, dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testSetNullNull() {
+    assertThrows(NullPointerException.class, () -> dateReminderService.set(null, null));
+  }
+
+  @Test
+  void testSetNullResource() {
+    assertThrows(NullPointerException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderService.set(null, dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testSetNullDateReminder() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      dateReminderService.set(newRef, null);
+    });
+  }
+
+  @Test
+  void testSetNotValidResourceAndDateReminder() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderDetail.setDateReminder(null);
+      dateReminderService.set(new MyEntityReference(null), dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testSetNotValidResource() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderService.set(new MyEntityReference(null), dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testSetNotValidDateReminder() {
+    assertThrows(DateReminderValidationException.class, () -> {
+      DateReminderDetail dateReminderDetail = createNewDateReminderDetail();
+      dateReminderDetail.setDateReminder(null);
+      dateReminderService.set(newRef, dateReminderDetail);
+    });
+  }
+
+  @Test
+  void testSetFromExistingKey() throws Exception {
 
     // Verifying DateReminder before updating
     final Date currentDate = new Date();
@@ -273,7 +275,7 @@ public class PersistentDateReminderServiceIT {
   }
 
   @Test
-  public void testSetProcessStatus() throws Exception {
+  void testSetProcessStatus() throws Exception {
 
     // Verifying DateReminder before updating
     final Date currentDate = new Date();
@@ -315,7 +317,7 @@ public class PersistentDateReminderServiceIT {
   }
 
   @Test
-  public void testRemoveFromExistingKey() {
+  void testRemoveFromExistingKey() {
 
     // Verifying DateReminder before updating
     final Date currentDate = new Date();
