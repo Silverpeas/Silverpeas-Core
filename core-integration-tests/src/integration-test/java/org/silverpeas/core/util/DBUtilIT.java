@@ -23,19 +23,13 @@
  */
 package org.silverpeas.core.util;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.Database;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import jakarta.annotation.Resource;
 import jakarta.enterprise.concurrent.ManagedThreadFactory;
@@ -55,7 +49,7 @@ import java.util.logging.Logger;
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
 /**
@@ -63,42 +57,17 @@ import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class DBUtilIT {
-
-  public static final Operation TABLES_CREATION = Operations.sql(
-      "create table if not exists Users (id int primary key, firstName varchar(20) not null, " +
-          "lastName varchar(20) not null)",
-      "create table if not exists Toto (id int primary key)",
-      "create table if not exists UniqueId (maxId int not null, tableName varchar(100) not null)");
-  public static final Operation CLEAN_UP = Operations.deleteAllFrom("Users", "UniqueId");
-  public static final Operation USER_SET_UP = Operations.insertInto("Users")
-      .columns("id", "firstName", "lastName")
-      .values(0, "Edouard", "Lafortin")
-      .values(1, "Rohan", "Lapointe")
-      .build();
-  public static final Operation UNIQUE_ID_SET_UP = Operations.insertInto("UniqueId")
-      .columns("maxId", "tableName")
-      .values(1, "users") // don't forget the table name is set in lower case by DBUtil
-      .build();
+@IntegrationTest
+@ModifiesData("db-util-data-set.sql")
+class DBUtilIT {
 
   private static final int THREAD_COUNT = 15;
 
   @Resource
   private ManagedThreadFactory managedThreadFactory;
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createDefaultTables()
-      .loadInitialDataSetFrom(TABLES_CREATION, CLEAN_UP, USER_SET_UP, UNIQUE_ID_SET_UP);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(DBUtilIT.class)
-        .build();
-  }
-
   @Test
-  public void nextUniqueIdUpdateForAnExistingTableShouldWork() throws SQLException {
+  void nextUniqueIdUpdateForAnExistingTableShouldWork() throws SQLException {
     assertThat(actualMaxIdInUniqueIdFor("Users"), is(1));
     int nextId = DBUtil.getNextId("Users", "id");
     assertThat(nextId, is(2));
@@ -117,7 +86,7 @@ public class DBUtilIT {
    * lock: a deadlock invisible to both the JVM and the DBMS.
    */
   @Test
-  public void nextUniqueIdNotUpdatedIfRollbackIsPerformed() throws SQLException {
+  void nextUniqueIdNotUpdatedIfRollbackIsPerformed() throws SQLException {
     final String select = "SELECT firstName FROM Users WHERE id = 1";
     final String update = "UPDATE Users SET firstName = 'updated first name' WHERE id = 1";
 
@@ -126,19 +95,19 @@ public class DBUtilIT {
     try {
       Transaction.performInOne(() -> {
 
-        try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread();
+        try (Connection connection = Database.openConnection();
              PreparedStatement statement = connection.prepareStatement(select);
              ResultSet resultSet = statement.executeQuery()) {
           assertThat(resultSet.next(), is(true));
           assertThat(resultSet.getString(1), is("Rohan"));
         }
 
-        try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread();
+        try (Connection connection = Database.openConnection();
              PreparedStatement statement = connection.prepareStatement(update)) {
           statement.executeUpdate();
         }
 
-        try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread();
+        try (Connection connection = Database.openConnection();
              PreparedStatement statement = connection.prepareStatement(select);
              ResultSet resultSet = statement.executeQuery()) {
           assertThat(resultSet.next(), is(true));
@@ -156,7 +125,7 @@ public class DBUtilIT {
     assertThat("Rollback must be effective !", rollbackIsEffective, is(true));
     assertThat("Next identifier must be roll backed", actualMaxIdInUniqueIdFor("Users"), is(1));
 
-    try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread();
+    try (Connection connection = Database.openConnection();
          PreparedStatement statement = connection.prepareStatement(select);
          ResultSet resultSet = statement.executeQuery()) {
       assertThat(resultSet.next(), is(true));
@@ -166,7 +135,7 @@ public class DBUtilIT {
   }
 
   @Test
-  public void nextUniqueIdUpdateForAnExistingTableShouldWorkInRequiredTransaction()
+  void nextUniqueIdUpdateForAnExistingTableShouldWorkInRequiredTransaction()
       throws Exception {
     assertThat(actualMaxIdInUniqueIdFor("Users"), is(1));
     final Thread nextIdThread = managedThreadFactory.newThread(() -> {
@@ -194,7 +163,7 @@ public class DBUtilIT {
   }
 
   @Test
-  public void nextUniqueIdUpdateForAnExistingTableShouldWorkAndConcurrency()
+  void nextUniqueIdUpdateForAnExistingTableShouldWorkAndConcurrency()
       throws SQLException, InterruptedException {
     int nextIdBeforeTesting = actualMaxIdInUniqueIdFor("Users");
     assertThat(nextIdBeforeTesting, is(1));
@@ -232,7 +201,7 @@ public class DBUtilIT {
   }
 
   @Test
-  public void nextUniqueIdUpdateForANewTableShouldWork() throws SQLException {
+  void nextUniqueIdUpdateForANewTableShouldWork() throws SQLException {
     try {
       actualMaxIdInUniqueIdFor("Toto");
     } catch (SQLException se) {
@@ -245,7 +214,7 @@ public class DBUtilIT {
   }
 
   @Test
-  public void nextUniqueIdUpdateForANonExistingTableShouldWork() throws SQLException {
+  void nextUniqueIdUpdateForANonExistingTableShouldWork() throws SQLException {
     try {
       actualMaxIdInUniqueIdFor("Tartempion");
     } catch (SQLException se) {
@@ -260,7 +229,7 @@ public class DBUtilIT {
   private int actualMaxIdInUniqueIdFor(String tableName) throws SQLException {
     final String query = "select maxId from UniqueId where tableName = ?";
     int maxId;
-    try (Connection connection = dbSetupRule.getSafeConnectionFromDifferentThread();
+    try (Connection connection = Database.openConnection();
          PreparedStatement statement = connection.prepareStatement(query)) {
       statement.setString(1, tableName.toLowerCase());
       try (ResultSet resultSet = statement.executeQuery()) {
@@ -275,7 +244,7 @@ public class DBUtilIT {
   }
 
   @Test
-  public void nextUniqueIdUpdateForAnExistingTablesShouldWorkAndConcurrency() throws Exception {
+  void nextUniqueIdUpdateForAnExistingTablesShouldWorkAndConcurrency() throws Exception {
     long startTime = System.currentTimeMillis();
     try {
       final List<Callable<Pair<String, Integer>>> listsOfGetNextId = getNextIds();

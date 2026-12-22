@@ -178,6 +178,11 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- provided by WildFly, for the tests on the JPA persistence -->
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-core</artifactId>
+    </dependency>
     <!-- for the fixtures of the HTTP requests and responses -->
     <dependency>
       <groupId>org.silverpeas.core</groupId>

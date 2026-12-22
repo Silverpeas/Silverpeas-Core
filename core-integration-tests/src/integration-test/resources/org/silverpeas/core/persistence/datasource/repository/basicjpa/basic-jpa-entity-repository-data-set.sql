@@ -1,0 +1,12 @@
+INSERT INTO test_persons (id, firstName, lastName) VALUES ('person_1', 'Hugo', 'Lambert');
+INSERT INTO test_persons (id, firstName, lastName) VALUES ('person_2', 'Thibaut', 'Vasseron');
+INSERT INTO test_persons (id, firstName, lastName) VALUES ('person_3', 'Paul', 'Martin');
+INSERT INTO test_persons (id, firstName, lastName) VALUES ('person_1000', 'firstName', 'lastName');
+INSERT INTO test_persons (id, firstName, lastName) VALUES ('person_1001', 'firstName', 'lastName');
+INSERT INTO test_animals (id, type, name, personId) VALUES (1, 'cat', 'Blacky', 'person_1');
+INSERT INTO test_animals (id, type, name, personId) VALUES (2, 'dog', 'Bagels', 'person_2');
+INSERT INTO test_animals (id, type, name, personId) VALUES (3, 'bird', 'Titi', 'person_2');
+INSERT INTO test_animals (id, type, name, personId) VALUES (1000, 'cat', 'name', 'person_1000');
+INSERT INTO test_animals (id, type, name, personId) VALUES (1001, 'dog', 'name', 'person_1001');
+INSERT INTO test_equipments (id, name, animalId) VALUES ('equipment_1', 'necklace', 2);
+INSERT INTO UniqueId (maxId, tableName) VALUES (9, 'test_animals');

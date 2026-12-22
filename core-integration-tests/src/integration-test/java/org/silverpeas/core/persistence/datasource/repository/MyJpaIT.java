@@ -24,53 +24,25 @@
 
 package org.silverpeas.core.persistence.datasource.repository;
 
-
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.Transaction;
-import org.silverpeas.core.persistence.jdbc.bean.SilverpeasBeanDAOIT;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
-@RunWith(Arquillian.class)
-public class MyJpaIT {
-
-  public static final String TABLES_CREATION =
-      "/org/silverpeas/core/persistence/datasource/create_table.sql";
-  public static final Operation PERSON_SET_UP = Operations.insertInto("persons")
-      .columns("id", "firstName", "lastName")
-      .values(1L, "Hugo", "Lambert")
-      .values(2L, "Thibaut", "Vasseron")
-      .values(3L, "Paul", "Martin")
-      .build();
-
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLES_CREATION)
-      .loadInitialDataSetFrom(PERSON_SET_UP);
+@IntegrationTest
+@ModifiesData({"/org/silverpeas/core/persistence/datasource/create_table.sql",
+    "my-jpa-data-set.sql"})
+class MyJpaIT {
 
   @Inject
   private MyPersonRepository repository;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(SilverpeasBeanDAOIT.class)
-        .addPackages(true, "org.silverpeas.core.persistence.datasource.repository")
-        .addAsResource("org/silverpeas/core/persistence/datasource/create_table.sql")
-        .build();
-  }
-
   @Test
-  public void findAnExistingPerson() {
+  void findAnExistingPerson() {
     var mayBePerson = repository.findById(1L);
     assertThat(mayBePerson.isPresent(), is(true));
 
@@ -80,7 +52,7 @@ public class MyJpaIT {
   }
 
   @Test
-  public void saveANewPerson() {
+  void saveANewPerson() {
     MyPerson person = new MyPerson("Emma", "Girard");
     var saved = repository.save(person);
     assertThat(saved.isPersisted(), is(true));
@@ -90,7 +62,7 @@ public class MyJpaIT {
   }
 
   @Test
-  public void updateExistingPerson() {
+  void updateExistingPerson() {
     Transaction.performInOne(() -> {
       var mayBePerson = repository.findById(3L);
       assertThat(mayBePerson.isPresent(), is(true));
