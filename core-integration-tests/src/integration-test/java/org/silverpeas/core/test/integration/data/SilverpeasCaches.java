@@ -23,6 +23,7 @@
  */
 package org.silverpeas.core.test.integration.data;
 
+import org.silverpeas.core.admin.domain.model.DomainCache;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.util.ServiceProvider;
@@ -47,5 +48,7 @@ public final class SilverpeasCaches {
     CacheAccessorProvider.getApplicationCacheAccessor().getCache().clear();
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
     ServiceProvider.getService(Administration.class).reloadCache();
+    // not cleared by the reloading of the administration cache
+    ServiceProvider.getService(DomainCache.class).clearCache();
   }
 }
