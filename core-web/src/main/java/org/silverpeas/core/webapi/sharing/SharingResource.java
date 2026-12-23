@@ -25,6 +25,8 @@ package org.silverpeas.core.webapi.sharing;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -85,6 +87,15 @@ public class SharingResource extends RESTWebService {
     return new SharingEntity(getUri().getRequestUri(), webApplicationRootUri, ticket);
   }
 
+  @Operation(summary = "Checks the given security code opens the given sharing link.",
+      description = "The number of failed attempts is limited: once the limit is reached, the " +
+          "sharing link is locked for a while and any code is then refused.")
+  @Parameter(name = "X-Verification-Code", in = ParameterIn.HEADER,
+      description = "The security code protecting the sharing link, if any.")
+  @ApiResponse(responseCode = "200", description = "Whether the code opens the sharing link: " +
+      "always true for a link protected by no security code.",
+      content = @Content(schema = @Schema(implementation = Boolean.class)))
+  @ApiResponse(responseCode = "404", description = "The sharing link doesn't exist or has expired.")
   @GET
   @Path("/check")
   @Produces(MediaType.APPLICATION_JSON)

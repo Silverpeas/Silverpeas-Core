@@ -23,6 +23,12 @@
  */
 package org.silverpeas.core.webapi.twofactor;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -45,6 +51,9 @@ import static org.silverpeas.core.webapi.twofactor.TwoFactorAuthenticationResour
 import static org.silverpeas.core.webapi.twofactor.TwoFactorAuthenticationResourceURIs.RECOVERY_CODES_URI_PART;
 
 /** REST resource for the recovery codes of the currently authenticated user. */
+@Tag(name = "Two-factor authentication",
+    description = "The two-factor authentication of the authenticated user: the enrollment " +
+    "of his TOTP authenticator and his recovery codes.")
 @WebService
 @Path(BASE_URI)
 @Authenticated
@@ -74,6 +83,12 @@ public class TwoFactorAuthenticationResource extends RESTWebService {
    * The secret itself is never exposed by this endpoint; the QR code contains the
    * same otpauth URI that is displayed during enrollment.
    */
+  @Operation(summary = "Gets the QR code to enroll the TOTP authenticator of the user.",
+      description = "The QR code is available only while the enrollment of the two-factor " +
+          "authentication of the user is pending.")
+  @ApiResponse(responseCode = "200", description = "The QR code, as a PNG image.",
+      content = @Content(mediaType = "image/png"))
+  @ApiResponse(responseCode = "404", description = "No enrollment is pending for the user.")
   @GET
   @Path(QR_CODE_URI_PART)
   @Produces("image/png")
@@ -96,6 +111,11 @@ public class TwoFactorAuthenticationResource extends RESTWebService {
    * Generates a new set of recovery codes for the current authenticated user.
    * The generated codes are returned once; only their hashes are persisted.
    */
+  @Operation(summary = "Generates a new set of recovery codes for the user.",
+      description = "The codes replace any previous ones. They are returned only once: just " +
+          "their hashes are kept by Silverpeas.")
+  @ApiResponse(responseCode = "200", description = "The new recovery codes.",
+      content = @Content(array = @ArraySchema(schema = @Schema(implementation = String.class))))
   @POST
   @Path(RECOVERY_CODES_URI_PART)
   @Produces(MediaType.APPLICATION_JSON)
