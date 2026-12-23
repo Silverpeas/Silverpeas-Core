@@ -24,18 +24,12 @@
 package org.silverpeas.core.io.media.image.thumbnail.control;
 
 import org.apache.commons.io.FileUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.component.ComponentInstanceDeletion;
-import org.silverpeas.core.io.media.image.thumbnail.model.ThumbnailDAOIT;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.kernel.logging.SilverLogger;
 
@@ -49,41 +43,18 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ComponentInstanceThumbnailDeletionIT {
+@IntegrationTest
+@ModifiesData("/org/silverpeas/core/io/media/image/thumbnail/control/test-thumbnail-component-instance-deletion-data.sql")
+class ComponentInstanceThumbnailDeletionIT {
 
   private static final int COMPONENT_INSTANCE_NB_THUMBNAILS = 5;
-
-  private static final String TABLE_CREATION_SCRIPT =
-      "/org/silverpeas/core/io/media/image/thumbnail/create-database.sql";
-  private static final String DATASET_SCRIPT =
-      "/org/silverpeas/core/io/media/image/thumbnail/control/test-thumbnail-component-instance-deletion-data.sql";
 
   private final Map<String, File> componentInstanceRepos = new HashMap<>();
 
   private ComponentInstanceDeletion thumbnailController;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT).loadInitialDataSetFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ThumbnailDAOIT.class)
-        .addSchedulingEngine()
-        .addMavenDependencies("commons-io:commons-io")
-        .addMavenDependencies("org.im4java:im4java")
-        .addClasses(ComponentInstanceDeletion.class)
-        .addPackages(true, "org.silverpeas.core.io.file")
-        .addPackages(true, "org.silverpeas.core.io.media.image")
-        .addAsResource(TABLE_CREATION_SCRIPT.substring(1))
-        .addAsResource(DATASET_SCRIPT.substring(1))
-        .addAsResource("org/silverpeas/publication/publicationSettings.properties")
-        .build();
-  }
-
-  @Before
-  public void setup() throws Exception {
+  @BeforeEach
+  void setup() throws Exception {
     thumbnailController = ServiceProvider.getService(ThumbnailController.class);
 
     for (String componentInstanceId : new String[]{"kmelia144", "kmelia160"}) {
@@ -104,7 +75,7 @@ public class ComponentInstanceThumbnailDeletionIT {
   }
 
   @Test
-  public void verifyingTestData() throws Exception {
+  void verifyingTestData() throws Exception {
     assertThat("Thumbnails", getThumbnails(), contains(
         "kmelia144 | 109 | 1 | 1382111141665.png",
         "kmelia144 | 112 | 1 | 1382111428789.png",
@@ -130,13 +101,13 @@ public class ComponentInstanceThumbnailDeletionIT {
   }
 
   @Test
-  public void nothingShouldBeDeletedOnDeletionOfUnknownComponentInstanceId() throws Exception {
+  void nothingShouldBeDeletedOnDeletionOfUnknownComponentInstanceId() throws Exception {
     thumbnailController.delete("kmeliaUnknown");
     verifyingTestData();
   }
 
   @Test
-  public void dataAboutKmelia144ShouldBeDeletedAndNotThoseOfKmelia160() throws Exception {
+  void dataAboutKmelia144ShouldBeDeletedAndNotThoseOfKmelia160() throws Exception {
     thumbnailController.delete("kmelia144");
 
     assertThat("Thumbnails", getThumbnails(), contains(

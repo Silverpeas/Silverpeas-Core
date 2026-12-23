@@ -23,17 +23,12 @@
  */
 package org.silverpeas.core.contribution.template.publication;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.component.ComponentInstanceDeletion;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.List;
@@ -44,38 +39,20 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ComponentInstancePublicationTemplateDeletionIT {
-
-  private static final String TABLE_CREATION_SCRIPT = "create-database.sql";
-  private static final String DATASET_SCRIPT =
-      "test-publicationTemplate-componentInstanceDeletion.sql";
+@IntegrationTest
+@ModifiesData("test-publicationTemplate-componentInstanceDeletion.sql")
+class ComponentInstancePublicationTemplateDeletionIT {
 
   private ComponentInstanceDeletion manager;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT).loadInitialDataSetFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder
-        .onFullWarForTestClass(ComponentInstancePublicationTemplateDeletionIT.class)
-        .addAsResource("xmlcomponents")
-        .addAsResource("org/silverpeas/core/contribution/template/publication")
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/util/stringtemplate.properties")
-        .build();
-  }
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     manager = ServiceProvider.getService(PublicationTemplateManager.class);
     assertThat(manager, sameInstance(PublicationTemplateManager.getInstance()));
   }
 
   @Test
-  public void verifyingSqlTestData() throws Exception {
+  void verifyingSqlTestData() throws Exception {
     assertThat("Templates", getTemplates(), contains(
         "1 - demandeCongesSimple8:folder - null",
         "5 - demandeCongesSimple8:form:acceptation - null",
@@ -89,13 +66,13 @@ public class ComponentInstancePublicationTemplateDeletionIT {
   }
 
   @Test
-  public void nothingShouldBeDeleted() throws Exception {
+  void nothingShouldBeDeleted() throws Exception {
     manager.delete("demandeCongesSimple26");
     verifyingSqlTestData();
   }
 
   @Test
-  public void allDataAboutDemandeCongesSimple8ShouldBeDeleted() throws Exception {
+  void allDataAboutDemandeCongesSimple8ShouldBeDeleted() throws Exception {
     manager.delete("demandeCongesSimple8");
 
     assertThat("Templates", getTemplates(), contains(
@@ -108,7 +85,7 @@ public class ComponentInstancePublicationTemplateDeletionIT {
   }
 
   @Test
-  public void allDataAboutClassifieds18ShouldBeDeleted() throws Exception {
+  void allDataAboutClassifieds18ShouldBeDeleted() throws Exception {
     manager.delete("classifieds18");
 
     assertThat("Templates", getTemplates(), contains(
@@ -123,7 +100,7 @@ public class ComponentInstancePublicationTemplateDeletionIT {
   }
 
   @Test
-  public void allDataAboutGallery65ShouldBeDeleted() throws Exception {
+  void allDataAboutGallery65ShouldBeDeleted() throws Exception {
     manager.delete("gallery65");
 
     assertThat("Templates", getTemplates(), contains(

@@ -24,17 +24,12 @@
 package org.silverpeas.core.contribution.publication.service;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import java.util.List;
 
@@ -44,36 +39,21 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ComponentInstancePublicationDeletionIT {
-
-  private static final String TABLE_CREATION_SCRIPT = "create-database.sql";
-  private static final String DATASET_SCRIPT =
-      "publication-component-instance-deletion-dataset.sql";
+@IntegrationTest
+@ModifiesData("publication-component-instance-deletion-dataset.sql")
+class ComponentInstancePublicationDeletionIT {
 
   // DefaultPublicationService implements ComponentInstanceDeletion
   @Inject
   private DefaultPublicationService publicationService;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT).loadInitialDataSetFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(PublicationDAOIT.class)
-        .addAsResource("org/silverpeas/core/contribution/publication/service")
-        .addAsResource("org/silverpeas/publication/publicationSettings.properties")
-        .build();
-  }
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     assertThat(publicationService, notNullValue());
   }
 
   @Test
-  public void verifyingSqlTestData() throws Exception {
+  void verifyingSqlTestData() throws Exception {
     assertThat("Publications", getPublications(),
         contains("1153-kmelia382-Valid", "1154-kmelia382-Draft", "1155-kmelia382-Valid",
             "1156-kmelia382-Draft", "1157-kmelia382-ToValidate", "1158-kmelia383-Valid",
@@ -104,7 +84,7 @@ public class ComponentInstancePublicationDeletionIT {
   }
 
   @Test
-  public void deleteKmelia382() throws Exception {
+  void deleteKmelia382() throws Exception {
     publicationService.delete("kmelia382");
 
     assertThat("Publications", getPublications(),
@@ -127,7 +107,7 @@ public class ComponentInstancePublicationDeletionIT {
   }
 
   @Test
-  public void deleteKmelia382ButSimulatingRollback() throws Exception {
+  void deleteKmelia382ButSimulatingRollback() throws Exception {
     boolean rollback = false;
     try {
       Transaction.performInOne(() -> {
@@ -144,7 +124,7 @@ public class ComponentInstancePublicationDeletionIT {
   }
 
   @Test
-  public void deleteKmelia383() throws Exception {
+  void deleteKmelia383() throws Exception {
     publicationService.delete("kmelia383");
 
     assertThat("Publications", getPublications(),
@@ -168,7 +148,7 @@ public class ComponentInstancePublicationDeletionIT {
   }
 
   @Test
-  public void deleteKmelia384() throws Exception {
+  void deleteKmelia384() throws Exception {
     publicationService.delete("kmelia384");
 
     assertThat("Publications", getPublications(),

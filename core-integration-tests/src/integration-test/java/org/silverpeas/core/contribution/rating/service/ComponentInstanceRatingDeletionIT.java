@@ -23,21 +23,13 @@
  */
 package org.silverpeas.core.contribution.rating.service;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.component.ComponentInstanceDeletion;
-import org.silverpeas.core.contribution.model.SilverpeasContent;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.List;
@@ -49,44 +41,23 @@ import static org.hamcrest.Matchers.sameInstance;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ComponentInstanceRatingDeletionIT {
-
-  private static final Operation NOTATION_SETUP = Operations.insertInto("SB_Notation_Notation")
-      .columns("id", "instanceId", "externalId", "externalType", "author", "note")
-      .values(0, "kmelia382", "1155", "Publication", "42", 8)
-      .values(1, "kmelia382", "1157", "Publication", "8", 5)
-      .values(2, "suggestionBox26", "45a554b55", "Suggestion", "2", 50)
-      .values(3, "kmelia383", "1160", "Publication", "42", 10)
-      .values(4, "kmelia384", "1161", "Publication", "8", 8).build();
+@IntegrationTest
+@ModifiesData("component-instance-rating-deletion-data-set.sql")
+class ComponentInstanceRatingDeletionIT {
 
   @Inject
   private RatingService ratingServiceByInjection;
 
   private ComponentInstanceDeletion ratingService;
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(
-      "/org/silverpeas/core/contribution/rating/model/create_table.sql")
-          .loadInitialDataSetFrom(NOTATION_SETUP);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ComponentInstanceRatingDeletionIT.class)
-        .addPackages(true, "org.silverpeas.core.contribution.rating")
-        .addClasses(SilverpeasContent.class, ComponentInstanceDeletion.class)
-        .addAsResource("org/silverpeas/core/contribution/rating/model")
-        .build();
-  }
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     ratingService = ServiceProvider.getService(DefaultRatingService.class);
     assertThat(ratingService, sameInstance(ratingServiceByInjection));
   }
 
   @Test
-  public void verifyingSqlTestData() throws Exception {
+  void verifyingSqlTestData() throws Exception {
     assertThat("Ratings", getRatings(),
         contains("0-kmelia382-1155-Publication", "1-kmelia382-1157-Publication",
             "3-kmelia383-1160-Publication", "4-kmelia384-1161-Publication",
@@ -94,7 +65,7 @@ public class ComponentInstanceRatingDeletionIT {
   }
 
   @Test
-  public void deleteKmelia382() throws Exception {
+  void deleteKmelia382() throws Exception {
     ratingService.delete("kmelia382");
 
     assertThat("Ratings", getRatings(),
@@ -103,7 +74,7 @@ public class ComponentInstanceRatingDeletionIT {
   }
 
   @Test
-  public void deleteKmelia383() throws Exception {
+  void deleteKmelia383() throws Exception {
     ratingService.delete("kmelia383");
 
     assertThat("Ratings", getRatings(),
@@ -112,7 +83,7 @@ public class ComponentInstanceRatingDeletionIT {
   }
 
   @Test
-  public void deleteKmelia384() throws Exception {
+  void deleteKmelia384() throws Exception {
     ratingService.delete("kmelia384");
 
     assertThat("Ratings", getRatings(),
