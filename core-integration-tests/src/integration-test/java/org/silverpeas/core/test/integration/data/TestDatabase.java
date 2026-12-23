@@ -135,6 +135,15 @@ public final class TestDatabase {
   }
 
   /**
+   * Empties the database: the data of the tables of the production schema, the reference data
+   * included, are removed. The tables of the schedulers are left as they are, the schedulers
+   * running in the background.
+   */
+  public static void empty() {
+    execute(connection -> emptyTables(connection, getTables(connection)));
+  }
+
+  /**
    * Restores the common data set: the tables created by the data sets dedicated to some tests are
    * dropped, the tables of the production schema are emptied and the common data set, with the
    * reference data, is loaded again.
@@ -142,23 +151,28 @@ public final class TestDatabase {
   public static void restoreCommonDataSet() {
     execute(connection -> {
       List<String> tables = getTables(connection);
-      try (Statement statement = connection.createStatement()) {
-        statement.execute("SET REFERENTIAL_INTEGRITY FALSE");
-        try {
-          for (String table : tables) {
-            if (!isProductionTable(table)) {
-              statement.execute("DROP TABLE " + table + " CASCADE");
-            } else if (!isQuartzTable(table)) {
-              statement.execute("TRUNCATE TABLE " + table + " RESTART IDENTITY");
-            }
-          }
-        } finally {
-          statement.execute("SET REFERENTIAL_INTEGRITY TRUE");
-        }
-      }
+      emptyTables(connection, tables);
       emptyQuartzTables(connection, tables);
       loadCommonDataSet(connection);
     });
+  }
+
+  private static void emptyTables(Connection connection, List<String> tables)
+      throws SQLException {
+    try (Statement statement = connection.createStatement()) {
+      statement.execute("SET REFERENTIAL_INTEGRITY FALSE");
+      try {
+        for (String table : tables) {
+          if (!isProductionTable(table)) {
+            statement.execute("DROP TABLE " + table + " CASCADE");
+          } else if (!isQuartzTable(table)) {
+            statement.execute("TRUNCATE TABLE " + table + " RESTART IDENTITY");
+          }
+        }
+      } finally {
+        statement.execute("SET REFERENTIAL_INTEGRITY TRUE");
+      }
+    }
   }
 
   private static void loadCommonDataSet(Connection connection) throws SQLException {

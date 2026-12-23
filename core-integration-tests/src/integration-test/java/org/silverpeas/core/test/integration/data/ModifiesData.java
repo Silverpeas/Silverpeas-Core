@@ -57,4 +57,13 @@ public @interface ModifiesData {
    * @return the paths of the SQL scripts to load before the test. None by default.
    */
   String[] value() default {};
+
+  /**
+   * Are all the data of the database, the reference data included, removed before loading the
+   * data sets dedicated to the test? It is for the tests counting the users, the groups, the
+   * spaces, ...: their data sets then bring all the data they need, in place of the common ones.
+   *
+   * @return true if the database is emptied before loading the data sets. False by default.
+   */
+  boolean emptyDatabase() default false;
 }
