@@ -32,6 +32,7 @@ import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -54,6 +55,15 @@ class ProductionDatabaseScriptsTest {
         "alpha/001/create_table.sql",
         "alpha/001/create_constraint.sql",
         "beta/003/create_table.sql"));
+  }
+
+  @Test
+  void theModuleDescriptorsAreReadWhateverTheirName() {
+    // as the notation module of Silverpeas, the beta module has a descriptor not suffixed by
+    // -migration.xml
+    ProductionDatabaseScripts scripts = ProductionDatabaseScripts.from(migrations(), VARIABLES);
+
+    assertThat(paths(scripts.getSchemaScripts()), hasItem("beta/003/create_table.sql"));
   }
 
   @Test
