@@ -48,8 +48,9 @@ import java.util.stream.Stream;
 /**
  * The scripts creating the database of Silverpeas for H2, as run at the installation of
  * Silverpeas. They are read from the migration descriptors of the modules of Silverpeas
- * ({@code modules/*-migration.xml}): for each module, the scripts of its current version, found
- * in {@code db/h2/<module>/<version>/}. The modules are taken by their order, then by their name.
+ * ({@code modules/*.xml}, whatever their name, as with the migration tool of Silverpeas): for
+ * each module, the scripts of its current version, found in {@code db/h2/<module>/<version>/}.
+ * The modules are taken by their order, then by their name.
  * <p>
  * The scripts are split into the ones creating the schema (tables, constraints, indexes) and the
  * ones initializing the reference data ({@code init*.sql}): the latter have to be loaded again
@@ -148,7 +149,7 @@ public final class ProductionDatabaseScripts {
     try (Stream<Path> descriptors = Files.list(migrations.resolve("modules"))) {
       DocumentBuilder parser = newParser();
       return descriptors
-          .filter(p -> p.getFileName().toString().endsWith("-migration.xml"))
+          .filter(p -> p.getFileName().toString().endsWith(".xml"))
           .map(p -> readModule(parser, p))
           .toList();
     } catch (IOException e) {
