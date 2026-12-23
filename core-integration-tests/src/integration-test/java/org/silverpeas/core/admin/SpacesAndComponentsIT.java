@@ -24,14 +24,7 @@
 package org.silverpeas.core.admin;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.admin.component.WAComponentRegistry;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.component.model.ComponentInst;
 import org.silverpeas.core.admin.component.model.PasteDetail;
 import org.silverpeas.core.admin.quota.exception.QuotaException;
@@ -46,31 +39,25 @@ import org.silverpeas.core.admin.space.SpaceProfileInst;
 import org.silverpeas.core.admin.user.model.GroupDetail;
 import org.silverpeas.core.admin.user.model.ProfileInst;
 import org.silverpeas.core.admin.user.model.SilverpeasRole;
-import org.silverpeas.core.calendar.subscription.SubscriptionCalendarEventListener;
-import org.silverpeas.core.contribution.publication.subscription.SubscriptionPublicationEventListener;
 import org.silverpeas.core.index.indexing.IndexingLogger;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.kernel.util.Pair;
 import org.silverpeas.kernel.util.StringUtil;
-import org.silverpeas.kernel.util.SystemWrapper;
 
-import java.io.File;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.silverpeas.core.admin.user.model.SilverpeasRole.*;
 
-@RunWith(Arquillian.class)
-public class SpacesAndComponentsIT {
+@IntegrationTest
+@ModifiesData(value = "test-spaces_and_components-dataset.sql", emptyDatabase = true)
+class SpacesAndComponentsIT {
 
-  @Inject
-  private WAComponentRegistry registry;
   @Inject
   private IndexingLogger indexingLogger;
   @Inject
@@ -83,41 +70,8 @@ public class SpacesAndComponentsIT {
   private TreeCache treeCache;
   private final String userId = "1";
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("create_space_components_database.sql")
-          .loadInitialDataSetFrom("test-spaces_and_components-dataset.sql");
-
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(SpacesAndComponentsIT.class)
-        // remove all code about user subscriptions and those non-required by the test (but which is
-        // in interaction with the tested code by CDI)
-        .deletePackages(true, "org.silverpeas.core.subscription",
-            "org.silverpeas.core.io.media", "org.silverpeas.core.contribution.publication",
-            "org.silverpeas.core.node", "org.silverpeas.core.contribution.attachment",
-            "org.silverpeas.core.calendar", "org.silverpeas.core.importexport",
-            "org.silverpeas.core.contribution.rating")
-        .deleteClasses(SubscriptionCalendarEventListener.class,
-            SubscriptionPublicationEventListener.class)
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/jobStartPagePeas/settings")
-        .build();
-  }
-
-  @Before
-  public void reloadCache() {
-    File silverpeasHome = mavenTargetDirectoryRule.getResourceTestDirFile();
-    SystemWrapper.getInstance().getenv().put("SILVERPEAS_HOME", silverpeasHome.getPath());
-    admin.reloadCache();
-    registry.init();
-  }
-
   @Test
-  public void testAddSpace() {
+  void testAddSpace() {
     String expectedRootSpaceId = "WA200";
     String expectedSubSpaceId = "WA201";
 
@@ -151,7 +105,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testUpdateSpace() {
+  void testUpdateSpace() {
     String spaceId = "WA1";
     SpaceInst space = adminController.getSpaceInstById(spaceId);
     assertThat(space.getDescription(), is(nullValue()));
@@ -169,7 +123,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testDeleteSpace() throws AdminException {
+  void testDeleteSpace() throws AdminException {
     admin.deleteSpaceInstById(userId, "WA1", false);
 
     SpaceInst space = organizationController.getSpaceInstById("WA1");
@@ -181,7 +135,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testDeleteAndRestoreSpace() throws AdminException {
+  void testDeleteAndRestoreSpace() throws AdminException {
     admin.deleteSpaceInstById(userId, "WA1", false);
 
     SpaceInst space = organizationController.getSpaceInstById("WA1");
@@ -201,7 +155,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testAddSubSpace() {
+  void testAddSubSpace() {
     // test space creation
     SpaceInst space = new SpaceInst();
     space.setCreatorUserId(userId);
@@ -217,7 +171,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testGetSubSpaces() throws AdminException {
+  void testGetSubSpaces() throws AdminException {
     String[] spaceIds = adminController.getAllSubSpaceIds("WA1");
     assertEquals(1, spaceIds.length);
 
@@ -234,7 +188,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testUpdateComponent() {
+  void testUpdateComponent() {
     ComponentInst component = adminController.getComponentInst("kmelia1");
     String desc = "New description";
     component.setDescription(desc);
@@ -245,7 +199,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testDeleteComponent() throws AdminException {
+  void testDeleteComponent() throws AdminException {
     admin.deleteComponentInst(userId, "kmelia1", false);
     ComponentInst component = adminController.getComponentInst("kmelia1");
     assertThat(component.getStatus(), is("R"));
@@ -256,7 +210,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testDeleteAndRestoreComponent() throws AdminException {
+  void testDeleteAndRestoreComponent() throws AdminException {
     admin.deleteComponentInst(userId, "kmelia1", false);
     ComponentInst component = adminController.getComponentInst("kmelia1");
     assertThat(component.getStatus(), is("R"));
@@ -266,7 +220,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testProfileInheritance() {
+  void testProfileInheritance() {
     String spaceId = "WA1";
     String componentId = "almanach2";
     // test inheritance
@@ -314,7 +268,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testProfileInheritanceBetweenSpaces() {
+  void testProfileInheritanceBetweenSpaces() {
     String rootSpaceId = "WA4";
     String subSpaceIdWithoutInheritance = "WA5";
     String subSpaceIdWithInheritance = "WA6";
@@ -353,7 +307,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testProfileInheritanceBetweenNewSpaces() {
+  void testProfileInheritanceBetweenNewSpaces() {
     // creating new root space
     SpaceInst newRootSpace = new SpaceInst();
     newRootSpace.setName("Root space");
@@ -425,7 +379,7 @@ public class SpacesAndComponentsIT {
    * Sub 2 1 o Sub 2 2
    */
   @Test
-  public void getSpaceUserProfilesBySpaceId() throws AdminException {
+  void getSpaceUserProfilesBySpaceId() throws AdminException {
     // Add user to group 1 & 2
     final GroupDetail group1 = admin.getGroup("1");
     group1.setUserIds(new String[]{userId});
@@ -646,7 +600,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testSpaceManager() throws AdminException {
+  void testSpaceManager() throws AdminException {
     // set user1 as space manager
     SpaceProfileInst profile = new SpaceProfileInst();
     profile.setSpaceFatherId("WA2");
@@ -673,7 +627,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testCopyAndPasteComponent() throws AdminException, QuotaException {
+  void testCopyAndPasteComponent() throws AdminException, QuotaException {
     String targetSpaceId = "WA3";
     PasteDetail pasteDetail = new PasteDetail("almanach2", userId);
     pasteDetail.setToSpaceId(targetSpaceId);
@@ -695,7 +649,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testCopyAndPasteRootSpace() throws AdminException, QuotaException {
+  void testCopyAndPasteRootSpace() throws AdminException, QuotaException {
     String[] rootSpaceIds = adminController.getAllRootSpaceIds();
     assertThat(rootSpaceIds.length, is(4));
     PasteDetail pasteDetail = new PasteDetail(userId);
@@ -734,7 +688,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testCopyAndPasteSubSpaceInSpace() throws AdminException, QuotaException {
+  void testCopyAndPasteSubSpaceInSpace() throws AdminException, QuotaException {
     String copiedSpaceId = "WA2";
     String targetSpaceId = "WA3";
     PasteDetail pasteDetail = new PasteDetail(userId);
@@ -769,7 +723,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testCopyAndPasteSpaceInItsSubSpace() throws AdminException, QuotaException {
+  void testCopyAndPasteSpaceInItsSubSpace() throws AdminException, QuotaException {
     String copiedSpaceId = "WA1";
     String targetSpaceId = "WA2";
     PasteDetail pasteDetail = new PasteDetail(userId);
@@ -780,7 +734,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testMoveSubSpaceAsRootSpace() throws AdminException {
+  void testMoveSubSpaceAsRootSpace() throws AdminException {
 
     String spaceId = "WA2";
     SpaceInstLight space = adminController.getSpaceInstLight(spaceId);
@@ -821,7 +775,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testMoveSpaceInItsSubspace() throws AdminException {
+  void testMoveSpaceInItsSubspace() throws AdminException {
     String spaceId = "WA1";
     String subspaceId = "WA2";
     adminController.moveSpace(spaceId, subspaceId);
@@ -832,7 +786,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testMoveRootSpaceInASubspace() throws AdminException {
+  void testMoveRootSpaceInASubspace() throws AdminException {
     String spaceId = "WA1";
     String targetSpaceId = "WA3";
     // check profiles before moving
@@ -879,7 +833,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testMoveSpaceWithoutRole() throws AdminException {
+  void testMoveSpaceWithoutRole() throws AdminException {
     String parentSpaceId = "WA100";
     String spaceId = "WA110";
     String tempParentSpaceId = "WA3";
@@ -974,7 +928,7 @@ public class SpacesAndComponentsIT {
   }
 
   @Test
-  public void testApplicationMove() throws AdminException {
+  void testApplicationMove() throws AdminException {
     String sourceId = "WA1";
     String destId = "WA3";
     String componentId = "kmelia1";

@@ -1,4 +1,13 @@
 /**
+ * Access levels, required by the users in the production schema
+ */
+INSERT INTO st_accesslevel (id, name) VALUES ('U', 'User');
+INSERT INTO st_accesslevel (id, name) VALUES ('A', 'Administrator');
+INSERT INTO st_accesslevel (id, name) VALUES ('G', 'Guest');
+INSERT INTO st_accesslevel (id, name) VALUES ('K', 'KMManager');
+INSERT INTO st_accesslevel (id, name) VALUES ('D', 'DomainManager');
+
+/**
  * Silverpeas domains
  */
 INSERT INTO st_domain (id, name, propFilename, className, authenticationServer, silverpeasServerURL)

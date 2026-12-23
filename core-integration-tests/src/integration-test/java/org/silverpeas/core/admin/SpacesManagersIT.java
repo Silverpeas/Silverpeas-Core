@@ -24,49 +24,26 @@
 package org.silverpeas.core.admin;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.space.SpaceProfileInst;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
-@RunWith(Arquillian.class)
-public class SpacesManagersIT {
+@IntegrationTest
+@ModifiesData(value = "test-spacesmanagers-dataset.sql", emptyDatabase = true)
+class SpacesManagersIT {
 
   @Inject
   private Administration admin;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("create_space_managers_database.sql")
-          .loadInitialDataSetFrom("test-spacesmanagers-dataset.sql");
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(SpacesManagersIT.class)
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/jobStartPagePeas/settings")
-        .build();
-  }
-
-  @Before
-  public void reloadCache() {
-    admin.reloadCache();
-  }
-
   @Test
-  public void testAddRemoveSpaceManager() throws AdminException {
+  void testAddRemoveSpaceManager() throws AdminException {
     //add profile
     SpaceProfileInst profile = new SpaceProfileInst();
     profile.setSpaceFatherId("WA2");
@@ -87,7 +64,7 @@ public class SpacesManagersIT {
   }
 
   @Test
-  public void testGetManageableSpaces() throws AdminException {
+  void testGetManageableSpaces() throws AdminException {
     String[] spaceIds = admin.getUserManageableSpaceIds("1");
     assertThat(spaceIds, is(notNullValue()));
     assertThat(spaceIds.length, is(2));
