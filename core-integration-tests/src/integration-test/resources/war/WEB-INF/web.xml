@@ -37,10 +37,9 @@
   <listener>
     <listener-class>org.silverpeas.core.test.integration.JcrRepositoryInitialization</listener-class>
   </listener>
-  <!-- the subscription services are initialized by the Silverpeas initialization in production,
-  not run with the tests -->
+  <!-- the initializations of Silverpeas required by the tests, run at its start in production -->
   <listener>
-    <listener-class>org.silverpeas.core.test.integration.ResourceSubscriptionServiceInitListener</listener-class>
+    <listener-class>org.silverpeas.core.test.integration.SilverpeasInitializations</listener-class>
   </listener>
   <listener>
     <listener-class>org.silverpeas.core.test.office.OfficeServiceInitializationListener</listener-class>
