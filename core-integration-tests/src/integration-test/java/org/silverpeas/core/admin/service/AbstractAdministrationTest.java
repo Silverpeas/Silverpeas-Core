@@ -24,12 +24,8 @@
 
 package org.silverpeas.core.admin.service;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
+import org.junit.jupiter.api.BeforeEach;
 import org.silverpeas.core.admin.PaginationPage;
-import org.silverpeas.core.admin.component.PersonalComponentRegistry;
-import org.silverpeas.core.admin.component.WAComponentRegistry;
 import org.silverpeas.core.admin.user.GroupManager;
 import org.silverpeas.core.admin.user.UserManager;
 import org.silverpeas.core.admin.user.constant.UserAccessLevel;
@@ -41,14 +37,13 @@ import org.silverpeas.core.admin.user.model.UserDetailsSearchCriteria;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
-import org.silverpeas.core.test.integration.rule.TestStatisticRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.SQLRequester;
-import org.silverpeas.kernel.util.SystemWrapper;
+import org.silverpeas.core.test.integration.data.Database;
+import org.silverpeas.core.test.integration.data.ModifiesData;
+import org.silverpeas.kernel.logging.SilverLogger;
 
 import jakarta.inject.Inject;
-import java.io.File;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -64,16 +59,9 @@ import static org.silverpeas.kernel.util.StringUtil.isDefined;
  * @author silveryocha
  */
 @SuppressWarnings("SameParameterValue")
+@IntegrationTest
+@ModifiesData(value = "insert-administration-database.sql", emptyDatabase = true)
 public abstract class AbstractAdministrationTest {
-
-  private static final String SCRIPTS_PATH =
-      "/" + AbstractAdministrationTest.class.getPackage().getName().replaceAll("\\.", "/");
-
-  private static final String COMMON_TABLE_CREATION_SCRIPTS =
-      SCRIPTS_PATH + "/create-administration-database.sql";
-
-  private static final String COMMON_DATA_INSERTION_SCRIPTS =
-      SCRIPTS_PATH + "/insert-administration-database.sql";
 
   static final String DOMAIN_SP_ID = "0";
   static final String DOMAIN_SQL_ID = "1";
@@ -183,32 +171,17 @@ public abstract class AbstractAdministrationTest {
   @Inject
   private GroupManager groupManager;
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
-
-  /**
-   * Look at CommonAdministrationIT.ods to get a better view of data.
-   */
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule
-      .createTablesFrom(COMMON_TABLE_CREATION_SCRIPTS)
-      .loadInitialDataSetFrom(COMMON_DATA_INSERTION_SCRIPTS);
-
-  @Rule
-  public TestStatisticRule testStatisticRule = new TestStatisticRule();
-
-  @Before
-  public void setup() throws Exception {
-    final File silverpeasHome = mavenTargetDirectoryRule.getResourceTestDirFile();
-    SystemWrapper.getInstance().getenv().put("SILVERPEAS_HOME", silverpeasHome.getPath());
-    WAComponentRegistry.get().init();
-    PersonalComponentRegistry.get().init();
+  @BeforeEach
+  void clearThreadCache() {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
   }
 
-  @After
-  public void tearDown() {
-    admin.reloadCache();
+  void log(final String message) {
+    SilverLogger.getLogger(this).info(message);
+  }
+
+  void log(final String message, final long start, final long end) {
+    log(message + " - took " + (end - start) + " ms");
   }
 
   <T, G> List<T> extractData(final List<G> groups,
@@ -218,10 +191,10 @@ public abstract class AbstractAdministrationTest {
 
   void executePlainQueries(final String... plainQueries)
       throws SQLException {
-    try (final Connection connection = DbSetupRule.getSafeConnection()) {
+    try (final Connection connection = Database.openConnection()) {
       for(final String query : plainQueries) {
         try (final PreparedStatement ps = connection.prepareStatement(query)) {
-          testStatisticRule.log("registering " + ps.executeUpdate() + " lines");
+          log("registering " + ps.executeUpdate() + " lines");
         }
       }
     }
@@ -233,7 +206,7 @@ public abstract class AbstractAdministrationTest {
    * @return list of lines represented by a map between column name and value.
    */
   List<SQLRequester.ResultLine> getDbGroupRelations(String id) throws Exception {
-    return dbSetupRule.mapJdbcSqlQueryResultAsListOfMappedValues(JdbcSqlQuery
+    return SQLRequester.list(JdbcSqlQuery
         .select("* from st_group_user_rel")
         .where("groupid = ?", Integer.parseInt(id)));
   }
