@@ -23,17 +23,13 @@
  */
 package org.silverpeas.core.admin;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.dao.UserDAO;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import jakarta.annotation.Resource;
@@ -52,13 +48,9 @@ import static org.hamcrest.Matchers.*;
  * executed in different threads.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class TransactionConnectionIT extends AbstractTransactionIntegrationTest {
-
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("/org/silverpeas/core/admin/domain/driver/create_table.sql")
-          .loadInitialDataSetFrom("test-usersandgroups-dataset.sql");
+@IntegrationTest
+@ModifiesData(value = "test-usersandgroups-dataset.sql", emptyDatabase = true)
+class TransactionConnectionIT extends AbstractTransactionIntegrationTest {
 
   @Inject
   private UserDAO userDAO;
@@ -66,19 +58,14 @@ public class TransactionConnectionIT extends AbstractTransactionIntegrationTest 
   @Resource
   private ManagedScheduledExecutorService executor;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return testArchiveFor(TransactionConnectionIT.class);
-  }
-
-  @Before
-  public void before() {
+  @BeforeEach
+  void before() {
     assertThat(userDAO, notNullValue());
     assertThat(executor, notNullValue());
   }
 
   @Test
-  public void test() throws Exception {
+  void test() throws Exception {
     TransactionTestService test = getTestService();
     Future<Connection> connection1 = executor.submit(test::transaction1);
     Future<Connection> connection2 = executor.submit(test::transaction1);
@@ -86,7 +73,7 @@ public class TransactionConnectionIT extends AbstractTransactionIntegrationTest 
   }
 
   @Test
-  public void testWithoutTransactionalRootMethod() throws Exception {
+  void testWithoutTransactionalRootMethod() throws Exception {
     UserDetail user;
     try (Connection connection = DBUtil.openConnection()) {
       user = userDAO.getUserById(connection, "1");

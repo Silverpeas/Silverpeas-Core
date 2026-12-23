@@ -23,15 +23,11 @@
  */
 package org.silverpeas.core.admin;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.SQLRequester;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.List;
@@ -40,9 +36,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 
 /**
- * Tests the isolation of any transactions when the Silverpeas service isn't a singleton. This test
- * checks, among others things, both the unchecked and the checked exceptions rollback the
- * transaction.
+ * Tests the isolation of any transactions when the Silverpeas service is a singleton. This test
+ * checks, among others things, the checked exceptions don't roll back the transaction.
  * <p>
  * Singletons are defined by the pseudo lifecycle scope @{@link jakarta.inject.Singleton} and any
  * beans of singletons aren't proxied by CDI. For any others lifecycle scopes defined by Jakarta
@@ -57,19 +52,10 @@ import static org.hamcrest.Matchers.hasSize;
  *
  * @author silveryocha.
  */
-@RunWith(Arquillian.class)
-public class TransactionIsolationWithNonSingletonServiceInstancesIT
+@IntegrationTest
+@ModifiesData(value = "test-usersandgroups-dataset.sql", emptyDatabase = true)
+class TransactionIsolationWithOneSingletonServiceInstanceIT
     extends AbstractTransactionIntegrationTest {
-
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("/org/silverpeas/core/admin/domain/driver/create_table.sql")
-          .loadInitialDataSetFrom("test-usersandgroups-dataset.sql");
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return testArchiveFor(TransactionIsolationWithNonSingletonServiceInstancesIT.class);
-  }
 
   /*
   One transaction T1 (REQUIRED).
@@ -78,7 +64,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
    */
 
   @Test
-  public void testSaveUserWithoutExceptionByDefaultTransactionManagement() throws Exception {
+  void testSaveUserWithoutExceptionByDefaultTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     try {
       TransactionTestService test = getTestService();
@@ -89,7 +75,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserWithoutExceptionByCheckedTransactionManagement() throws Exception {
+  void testSaveUserWithoutExceptionByCheckedTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     try {
       TransactionTestService test = getTestService();
@@ -100,7 +86,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserWithRuntimeExceptionByDefaultTransactionManagement() throws Exception {
+  void testSaveUserWithRuntimeExceptionByDefaultTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     try {
       TransactionTestService test = getTestService();
@@ -111,7 +97,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserWithRuntimeExceptionByCheckedTransactionManagement() throws Exception {
+  void testSaveUserWithRuntimeExceptionByCheckedTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     try {
       TransactionTestService test = getTestService();
@@ -122,7 +108,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserWithCheckedExceptionByDefaultTransactionManagement() throws Exception {
+  void testSaveUserWithCheckedExceptionByDefaultTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     try {
       TransactionTestService test = getTestService();
@@ -133,7 +119,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserWithCheckedExceptionByCheckedTransactionManagement() throws Exception {
+  void testSaveUserWithCheckedExceptionByCheckedTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     try {
       TransactionTestService test = getTestService();
@@ -148,11 +134,12 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   - T1 (REQUIRED) calls T2 (MANDATORY)
   - T2 does the JOB
 
-  The rollbackOn of T2 is not ignored.
+  The rollbackOn of T2 is ignored, only the one specified on the method which is opening the
+  transaction is taken into account. (same service instance)
    */
 
   @Test
-  public void testSaveUserByMandatoryDefaultTransactionManagement() throws Exception {
+  void testSaveUserByMandatoryDefaultTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
@@ -162,7 +149,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryCheckedTransactionManagement() throws Exception {
+  void testSaveUserByMandatoryCheckedTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
@@ -172,7 +159,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryDefaultTransactionManagementAndFinallyThrowRuntimeException()
+  void testSaveUserByMandatoryDefaultTransactionManagementAndFinallyThrowRuntimeException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -183,7 +170,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryCheckedTransactionManagementAndFinallyThrowRuntimeException()
+  void testSaveUserByMandatoryCheckedTransactionManagementAndFinallyThrowRuntimeException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -194,7 +181,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryDefaultTransactionManagementAndFinallyThrowCheckedException()
+  void testSaveUserByMandatoryDefaultTransactionManagementAndFinallyThrowCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -205,7 +192,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryCheckedTransactionManagementAndFinallyThrowCheckedException()
+  void testSaveUserByMandatoryCheckedTransactionManagementAndFinallyThrowCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -216,7 +203,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryDefaultTransactionManagementWhichThrowsCheckedException()
+  void testSaveUserByMandatoryDefaultTransactionManagementWhichThrowsCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -228,7 +215,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByMandatoryCheckedTransactionManagementWhichThrowsCheckedException()
+  void testSaveUserByMandatoryCheckedTransactionManagementWhichThrowsCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -236,7 +223,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
       test.saveNewUserWithMandatoryTransactionAndCheckedHandledException(
           new TransactionCheckedException());
     }, null);
-    assertThat(getUserTableLines(), hasSize(6));
+    assertThat(getUserTableLines(), hasSize(7));
   }
 
   /*
@@ -244,11 +231,12 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   - T1 (REQUIRED) calls T2 (REQUIRED)
   - T2 does the JOB
 
-  The rollbackOn of T2 is not ignored.
+  The rollbackOn of T2 is ignored, only the one specified on the method which is opening the
+  transaction is taken into account. (same service instance)
    */
 
   @Test
-  public void testSaveUserByRequiredDefaultTransactionManagement() throws Exception {
+  void testSaveUserByRequiredDefaultTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
@@ -258,7 +246,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredCheckedTransactionManagement() throws Exception {
+  void testSaveUserByRequiredCheckedTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
@@ -268,7 +256,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredDefaultTransactionManagementAndFinallyThrowRuntimeException()
+  void testSaveUserByRequiredDefaultTransactionManagementAndFinallyThrowRuntimeException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -279,7 +267,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredCheckedTransactionManagementAndFinallyThrowRuntimeException()
+  void testSaveUserByRequiredCheckedTransactionManagementAndFinallyThrowRuntimeException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -290,7 +278,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredDefaultTransactionManagementAndFinallyThrowCheckedException()
+  void testSaveUserByRequiredDefaultTransactionManagementAndFinallyThrowCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -301,7 +289,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredCheckedTransactionManagementAndFinallyThrowCheckedException()
+  void testSaveUserByRequiredCheckedTransactionManagementAndFinallyThrowCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -312,7 +300,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredDefaultTransactionManagementWhichThrowsCheckedException()
+  void testSaveUserByRequiredDefaultTransactionManagementWhichThrowsCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -324,7 +312,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiredCheckedTransactionManagementWhichThrowsCheckedException()
+  void testSaveUserByRequiredCheckedTransactionManagementWhichThrowsCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -332,7 +320,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
       test.saveNewUserWithRequiredTransactionAndCheckedHandledException(
           new TransactionCheckedException());
     }, null);
-    assertThat(getUserTableLines(), hasSize(6));
+    assertThat(getUserTableLines(), hasSize(7));
   }
 
   /*
@@ -340,11 +328,12 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   - T1 (REQUIRED) calls T2 (REQUIRES_NEW)
   - T2 does the JOB
 
-  The rollbackOn of T2 is not ignored.
+  The rollbackOn of T2 is ignored, only the one specified on the method which is opening the
+  transaction is taken into account. (same service instance)
    */
 
   @Test
-  public void testSaveUserByRequiresNewDefaultTransactionManagement() throws Exception {
+  void testSaveUserByRequiresNewDefaultTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
@@ -354,7 +343,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiresNewCheckedTransactionManagement() throws Exception {
+  void testSaveUserByRequiresNewCheckedTransactionManagement() throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
@@ -364,29 +353,29 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiresNewDefaultTransactionManagementAndFinallyThrowRuntimeException()
+  void testSaveUserByRequiresNewDefaultTransactionManagementAndFinallyThrowRuntimeException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
       test.saveNewUserWithRequiresNewTransactionAndDefaultHandledException(null);
     }, new NullPointerException());
-    assertThat(getUserTableLines(), hasSize(7));
+    assertThat(getUserTableLines(), hasSize(6));
   }
 
   @Test
-  public void testSaveUserByRequiresNewCheckedTransactionManagementAndFinallyThrowRuntimeException()
+  void testSaveUserByRequiresNewCheckedTransactionManagementAndFinallyThrowRuntimeException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
       TransactionTestService test = getTestService();
       test.saveNewUserWithRequiresNewTransactionAndCheckedHandledException(null);
     }, new NullPointerException());
-    assertThat(getUserTableLines(), hasSize(7));
+    assertThat(getUserTableLines(), hasSize(6));
   }
 
   @Test
-  public void testSaveUserByRequiresNewDefaultTransactionManagementAndFinallyThrowCheckedException()
+  void testSaveUserByRequiresNewDefaultTransactionManagementAndFinallyThrowCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -397,7 +386,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiresNewCheckedTransactionManagementAndFinallyThrowCheckedException()
+  void testSaveUserByRequiresNewCheckedTransactionManagementAndFinallyThrowCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -408,7 +397,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiresNewDefaultTransactionManagementWhichThrowsCheckedException()
+  void testSaveUserByRequiresNewDefaultTransactionManagementWhichThrowsCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -420,7 +409,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
   }
 
   @Test
-  public void testSaveUserByRequiresNewCheckedTransactionManagementWhichThrowsCheckedException()
+  void testSaveUserByRequiresNewCheckedTransactionManagementWhichThrowsCheckedException()
       throws Exception {
     assertThat(getUserTableLines(), hasSize(6));
     performInExistingDefaultTransaction(() -> {
@@ -428,12 +417,12 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
       test.saveNewUserWithRequiresNewTransactionAndCheckedHandledException(
           new TransactionCheckedException());
     }, null);
-    assertThat(getUserTableLines(), hasSize(6));
+    assertThat(getUserTableLines(), hasSize(7));
   }
 
   @Override
   TransactionTestService getTestService() {
-    return ServiceProvider.getService(TransactionNotSingletonTestServiceImpl.class);
+    return ServiceProvider.getService(TransactionSingletonTestServiceImpl.class);
   }
 
   /**
@@ -442,7 +431,7 @@ public class TransactionIsolationWithNonSingletonServiceInstancesIT
    * @return List of lines represented by a map between column name and value.
    */
   private List<SQLRequester.ResultLine> getUserTableLines() throws Exception {
-    return dbSetupRule.mapJdbcSqlQueryResultAsListOfMappedValues(
+    return SQLRequester.list(
         JdbcSqlQuery.select("* from st_user").addSqlPart("order by id"));
   }
 }

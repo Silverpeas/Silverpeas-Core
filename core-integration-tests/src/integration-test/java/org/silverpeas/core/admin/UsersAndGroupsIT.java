@@ -25,13 +25,8 @@ package org.silverpeas.core.admin;
 
 import jakarta.inject.Inject;
 import org.apache.commons.lang3.time.DateUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.user.constant.GroupState;
@@ -41,13 +36,8 @@ import org.silverpeas.core.admin.user.model.Group;
 import org.silverpeas.core.admin.user.model.GroupDetail;
 import org.silverpeas.core.admin.user.model.GroupProfileInst;
 import org.silverpeas.core.admin.user.model.UserDetail;
-import org.silverpeas.core.calendar.notification.CalendarUserEventListener;
-import org.silverpeas.core.calendar.subscription.SubscriptionCalendarEventListener;
-import org.silverpeas.core.contribution.publication.subscription.SubscriptionPublicationEventListener;
-import org.silverpeas.core.contribution.template.publication.PublicationTemplateUserEventListener;
-import org.silverpeas.core.notification.user.client.NotificationUserEventListener;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
 
 import java.util.ArrayList;
@@ -60,44 +50,25 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 import static java.util.stream.Collectors.toList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.silverpeas.core.SilverpeasExceptionMessages.failureOnDeleting;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
-@RunWith(Arquillian.class)
-public class UsersAndGroupsIT {
+@IntegrationTest
+@ModifiesData(value = "test-usersandgroups-dataset.sql", emptyDatabase = true)
+class UsersAndGroupsIT {
 
   @Inject
   private Administration admin;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("/org/silverpeas/core/admin/domain/driver/create_table.sql")
-          .loadInitialDataSetFrom("test-usersandgroups-dataset.sql");
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(UsersAndGroupsIT.class)
-        // remove all code about user subscriptions and user event listening
-        .deletePackages(true, "org.silverpeas.core.subscription")
-        .deleteClasses(SubscriptionCalendarEventListener.class,
-            SubscriptionPublicationEventListener.class,
-            CalendarUserEventListener.class, PublicationTemplateUserEventListener.class,
-            NotificationUserEventListener.class)
-        .addAsResource("org/silverpeas/jobStartPagePeas/settings")
-        .addAsResource("org/silverpeas/core/admin/domain/driver")
-        .addAsResource("org/silverpeas/index/search")
-        .build();
-  }
-
-  @Before
-  public void reloadCache() {
+  @BeforeEach
+  void reloadCache() {
     admin.reloadCache();
   }
 
   @Test
-  public void shouldAddNewUser() throws Exception {
+  void shouldAddNewUser() throws Exception {
     Date now = new Date();
     Date tosAcceptanceDate = DateUtils.addDays(now, 1);
     Date lastLoginDate = DateUtils.addDays(now, 2);
@@ -139,7 +110,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldUpdateUser() throws Exception {
+  void shouldUpdateUser() throws Exception {
     Date now = new Date();
     Date tosAcceptanceDate = DateUtils.addDays(now, 1);
     Date lastLoginDate = DateUtils.addDays(now, 2);
@@ -208,7 +179,6 @@ public class UsersAndGroupsIT {
     assertThat(user.getVersion(), is(2));
     assertThat(user.isExpiredState(), is(true));
 
-
     user.setAccessLevel(UserAccessLevel.GUEST);
     user.setExpirationDate(null);
     user.setState(UserState.EXPIRED);
@@ -256,7 +226,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldRemoveAndRestoreUser() throws Exception {
+  void shouldRemoveAndRestoreUser() throws Exception {
     final String userIdToRemove = "1";
     final String userIdToRestore = "1";
 
@@ -278,7 +248,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldDeleteUser() throws Exception {
+  void shouldDeleteUser() throws Exception {
     String userIdToDelete = "1";
     String userId = admin.deleteUser(userIdToDelete);
     assertThat(userId, is(userIdToDelete));
@@ -289,7 +259,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void getUsers() throws Exception {
+  void getUsers() throws Exception {
     List<UserDetail> users = admin.getAllUsers();
     assertThat(users.size(), is(4));
     assertThat(users.get(0).getId(), is("1"));
@@ -329,7 +299,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldAddGroup() throws Exception {
+  void shouldAddGroup() throws Exception {
     GroupDetail group = new GroupDetail();
     group.setDomainId("0");
     group.setName("Groupe 3");
@@ -338,7 +308,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void updateGroup() throws Exception {
+  void updateGroup() throws Exception {
     String desc = "New description";
     GroupDetail group = admin.getGroup("1");
     group.setDescription(desc);
@@ -348,7 +318,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldRemoveAndRestoreGroup() throws Exception {
+  void shouldRemoveAndRestoreGroup() throws Exception {
     final String groupIdToRemove = "1";
     final String groupIdToRestore = "1";
 
@@ -372,7 +342,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldDeleteAllSubGroups() throws Exception {
+  void shouldDeleteAllSubGroups() throws Exception {
     final List<GroupDetail> path = createSubGroupsAndGetSortedPath();
     // Removing first (group1)
     awaitUntil(1, SECONDS);
@@ -399,7 +369,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldRemoveAllSubGroups() throws Exception {
+  void shouldRemoveAllSubGroups() throws Exception {
     final List<GroupDetail> path = createSubGroupsAndGetSortedPath();
     // Removing first (group1)
     awaitUntil(1, SECONDS);
@@ -432,7 +402,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldRestoreAllParentGroups() throws Exception {
+  void shouldRestoreAllParentGroups() throws Exception {
     // Removing first
     shouldRemoveAllSubGroups();
     // Current group path
@@ -476,7 +446,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldDeleteGroup() throws Exception {
+  void shouldDeleteGroup() throws Exception {
     Group group = admin.getGroup("1");
     assertThat(group.getId(), is("1"));
     final List<GroupDetail> deletedGroups = admin.deleteGroupById("1");
@@ -486,7 +456,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldMoveGroupInSameDomain() throws AdminException {
+  void shouldMoveGroupInSameDomain() throws AdminException {
     GroupDetail group = admin.getGroup("1");
     GroupDetail expectedParentGroup = admin.getGroup("3");
     List<UserDetail> expectedUsers = group.getUsers();
@@ -502,7 +472,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldMoveGroupAsRootOne() throws AdminException {
+  void shouldMoveGroupAsRootOne() throws AdminException {
     GroupDetail group = admin.getGroup("4");
     List<UserDetail> expectedUsers = group.getUsers();
     List<GroupDetail> expectedSubGroups = group.getSubGroups();
@@ -517,7 +487,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldNotMoveGroupInInvalidGroup() throws AdminException {
+  void shouldNotMoveGroupInInvalidGroup() throws AdminException {
     GroupDetail group = admin.getGroup("1");
     GroupDetail expectedParentGroup = admin.getGroup("2");
 
@@ -525,7 +495,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldNotMoveGroupInDifferentDomain() throws AdminException {
+  void shouldNotMoveGroupInDifferentDomain() throws AdminException {
     GroupDetail group = admin.getGroup("1");
     GroupDetail expectedParentGroup = admin.getGroup("10");
 
@@ -533,14 +503,14 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldNotMoveGroupInANonExistingGroup() throws AdminException {
+  void shouldNotMoveGroupInANonExistingGroup() throws AdminException {
     GroupDetail group = admin.getGroup("1");
 
     assertThrows(AdminException.class, () -> admin.moveGroup(group, "666"));
   }
 
   @Test
-  public void shouldMoveGroupInSameGroup() throws AdminException {
+  void shouldMoveGroupInSameGroup() throws AdminException {
     GroupDetail group = admin.getGroup("4");
     GroupDetail parentGroup = admin.getGroup(group.getSuperGroupId());
     assertThat(parentGroup, notNullValue());
@@ -552,7 +522,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldCopyGroupInSameDomain() throws AdminException {
+  void shouldCopyGroupInSameDomain() throws AdminException {
     GroupDetail group = admin.getGroup("1");
     GroupDetail expectedParentGroup = admin.getGroup("3");
     List<UserDetail> expectedUsers = group.getUsers();
@@ -569,7 +539,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldCopyGroupAsRootOne() throws AdminException {
+  void shouldCopyGroupAsRootOne() throws AdminException {
     GroupDetail group = admin.getGroup("4");
     List<UserDetail> expectedUsers = group.getUsers();
     List<GroupDetail> expectedSubGroups = group.getSubGroups();
@@ -585,7 +555,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldNotCopyGroupInInvalidGroup() throws AdminException {
+  void shouldNotCopyGroupInInvalidGroup() throws AdminException {
     GroupDetail group = admin.getGroup("1");
     GroupDetail expectedParentGroup = admin.getGroup("2");
 
@@ -593,7 +563,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldNotCopyGroupInDifferentDomain() throws AdminException {
+  void shouldNotCopyGroupInDifferentDomain() throws AdminException {
     GroupDetail group = admin.getGroup("1");
     GroupDetail expectedParentGroup = admin.getGroup("10");
 
@@ -601,14 +571,14 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldNotCopyGroupInANonExistingGroup() throws AdminException {
+  void shouldNotCopyGroupInANonExistingGroup() throws AdminException {
     GroupDetail group = admin.getGroup("1");
 
     assertThrows(AdminException.class, () -> admin.copyGroup(group, "666"));
   }
 
   @Test
-  public void shouldNotCopyGroupInSameGroup() throws AdminException {
+  void shouldNotCopyGroupInSameGroup() throws AdminException {
     GroupDetail group = admin.getGroup("4");
     GroupDetail parentGroup = admin.getGroup(group.getSuperGroupId());
 
@@ -617,7 +587,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void shouldFindUsersInGroup() throws Exception {
+  void shouldFindUsersInGroup() throws Exception {
     GroupDetail subGroup = new GroupDetail();
     subGroup.setDomainId("0");
     subGroup.setName("Groupe 1-1");
@@ -644,7 +614,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void getGroups() throws Exception {
+  void getGroups() throws Exception {
     List<Integer> groupIds = admin.getAllGroups()
         .stream()
         .map(GroupDetail::getId)
@@ -669,7 +639,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void getGroupsWithChildren() throws Exception {
+  void getGroupsWithChildren() throws Exception {
     createSubGroupsAndGetSortedPath();
     List<Integer> groupIds = admin.getAllRootGroups()
         .stream()
@@ -703,7 +673,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void isGroupExist() throws Exception {
+  void isGroupExist() throws Exception {
     // Valid one
     assertThat(admin.isGroupExist("Groupe 10"), is(true));
     // Removed one
@@ -711,7 +681,7 @@ public class UsersAndGroupsIT {
   }
 
   @Test
-  public void groupManager() throws AdminException {
+  void groupManager() throws AdminException {
     GroupProfileInst profile = admin.getGroupProfileInst("1");
     profile.addUser("1");
     admin.updateGroupProfileInst(profile);
