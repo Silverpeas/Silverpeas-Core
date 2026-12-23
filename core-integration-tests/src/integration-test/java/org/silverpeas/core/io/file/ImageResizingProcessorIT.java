@@ -23,35 +23,27 @@
  */
 package org.silverpeas.core.io.file;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.MavenBuild;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.core.util.file.FileUtil;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import javax.imageio.ImageIO;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.silverpeas.core.io.file.ImageResizingProcessor.IMAGE_CACHE_PATH;
 
-@RunWith(Arquillian.class)
-public class ImageResizingProcessorIT {
-
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
+@IntegrationTest
+class ImageResizingProcessorIT {
 
   public ImageResizingProcessorIT() {
   }
@@ -71,26 +63,16 @@ public class ImageResizingProcessorIT {
 
   private ImageResizingProcessor processor;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ImageResizingProcessorIT.class)
-        .addSchedulingEngine()
-        .addMavenDependencies("org.im4java:im4java")
-        .addPackages(true, "org.silverpeas.core.io.file")
-        .addPackages(true, "org.silverpeas.core.io.media")
-        .build();
-  }
-
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     // get the original path
-    originalImage = new File(mavenTargetDirectoryRule.getResourceTestDirFile(), IMAGE_NAME);
+    originalImage = new File(MavenBuild.getTestResourcesDirectory().toFile(), IMAGE_NAME);
     assertThat(originalImage.exists(), is(true));
     processor = ServiceProvider.getService(ImageResizingProcessor.class);
   }
 
-  @After
-  public void tearDown() throws Exception {
+  @AfterEach
+  void tearDown() throws Exception {
     File cache = new File(IMAGE_CACHE_PATH);
     if (cache.exists()) {
       FileUtil.forceDeletion(new File(IMAGE_CACHE_PATH));
@@ -103,7 +85,7 @@ public class ImageResizingProcessorIT {
    * @throws Exception if an error occurs.
    */
   @Test
-  public void noResizingOccursIfTheImageAlreadyExists() throws Exception {
+  void noResizingOccursIfTheImageAlreadyExists() throws Exception {
     String actualPath = processor.processBefore(originalImage.getCanonicalPath(),
         SilverpeasFileProcessor.ProcessingContext.GETTING);
     assertThat(actualPath, is(originalImage.getCanonicalPath()));
@@ -116,7 +98,7 @@ public class ImageResizingProcessorIT {
    * @throws Exception if an error occurs.
    */
   @Test
-  public void noResizingOccursIfTheImageIsAlreadyResized() throws Exception {
+  void noResizingOccursIfTheImageIsAlreadyResized() throws Exception {
     String expectedPath = copyOriginalImageInto(IMAGE_CACHE_PATH + File.separator + NEW_SIZE);
 
     String actualPath = processor.processBefore(expectedPath, SilverpeasFileProcessor
@@ -129,7 +111,7 @@ public class ImageResizingProcessorIT {
   }
 
   @Test
-  public void resizeAtCorrectDimension() throws Exception {
+  void resizeAtCorrectDimension() throws Exception {
     String askedPath = pathForOriginalImageSize(NEW_SIZE);
     String actualPath = processor.processBefore(askedPath,
         SilverpeasFileProcessor.ProcessingContext.GETTING);
@@ -141,7 +123,7 @@ public class ImageResizingProcessorIT {
   }
 
   @Test
-  public void resizeAtCorrectWidth() throws Exception {
+  void resizeAtCorrectWidth() throws Exception {
     String askedPath = pathForOriginalImageSize(NEW_SIZE_WIDTH);
     String actualPath = processor.processBefore(askedPath,
         SilverpeasFileProcessor.ProcessingContext.GETTING);
@@ -153,7 +135,7 @@ public class ImageResizingProcessorIT {
   }
 
   @Test
-  public void resizeAtCorrectHeight() throws Exception {
+  void resizeAtCorrectHeight() throws Exception {
     String askedPath = pathForOriginalImageSize(NEW_SIZE_HEIGHT);
     String actualPath = processor.processBefore(askedPath,
         SilverpeasFileProcessor.ProcessingContext.GETTING);
@@ -165,7 +147,7 @@ public class ImageResizingProcessorIT {
   }
 
   @Test
-  public void noResizingIfNoSizeInThePath() {
+  void noResizingIfNoSizeInThePath() {
     String askedPath = pathForOriginalImageSize(NO_SIZE);
     String actualPath = processor.processBefore(askedPath,
         SilverpeasFileProcessor.ProcessingContext.GETTING);
@@ -174,7 +156,7 @@ public class ImageResizingProcessorIT {
   }
 
   @Test
-  public void noResizingIfInvalidSize() {
+  void noResizingIfInvalidSize() {
     String askedPath = pathForOriginalImageSize(INVALID_SIZE);
     String actualPath = processor.processBefore(askedPath,
         SilverpeasFileProcessor.ProcessingContext.GETTING);
