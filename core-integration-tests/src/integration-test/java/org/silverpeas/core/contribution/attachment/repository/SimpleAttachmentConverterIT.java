@@ -23,25 +23,20 @@
  */
 package org.silverpeas.core.contribution.attachment.repository;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.attachment.model.SimpleAttachment;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.jcr.JCRSession;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
 import org.silverpeas.core.test.util.RandomGenerator;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.MimeTypes;
 
-import javax.jcr.Node;
 import java.util.Calendar;
 import java.util.Date;
+import javax.jcr.Node;
 
 import static javax.jcr.nodetype.NodeType.NT_FOLDER;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -49,22 +44,14 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.silverpeas.core.jcr.util.SilverpeasProperty.*;
 
-@RunWith(Arquillian.class)
-public class SimpleAttachmentConverterIT extends JcrIntegrationIT {
+@IntegrationTest
+class SimpleAttachmentConverterIT extends JcrIntegrationIT {
 
   private static final String instanceId = "kmelia73";
   private static final SimpleAttachmentConverter instance = new SimpleAttachmentConverter();
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
-
-  @Before
-  public void loadJcr() throws Exception {
+  @BeforeEach
+  void loadJcr() throws Exception {
     try (JCRSession session = JCRSession.openSystemSession()) {
       if (!session.getRootNode().hasNode(instanceId)) {
         session.getRootNode().addNode(instanceId, NT_FOLDER);
@@ -74,7 +61,7 @@ public class SimpleAttachmentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void convertNode() throws Exception {
+  void convertNode() throws Exception {
     String language = "en";
     String fileName = "test.pdf";
     String title = "My test document";
@@ -121,7 +108,7 @@ public class SimpleAttachmentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void fillNode() throws Exception {
+  void fillNode() throws Exception {
     String language = "fr";
     String fileName = "test.pdf";
     String title = "Mon document de test";

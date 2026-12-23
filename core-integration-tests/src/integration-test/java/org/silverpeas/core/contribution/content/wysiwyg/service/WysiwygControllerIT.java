@@ -26,18 +26,14 @@ package org.silverpeas.core.contribution.content.wysiwyg.service;
 import jakarta.inject.Inject;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.contribution.attachment.AttachmentServiceProvider;
 import org.silverpeas.core.contribution.attachment.model.*;
 import org.silverpeas.core.contribution.attachment.util.SimpleDocumentList;
 import org.silverpeas.core.i18n.I18n;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
 import org.silverpeas.core.util.JSONCodec;
 import org.silverpeas.core.util.MimeTypes;
@@ -58,21 +54,10 @@ import static java.lang.String.format;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-@RunWith(Arquillian.class)
-public class WysiwygControllerIT extends JcrIntegrationIT {
+@IntegrationTest
+class WysiwygControllerIT extends JcrIntegrationIT {
   
   private static final String USER_ID = "3";
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addAsResource(DATABASE_CREATION_SCRIPT)
-        .addAsResource(DATASET_SCRIPT)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("org/silverpeas/util/security.properties")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
 
   private static WysiwygManager getWysiwygController() {
     return WysiwygController.getManager();
@@ -85,7 +70,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of finNode method, of class WysiwygController.
    */
   @Test
-  public void testFinNode() {
+  void testFinNode() {
     String path = "c:\\\\silverpeas_data\\\\webSite17\\\\id\\\\rep1\\\\rep2\\\\rep3";
     String componentId = "webSite17";
     String result = getWysiwygController().finNode(path, componentId);
@@ -106,7 +91,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of finNode2 method, of class WysiwygController.
    */
   @Test
-  public void testFinNode2() {
+  void testFinNode2() {
     String path = "c:\\\\silverpeas_data\\\\webSite17\\\\id\\\\rep1\\\\rep2\\\\rep3";
     String componentId = "webSite17";
     String result = getWysiwygController().finNode2(path, componentId);
@@ -122,7 +107,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of getNodePath method, of class WysiwygController.
    */
   @Test
-  public void testGetNodePath() {
+  void testGetNodePath() {
     String currentPath = "c:\\j2sdk\\public_html\\WAwebSiteUploads\\webSite17\\3\\rep1\\rep11\\";
     String componentId = "webSite17";
     String result = getWysiwygController().getNodePath(currentPath, componentId);
@@ -136,7 +121,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of getNodePath method, of class WysiwygController.
    */
   @Test
-  public void testGetNodePathOnLinux() {
+  void testGetNodePathOnLinux() {
     String currentPath = "/home/ehugonnet/programs/silverpeas/data/web/website.war/webSites45/1";
     String componentId = "webSites45";
     String result = getWysiwygController().getNodePath(currentPath, componentId);
@@ -151,7 +136,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of ignoreAntiSlash method, of class WysiwygController.
    */
   @Test
-  public void testSuppressLeadingSlashesOrAntislashes() {
+  void testSuppressLeadingSlashesOrAntislashes() {
     String chemin = "\\\\rep1\\rep2\\rep3";
     String result = getWysiwygController().suppressLeadingSlashesOrAntislashes(chemin);
     assertThat(result, is("rep1\\rep2\\rep3"));
@@ -169,7 +154,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of ignoreAntiSlash method, of class WysiwygController.
    */
   @Test
-  public void testIgnoreLeadingSlash() {
+  void testIgnoreLeadingSlash() {
     String chemin = "\\\\rep1\\rep2\\rep3";
     String result = getWysiwygController().ignoreLeadingSlash(chemin);
     assertThat(result, is("\\\\rep1\\rep2\\rep3"));
@@ -190,7 +175,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of ignoreAntiSlash method, of class WysiwygController.
    */
   @Test
-  public void testSupprDoubleAntiSlash() {
+  void testSupprDoubleAntiSlash() {
     String chemin = "\\\\rep1\\rep2\\\\rep3";
     String result = getWysiwygController().supprDoubleAntiSlash(chemin);
     assertThat(result, is("\\rep1\\rep2\\rep3"));
@@ -205,7 +190,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void testSuppressFinalSlash() {
+  void testSuppressFinalSlash() {
     String result = getWysiwygController().suppressFinalSlash("\\\\id\\\\rep1\\\\rep2\\\\rep3/");
     assertThat(result, is("\\\\id\\\\rep1\\\\rep2\\\\rep3"));
 
@@ -220,7 +205,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of copy method, of class WysiwygController.
    */
   @Test
-  public void testCopyDocumentsBetweenTwoResourcesWithSourceContent() {
+  void testCopyDocumentsBetweenTwoResourcesWithSourceContent() {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -254,7 +239,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of copy method, of class WysiwygController.
    */
   @Test
-  public void testCopyWysiwygThatExistsOnlyInEN() {
+  void testCopyWysiwygThatExistsOnlyInEN() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "<mark>EN_Content_FileServer_ComponentId=blog974";
@@ -301,7 +286,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of copy method, of class WysiwygController.
    */
   @Test
-  public void testCopyWysiwygFRENNoImageInJcr() {
+  void testCopyWysiwygFRENNoImageInJcr() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent =
@@ -313,7 +298,6 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
     expectedContent =
         "<mark>FR_Content_FileServer_ComponentId=blog974_/componentId/blog974/attachmentId/18/";
     WysiwygController.save(expectedContent, componentId, messageId, userId, language, false);
-
 
     ResourceReference resourceSrcTestPK = new ResourceReference(messageId, componentId);
     assertThat(listWysiwygsWithNoLanguageFallback(resourceSrcTestPK, "fr"), hasSize(1));
@@ -367,7 +351,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of copy method, of class WysiwygController.
    */
   @Test
-  public void testCopyWysiwygFRENWithImageInJcr() {
+  void testCopyWysiwygFRENWithImageInJcr() {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -447,7 +431,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of copy method, of class WysiwygController.
    */
   @Test
-  public void testCopyWysiwygFRThatIsEmptyENWithImageInJcr() throws Exception {
+  void testCopyWysiwygFRThatIsEmptyENWithImageInJcr() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -532,7 +516,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of copy method, of class WysiwygController.
    */
   @Test
-  public void testCopyWysiwygFRThatIsEmptyENThatIsEmptyWithImageInJcr() throws Exception {
+  void testCopyWysiwygFRThatIsEmptyENThatIsEmptyWithImageInJcr() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -610,7 +594,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of move method, of class WysiwygController.
    */
   @Test
-  public void testMoveWysiwygThatExistsOnlyInEN() {
+  void testMoveWysiwygThatExistsOnlyInEN() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "<mark>EN_Content_FileServer_ComponentId=blog974";
@@ -655,7 +639,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of move method, of class WysiwygController.
    */
   @Test
-  public void testMoveWysiwygFRENNoImageInJcr() {
+  void testMoveWysiwygFRENNoImageInJcr() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent =
@@ -667,7 +651,6 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
     expectedContent =
         "<mark>FR_Content_FileServer_ComponentId=blog974_/componentId/blog974/attachmentId/18/";
     WysiwygController.save(expectedContent, componentId, messageId, userId, language, false);
-
 
     ResourceReference resourceSrcTestPK = new ResourceReference(messageId, componentId);
     assertThat(listWysiwygsWithNoLanguageFallback(resourceSrcTestPK, "fr"), hasSize(1));
@@ -717,7 +700,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of move method, of class WysiwygController.
    */
   @Test
-  public void testMoveWysiwygFRENWithImageInJcr() {
+  void testMoveWysiwygFRENWithImageInJcr() {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -789,7 +772,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of move method, of class WysiwygController.
    */
   @Test
-  public void testMoveWysiwygFRThatIsEmptyENWithImageInJcr() throws Exception {
+  void testMoveWysiwygFRThatIsEmptyENWithImageInJcr() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -868,7 +851,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of move method, of class WysiwygController.
    */
   @Test
-  public void testMoveWysiwygFRThatIsEmptyENThatIsEmptyWithImageInJcr() throws Exception {
+  void testMoveWysiwygFRThatIsEmptyENThatIsEmptyWithImageInJcr() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     SimpleDocument image = createImageContent(componentId, messageId);
@@ -945,7 +928,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadWysiwygThatExistsOnlyInEN() {
+  void testLoadWysiwygThatExistsOnlyInEN() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "<mark>EN_Content";
@@ -965,7 +948,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadWysiwygThatDoesNotExist() {
+  void testLoadWysiwygThatDoesNotExist() {
     String componentId = "blog974";
     String messageId = "18";
     // Jcr State
@@ -982,7 +965,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadLegacyFRWysiwyg() throws Exception {
+  void testLoadLegacyFRWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     createLegacyWysiwygContent(componentId, messageId, "<mark>LegacyContent");
@@ -996,12 +979,11 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
     assertThat(WysiwygController.load(componentId, messageId, "en"), is("<mark>LegacyContent"));
   }
 
-
   /**
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadLegacyEmptyFRWysiwyg() throws Exception {
+  void testLoadLegacyEmptyFRWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     createLegacyWysiwygContent(componentId, messageId, "");
@@ -1019,7 +1001,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadLegacyEmptyFRWysiwygAndJcrENwysiwyg() throws Exception {
+  void testLoadLegacyEmptyFRWysiwygAndJcrENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1042,7 +1024,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadLegacyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
+  void testLoadLegacyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("<mark>ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1067,7 +1049,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadLegacyEmptyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
+  void testLoadLegacyEmptyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("<mark>ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1094,7 +1076,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * it.
    */
   @Test
-  public void testLoadWysiwygForDisplayOnly() {
+  void testLoadWysiwygForDisplayOnly() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1119,7 +1101,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of load method, of class WysiwygController.
    */
   @Test
-  public void testLoadWysiwyg() {
+  void testLoadWysiwyg() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1144,7 +1126,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * The WYSIWYG loading sanitizes the saved HTML content before rendering it.
    */
   @Test
-  public void testLoadEmptyWysiwygFRAndEmptyENWysiwyg() throws Exception {
+  void testLoadEmptyWysiwygFRAndEmptyENWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1180,7 +1162,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHaveGotWysiwygToDisplayWysiwygThatExistsOnlyInEN() {
+  void testHaveGotWysiwygToDisplayWysiwygThatExistsOnlyInEN() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "<mark>EN_Content";
@@ -1200,7 +1182,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayWysiwygThatDoesNotExist() {
+  void testHavegotwysiwygtodisplayWysiwygThatDoesNotExist() {
     String componentId = "blog974";
     String messageId = "18";
     // Jcr State
@@ -1217,7 +1199,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayLegacyFRWysiwyg() throws Exception {
+  void testHavegotwysiwygtodisplayLegacyFRWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     createLegacyWysiwygContent(componentId, messageId, "<mark>LegacyContent");
@@ -1231,12 +1213,11 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
     assertThat(WysiwygController.haveGotWysiwygToDisplay(componentId, messageId, "en"), is(true));
   }
 
-
   /**
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayLegacyEmptyFRWysiwyg() throws Exception {
+  void testHavegotwysiwygtodisplayLegacyEmptyFRWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     createLegacyWysiwygContent(componentId, messageId, "");
@@ -1254,7 +1235,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayLegacyEmptyFRWysiwygAndJcrENwysiwyg() throws Exception {
+  void testHavegotwysiwygtodisplayLegacyEmptyFRWysiwygAndJcrENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1277,7 +1258,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayLegacyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
+  void testHavegotwysiwygtodisplayLegacyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("<mark>ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1302,7 +1283,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayLegacyEmptyFRWysiwygAndJcrEmptyENwysiwyg()
+  void testHavegotwysiwygtodisplayLegacyEmptyFRWysiwygAndJcrEmptyENwysiwyg()
       throws Exception {
     String componentId = "blog974";
     String messageId = "18";
@@ -1328,7 +1309,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayWysiwyg() {
+  void testHavegotwysiwygtodisplayWysiwyg() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1352,7 +1333,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwygToDisplay method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygtodisplayEmptyWysiwygFRAndEmptyENWysiwyg() throws Exception {
+  void testHavegotwysiwygtodisplayEmptyWysiwygFRAndEmptyENWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1388,7 +1369,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygWysiwygThatExistsOnlyInEN() {
+  void testHavegotwysiwygWysiwygThatExistsOnlyInEN() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "<mark>EN_Content";
@@ -1408,7 +1389,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygWysiwygThatDoesNotExist() {
+  void testHavegotwysiwygWysiwygThatDoesNotExist() {
     String componentId = "blog974";
     String messageId = "18";
     // Jcr State
@@ -1425,7 +1406,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygLegacyFRWysiwyg() throws Exception {
+  void testHavegotwysiwygLegacyFRWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     createLegacyWysiwygContent(componentId, messageId, "<mark>LegacyContent");
@@ -1439,12 +1420,11 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
     assertThat(WysiwygController.haveGotWysiwyg(componentId, messageId, "en"), is(true));
   }
 
-
   /**
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygLegacyEmptyFRWysiwyg() throws Exception {
+  void testHavegotwysiwygLegacyEmptyFRWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     createLegacyWysiwygContent(componentId, messageId, "");
@@ -1462,7 +1442,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygLegacyEmptyFRWysiwygAndJcrENwysiwyg() throws Exception {
+  void testHavegotwysiwygLegacyEmptyFRWysiwygAndJcrENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1485,7 +1465,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygLegacyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
+  void testHavegotwysiwygLegacyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("<mark>ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1510,7 +1490,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygLegacyEmptyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
+  void testHavegotwysiwygLegacyEmptyFRWysiwygAndJcrEmptyENwysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     WysiwygController.save("<mark>ENContent", componentId, messageId, USER_ID, "en", false);
@@ -1535,7 +1515,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygWysiwyg() {
+  void testHavegotwysiwygWysiwyg() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1559,7 +1539,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of haveGotWysiwyg method, of class WysiwygController.
    */
   @Test
-  public void testHavegotwysiwygEmptyWysiwygFRAndEmptyENWysiwyg() throws Exception {
+  void testHavegotwysiwygEmptyWysiwygFRAndEmptyENWysiwyg() throws Exception {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1620,7 +1600,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of createFileAndAttachment method, of class WysiwygController.
    */
   @Test
-  public void testCreateWysiwyg() {
+  void testCreateWysiwyg() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1681,7 +1661,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of save method, of class WysiwygController.
    */
   @Test
-  public void testSaveWysiwyg() {
+  void testSaveWysiwyg() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1716,7 +1696,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of save method, of class WysiwygController.
    */
   @Test
-  public void testSaveEmptyWysiwyg() {
+  void testSaveEmptyWysiwyg() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "";
@@ -1739,7 +1719,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of save method, of class WysiwygController.
    */
   @Test
-  public void testSaveWysiwygThenUpdateIt() {
+  void testSaveWysiwygThenUpdateIt() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1769,7 +1749,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of save method, of class WysiwygController.
    */
   @Test
-  public void testSaveWysiwygThenUpdateItWithEmptyOne() {
+  void testSaveWysiwygThenUpdateItWithEmptyOne() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1805,7 +1785,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of save method, of class WysiwygController.
    */
   @Test
-  public void testSaveExistingWysiwygWithWrongFileName() throws Exception {
+  void testSaveExistingWysiwygWithWrongFileName() throws Exception {
     String instanceId_1 = "instance1";
     SimpleAttachment rightFrAttachment = getJcr().defaultFRContent();
     rightFrAttachment.setFilename("foreignId_A_wysiwyg_fr.txt");
@@ -1835,7 +1815,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    */
   @SuppressWarnings("UnusedAssignment")
   @Test
-  public void testSaveWysiwygWithRightFileName() throws Exception {
+  void testSaveWysiwygWithRightFileName() throws Exception {
     String instanceId_1 = "instance1";
     SimpleAttachment rightFrAttachment = getJcr().defaultFRContent();
     rightFrAttachment.setFilename("foreignId_A_wysiwyg_fr.txt");
@@ -1861,7 +1841,7 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
    * Test of save method, of class WysiwygController.
    */
   @Test
-  public void testSaveVersionedWysiwygThenUpdateItWithEmptyOne() {
+  void testSaveVersionedWysiwygThenUpdateItWithEmptyOne() {
     String componentId = "blog974";
     String messageId = "18";
     String expectedContent = "EN_Content";
@@ -1913,14 +1893,14 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void testReplaceInternalImageId() throws IOException {
+  void testReplaceInternalImageId() throws IOException {
     InputStream in = WysiwygControllerIT.class.getResourceAsStream("24wysiwyg_fr.txt");
     InputStream resultIn =
         WysiwygControllerIT.class.getResourceAsStream("move_result.txt");
     try {
-      Assert.assertNotNull(in);
+      Assertions.assertNotNull(in);
       String content = IOUtils.toString(in, StandardCharsets.UTF_8);
-      Assert.assertNotNull(resultIn);
+      Assertions.assertNotNull(resultIn);
       String result = IOUtils.toString(resultIn, StandardCharsets.UTF_8);
       SimpleDocumentPK oldPk =
           new SimpleDocumentPK("dd99f10b-0640-40d3-9ef4-8b84d29a7c85", "kmelia1");
@@ -1937,14 +1917,14 @@ public class WysiwygControllerIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void testReplaceInternalImageIdInOtherInstance() throws IOException {
+  void testReplaceInternalImageIdInOtherInstance() throws IOException {
     InputStream in = WysiwygControllerIT.class.getResourceAsStream("24wysiwyg_fr.txt");
     InputStream resultIn =
         WysiwygControllerIT.class.getResourceAsStream("move_out_result.txt");
     try {
-      Assert.assertNotNull(in);
+      Assertions.assertNotNull(in);
       String content = IOUtils.toString(in, StandardCharsets.UTF_8);
-      Assert.assertNotNull(resultIn);
+      Assertions.assertNotNull(resultIn);
       String result = IOUtils.toString(resultIn, StandardCharsets.UTF_8);
       SimpleDocumentPK oldPk =
           new SimpleDocumentPK("359d2924-b6c6-461c-a459-2eef38f12c3c", "kmelia1");

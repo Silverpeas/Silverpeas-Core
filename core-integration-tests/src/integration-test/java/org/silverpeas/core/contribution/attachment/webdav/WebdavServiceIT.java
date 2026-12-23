@@ -24,18 +24,13 @@
 package org.silverpeas.core.contribution.attachment.webdav;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.attachment.AttachmentException;
 import org.silverpeas.core.contribution.attachment.model.SimpleAttachment;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
 import org.silverpeas.core.contribution.attachment.webdav.impl.WebdavDocumentRepository;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.jcr.JCRSession;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
 import org.silverpeas.core.util.ServiceProvider;
 
@@ -44,34 +39,29 @@ import javax.jcr.Node;
 import static javax.jcr.Property.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.silverpeas.core.jcr.util.SilverpeasProperty.SLV_OWNABLE_MIXIN;
 import static org.silverpeas.core.jcr.util.SilverpeasProperty.SLV_PROPERTY_OWNER;
 
-@RunWith(Arquillian.class)
-public class WebdavServiceIT extends JcrIntegrationIT {
+@IntegrationTest
+class WebdavServiceIT extends JcrIntegrationIT {
 
   @Inject
   private WebdavService webdavService;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
+  @Test
+  void updateDocumentContentFromUnexeitingWebdavDocument() {
+    assertThrows(AttachmentException.class, () -> {
+      SimpleAttachment enDocumentContent = getJcr().defaultENContent();
+      SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
+      document = getJcr().createAttachmentForTest(document, enDocumentContent, "Whaou !");
 
-  @Test(expected = AttachmentException.class)
-  public void updateDocumentContentFromUnexeitingWebdavDocument() throws Exception {
-    SimpleAttachment enDocumentContent = getJcr().defaultENContent();
-    SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
-    document = getJcr().createAttachmentForTest(document, enDocumentContent, "Whaou !");
-
-    webdavService.updateDocumentContent(document);
+      webdavService.updateDocumentContent(document);
+    });
   }
 
   @Test
-  public void updateDocumentContent() throws Exception {
+  void updateDocumentContent() throws Exception {
     SimpleAttachment enDocumentContent = getJcr().defaultENContent();
     SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
     document = getJcr().createAttachmentForTest(document, enDocumentContent, "Whaou !");
@@ -95,7 +85,7 @@ public class WebdavServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getContentEditionLanguage() throws Exception {
+  void getContentEditionLanguage() throws Exception {
     SimpleAttachment frDocumentContent = getJcr().defaultFRContent();
     SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
     document = getJcr().createAttachmentForTest(document, frDocumentContent, "FR content");

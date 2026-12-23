@@ -24,29 +24,24 @@
 package org.silverpeas.core.contribution.attachment.repository;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.SilverpeasRole;
 import org.silverpeas.core.contribution.attachment.model.SimpleAttachment;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocumentPK;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.i18n.I18n;
 import org.silverpeas.core.jcr.JCRSession;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
 import org.silverpeas.core.test.util.RandomGenerator;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.MimeTypes;
 
-import javax.jcr.Node;
-import javax.jcr.nodetype.NodeType;
 import java.util.Calendar;
 import java.util.Date;
+import javax.jcr.Node;
+import javax.jcr.nodetype.NodeType;
 
 import static javax.jcr.nodetype.NodeType.NT_FOLDER;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -54,8 +49,8 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.silverpeas.core.jcr.util.SilverpeasProperty.*;
 
-@RunWith(Arquillian.class)
-public class DocumentConverterIT extends JcrIntegrationIT {
+@IntegrationTest
+class DocumentConverterIT extends JcrIntegrationIT {
 
   private static final String instanceId = "kmelia74";
 
@@ -63,16 +58,8 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   private I18n i18n;
   private DocumentConverter instance;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
-
-  @Before
-  public void loadJcr() throws Exception {
+  @BeforeEach
+  void loadJcr() throws Exception {
     instance = new DocumentConverter(i18n);
     try (JCRSession session = JCRSession.openSystemSession()) {
       if (!session.getRootNode().hasNode(instanceId)) {
@@ -83,7 +70,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void convertNode() throws Exception {
+  void convertNode() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";
@@ -177,7 +164,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getAttachment() throws Exception {
+  void getAttachment() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";
@@ -247,7 +234,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getNoAttachment() throws Exception {
+  void getNoAttachment() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String comment = "My Status";
@@ -255,7 +242,6 @@ public class DocumentConverterIT extends JcrIntegrationIT {
     boolean versioned = false;
     String owner = "25";
     int order = 10;
-
 
     Calendar alert = RandomGenerator.getRandomCalendar();
     Calendar expiry = RandomGenerator.getRandomCalendar();
@@ -279,7 +265,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void fillNodeFromSimpleDocument() throws Exception {
+  void fillNodeFromSimpleDocument() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";
@@ -368,7 +354,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void fillNodeFromSimpleDocumentAndContent() throws Exception {
+  void fillNodeFromSimpleDocumentAndContent() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";
@@ -450,7 +436,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addAttachment() throws Exception {
+  void addAttachment() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";
@@ -541,7 +527,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void removeAttachment() throws Exception {
+  void removeAttachment() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";
@@ -597,7 +583,7 @@ public class DocumentConverterIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void updateDocumentVersion() throws Exception {
+  void updateDocumentVersion() throws Exception {
     long oldSilverpeasId = 100L;
     String language = "en";
     String fileName = "test.pdf";

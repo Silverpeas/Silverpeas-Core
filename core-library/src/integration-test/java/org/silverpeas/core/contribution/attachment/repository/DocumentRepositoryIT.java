@@ -37,7 +37,6 @@ import org.junit.runner.RunWith;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.admin.user.model.SilverpeasRole;
 import org.silverpeas.core.contribution.attachment.model.*;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.jcr.JCRSession;
 import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
@@ -79,7 +78,7 @@ public class DocumentRepositoryIT extends JcrIntegrationIT {
 
   @Deployment
   public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
+    return LibCoreWarBuilder.onFullWarForTestClass(DocumentRepositoryIT.class)
         .addClasses(StubbedWbeHostManager.class)
         .addMavenDependencies("commons-beanutils:commons-beanutils")
         .addAsResource("silverpeas-oak.properties")

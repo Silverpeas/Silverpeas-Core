@@ -36,7 +36,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.silverpeas.core.contribution.attachment.permalinks.model.DocumentPermalink;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.test.LibCoreWarBuilder;
 import org.silverpeas.core.util.ServiceProvider;
 
@@ -76,7 +75,7 @@ public class DocumentPermalinkRepositoryIT {
 
   @Deployment
   public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
+    return LibCoreWarBuilder.onFullWarForTestClass(DocumentPermalinkRepositoryIT.class)
         .addAsResource("silverpeas-oak.properties")
         .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
         .build();

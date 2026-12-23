@@ -26,35 +26,30 @@ package org.silverpeas.core.contribution.attachment;
 import jakarta.inject.Inject;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.MavenBuild;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.admin.user.model.SilverpeasRole;
 import org.silverpeas.core.contribution.attachment.model.*;
 import org.silverpeas.core.contribution.attachment.repository.DocumentRepository;
 import org.silverpeas.core.contribution.attachment.repository.SimpleDocumentMatcher;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.jcr.JCRSession;
 import org.silverpeas.core.scheduler.SchedulerInitializer;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
-import org.silverpeas.core.test.stub.StubbedWbeClientManager;
 import org.silverpeas.core.test.util.RandomGenerator;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.MimeTypes;
 
-import javax.jcr.RepositoryException;
-import javax.jcr.nodetype.NodeType;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import javax.jcr.RepositoryException;
+import javax.jcr.nodetype.NodeType;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -63,8 +58,8 @@ import static org.hamcrest.Matchers.*;
  *
  * @author ehugonnet
  */
-@RunWith(Arquillian.class)
-public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
+@IntegrationTest
+class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
 
   private static final String instanceId = "kmelia974";
   private SimpleDocumentPK existingFrDoc;
@@ -75,18 +70,8 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   @Inject
   private DocumentRepository documentRepository;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addClasses(StubbedWbeClientManager.class)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("LibreOffice.odt")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
-
-  @Before
-  public void loadJcr() throws Exception {
+  @BeforeEach
+  void loadJcr() throws Exception {
     SchedulerInitializer.get().init(SchedulerInitializer.SchedulerType.VOLATILE);
     try (JCRSession session = JCRSession.openSystemSession()) {
       if (!session.getRootNode().hasNode(instanceId)) {
@@ -157,7 +142,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void updateStreamContent() {
+  void updateStreamContent() {
     String currentLang = "fr";
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, currentLang);
     ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -171,7 +156,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addNewStreamContent() {
+  void addNewStreamContent() {
     String currentLang = "fr";
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, currentLang);
     ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -191,7 +176,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addFileContent() throws IOException {
+  void addFileContent() throws IOException {
     File file = getDocumentNamed("LibreOffice.odt");
     String currentLang = "fr";
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, currentLang);
@@ -211,7 +196,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void updateFileContent() throws IOException {
+  void updateFileContent() throws IOException {
     File file = getDocumentNamed("/LibreOffice.odt");
     String currentLang = "fr";
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, currentLang);
@@ -222,7 +207,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getBinaryContentIntoFile() throws IOException {
+  void getBinaryContentIntoFile() throws IOException {
     File file = File.createTempFile("AttachmentServiceTest", "docx");
     SimpleDocumentPK pk = existingEnDoc;
     String lang = "en";
@@ -233,7 +218,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getBinaryContentIntoOutputStream() {
+  void getBinaryContentIntoOutputStream() {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     SimpleDocumentPK pk = existingEnDoc;
     String lang = "en";
@@ -254,7 +239,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addXmlForm() {
+  void addXmlForm() {
     String language = "fr";
     String xmlFormName = "15";
     SimpleDocument result = instance.searchDocumentById(existingFrDoc, language);
@@ -273,7 +258,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void cloneDocument() throws IOException {
+  void cloneDocument() throws IOException {
     String language = "fr";
     String foreignCloneId = "node59";
     SimpleDocument original = instance.searchDocumentById(existingFrDoc, language);
@@ -291,7 +276,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void createAttachmentFromInputStream() {
+  void createAttachmentFromInputStream() {
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
     SimpleDocumentPK emptyId = new SimpleDocumentPK("-1", instanceId);
@@ -313,7 +298,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void createIndexedAttachmentFromInputStream() {
+  void createIndexedAttachmentFromInputStream() {
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
     SimpleDocumentPK emptyId = new SimpleDocumentPK("-1", instanceId);
@@ -335,7 +320,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void createAttachmentFromInputStreamWithCallback() {
+  void createAttachmentFromInputStreamWithCallback() {
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
     SimpleDocumentPK emptyId = new SimpleDocumentPK(null, instanceId);
@@ -358,7 +343,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void createAttachmentIndexedCallbackFromFile() {
+  void createAttachmentIndexedCallbackFromFile() {
     File file = getDocumentNamed("/LibreOffice.odt");
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
@@ -381,7 +366,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void createAttachmentNotIndexedFromFile() {
+  void createAttachmentNotIndexedFromFile() {
     File file = getDocumentNamed("/LibreOffice.odt");
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
@@ -403,7 +388,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void createAttachmentFromFile() {
+  void createAttachmentFromFile() {
     File file = getDocumentNamed("/LibreOffice.odt");
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
@@ -425,7 +410,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void deleteAttachment() {
+  void deleteAttachment() {
     String lang = "en";
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, lang);
     assertThat(document, is(notNullValue()));
@@ -436,7 +421,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void deleteIndexedAttachment() {
+  void deleteIndexedAttachment() {
     String lang = "en";
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, lang);
     assertThat(document, is(notNullValue()));
@@ -447,7 +432,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void removeContent() {
+  void removeContent() {
     SimpleDocument document = instance.searchDocumentById(existingFrDoc, "fr");
     checkFrenchSimpleDocument(document);
     instance.removeContent(document, "fr", false);
@@ -463,7 +448,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void reorderAttachmentsAndCreateAttachment() {
+  void reorderAttachmentsAndCreateAttachment() {
     ResourceReference foreignKey = new ResourceReference("node36", instanceId);
     Date creationDate = RandomGenerator.getRandomCalendar()
         .getTime();
@@ -591,7 +576,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void reorderAttachmentsAndCreateAttachmentWhenSortedFromYoungestToOldestOnUI() {
+  void reorderAttachmentsAndCreateAttachmentWhenSortedFromYoungestToOldestOnUI() {
     attachmentSettings.put("attachment.list.order", "-1");
     ResourceReference foreignKey = new ResourceReference("node36", instanceId);
     Date creationDate = RandomGenerator.getRandomCalendar()
@@ -721,7 +706,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void switchAllowingDownloadForReaders() throws RepositoryException {
+  void switchAllowingDownloadForReaders() throws RepositoryException {
     ResourceReference foreignKey = new ResourceReference("node36", instanceId);
     SimpleDocumentPK documentPK;
     try (JCRSession session = JCRSession.openSystemSession()) {
@@ -786,7 +771,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void switchDisplayableAsContent() throws RepositoryException {
+  void switchDisplayableAsContent() throws RepositoryException {
     ResourceReference foreignKey = new ResourceReference("node36", instanceId);
     SimpleDocumentPK documentPK;
     try (JCRSession session = JCRSession.openSystemSession()) {
@@ -848,7 +833,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void switchEditableSimultaneously() throws RepositoryException {
+  void switchEditableSimultaneously() throws RepositoryException {
     ResourceReference foreignKey = new ResourceReference("node36", instanceId);
     SimpleDocumentPK documentPK;
     try (JCRSession session = JCRSession.openSystemSession()) {
@@ -915,7 +900,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void searchAttachmentById() {
+  void searchAttachmentById() {
     SimpleDocument result = instance.searchDocumentById(existingFrDoc, null);
     checkFrenchSimpleDocument(result);
     assertThat(existingFrDoc.getOldSilverpeasId(), greaterThan(0L));
@@ -930,7 +915,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void searchAttachmentsByExternalObject() throws RepositoryException,
+  void searchAttachmentsByExternalObject() throws RepositoryException,
       IOException {
     ResourceReference foreignKey = new ResourceReference("node36", instanceId);
     try (JCRSession session = JCRSession.openSystemSession()) {
@@ -1013,7 +998,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void updateAttachment() {
+  void updateAttachment() {
     SimpleDocument result = instance.searchDocumentById(existingFrDoc, "fr");
     checkFrenchSimpleDocument(result);
     Date alertDate = RandomGenerator.getRandomCalendar().getTime();
@@ -1047,7 +1032,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void listDocumentsRequiringWarning() {
+  void listDocumentsRequiringWarning() {
     ByteArrayInputStream content =
         new ByteArrayInputStream("This is a test".getBytes(Charsets.UTF_8));
     SimpleDocumentPK emptyId = new SimpleDocumentPK("-1", instanceId);
@@ -1138,7 +1123,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void listExpiringDocuments() {
+  void listExpiringDocuments() {
     ByteArrayInputStream content =
         new ByteArrayInputStream("This is a test".getBytes(Charsets.UTF_8));
     SimpleDocumentPK emptyId = new SimpleDocumentPK("-1", instanceId);
@@ -1228,7 +1213,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void copyAttachment() {
+  void copyAttachment() {
     HistorisedDocument result = (HistorisedDocument) instance.
         searchDocumentById(existingFrDoc, "fr");
     checkFrenchSimpleDocument(result);
@@ -1276,7 +1261,7 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void listDocumentsToUnlock() {
+  void listDocumentsToUnlock() {
     ByteArrayInputStream content =
         new ByteArrayInputStream("This is a test".getBytes(Charsets.UTF_8));
     SimpleDocumentPK emptyId = new SimpleDocumentPK("-1", instanceId);
@@ -1397,6 +1382,6 @@ public class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
   }
 
   protected File getDocumentNamed(final String name) {
-    return FileUtils.getFile(getMavenTargetDirectory().getResourceTestDirFile(), name);
+    return FileUtils.getFile(MavenBuild.getTestResourcesDirectory().toFile(), name);
   }
 }

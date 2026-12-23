@@ -23,24 +23,14 @@
  */
 package org.silverpeas.core.contribution.attachment.webdav.impl;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.attachment.model.SimpleAttachment;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
-import org.silverpeas.core.contribution.content.wysiwyg.service.WysiwygControllerIT;
 import org.silverpeas.core.jcr.JCRSession;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
 import org.silverpeas.core.util.ServiceProvider;
 
-import javax.jcr.ItemExistsException;
-import javax.jcr.Node;
-import javax.jcr.RepositoryException;
-import javax.jcr.Session;
-import javax.jcr.nodetype.NodeType;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -50,6 +40,11 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.jcr.ItemExistsException;
+import javax.jcr.Node;
+import javax.jcr.RepositoryException;
+import javax.jcr.Session;
+import javax.jcr.nodetype.NodeType;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static javax.jcr.Property.*;
@@ -57,22 +52,15 @@ import static javax.jcr.nodetype.NodeType.NT_FOLDER;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.silverpeas.core.jcr.util.SilverpeasProperty.SLV_OWNABLE_MIXIN;
 import static org.silverpeas.core.jcr.util.SilverpeasProperty.SLV_PROPERTY_OWNER;
 
-@RunWith(Arquillian.class)
-public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(WysiwygControllerIT.class)
-        .addAsResource("silverpeas-oak.properties")
-        .addAsResource("org/silverpeas/util/attachment/Attachment.properties")
-        .build();
-  }
+@IntegrationTest
+class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
 
   @Test
-  public void createAttachmentNode() throws Exception {
+  void createAttachmentNode() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -112,7 +100,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void updateAttachmentNode() throws Exception {
+  void updateAttachmentNode() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -152,7 +140,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void updateAttachment() throws Exception {
+  void updateAttachment() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -219,7 +207,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void moveAttachmentNode() throws Exception {
+  void moveAttachmentNode() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -304,43 +292,45 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
     });
   }
 
-  @Test(expected = ItemExistsException.class)
-  public void moveAttachmentNodeToExistingNode() throws Exception {
-    execute((session, webdavRepository) -> {
-      SimpleAttachment enDocumentContent = getJcr().defaultENContent();
-      SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
-      document = getJcr().createAttachmentForTest(document, enDocumentContent, "Whaou !");
-      getJcr().assertContent(document.getId(), "fr", null);
-      getJcr().assertContent(document.getId(), "en", "Whaou !");
+  @Test
+  void moveAttachmentNodeToExistingNode() {
+    assertThrows(ItemExistsException.class, () -> {
+      execute((session, webdavRepository) -> {
+        SimpleAttachment enDocumentContent = getJcr().defaultENContent();
+        SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
+        document = getJcr().createAttachmentForTest(document, enDocumentContent, "Whaou !");
+        getJcr().assertContent(document.getId(), "fr", null);
+        getJcr().assertContent(document.getId(), "en", "Whaou !");
 
-      webdavRepository.createAttachmentNode(session, document);
+        webdavRepository.createAttachmentNode(session, document);
 
-      Node webdavNode = getJcr().getRelativeNode(session.getRootNode(), SimpleDocument.WEBDAV_FOLDER);
-      assertThat(getJcr().listPathsFrom(webdavNode), contains(
-          "/webdav/attachments/kmelia26/" + document.getId() + "/en/test.pdf/jcr:content"));
+        Node webdavNode = getJcr().getRelativeNode(session.getRootNode(), SimpleDocument.WEBDAV_FOLDER);
+        assertThat(getJcr().listPathsFrom(webdavNode), contains(
+            "/webdav/attachments/kmelia26/" + document.getId() + "/en/test.pdf/jcr:content"));
 
-      webdavRepository.moveNodeAttachment(session, document, "targetInstanceId");
+        webdavRepository.moveNodeAttachment(session, document, "targetInstanceId");
 
-      webdavNode = getJcr().getRelativeNode(session.getRootNode(), SimpleDocument.WEBDAV_FOLDER);
-      assertThat(getJcr().listPathsFrom(webdavNode),
-          contains("/webdav/attachments/targetInstanceId/" + document.getId() +
-              "/en/test.pdf/jcr:content"));
+        webdavNode = getJcr().getRelativeNode(session.getRootNode(), SimpleDocument.WEBDAV_FOLDER);
+        assertThat(getJcr().listPathsFrom(webdavNode),
+            contains("/webdav/attachments/targetInstanceId/" + document.getId() +
+                "/en/test.pdf/jcr:content"));
 
-      document.setAttachment(getJcr().defaultFRContent());
-      document = getJcr().updateAttachmentForTest(document, "fr", "FR content");
-      webdavRepository.createAttachmentNode(session, document);
-      webdavNode = getJcr().getRelativeNode(session.getRootNode(), SimpleDocument.WEBDAV_FOLDER);
-      assertThat(getJcr().listPathsFrom(webdavNode), containsInAnyOrder(
-          "/webdav/attachments/kmelia26/" + document.getId() + "/fr/test.odp/jcr:content",
-          "/webdav/attachments/targetInstanceId/" + document.getId() +
-              "/en/test.pdf/jcr:content"));
+        document.setAttachment(getJcr().defaultFRContent());
+        document = getJcr().updateAttachmentForTest(document, "fr", "FR content");
+        webdavRepository.createAttachmentNode(session, document);
+        webdavNode = getJcr().getRelativeNode(session.getRootNode(), SimpleDocument.WEBDAV_FOLDER);
+        assertThat(getJcr().listPathsFrom(webdavNode), containsInAnyOrder(
+            "/webdav/attachments/kmelia26/" + document.getId() + "/fr/test.odp/jcr:content",
+            "/webdav/attachments/targetInstanceId/" + document.getId() +
+                "/en/test.pdf/jcr:content"));
 
-      webdavRepository.moveNodeAttachment(session, document, "targetInstanceId");
+        webdavRepository.moveNodeAttachment(session, document, "targetInstanceId");
+      });
     });
   }
 
   @Test
-  public void deleteAttachmentContentNode() throws Exception {
+  void deleteAttachmentContentNode() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment frDocumentContent = getJcr().defaultFRContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -392,7 +382,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void deleteAttachmentNode() throws Exception {
+  void deleteAttachmentNode() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment frDocumentContent = getJcr().defaultFRContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -490,7 +480,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getContentEditionLanguageAndSizeAndDescriptor() throws Exception {
+  void getContentEditionLanguageAndSizeAndDescriptor() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -577,7 +567,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void readAndWriteContentEdition() throws Exception {
+  void readAndWriteContentEdition() throws Exception {
     execute((session, webdavRepository) -> {
       ByteArrayOutputStream baos = new ByteArrayOutputStream();
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
@@ -700,7 +690,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getDocumentIdentifierNode() throws Exception {
+  void getDocumentIdentifierNode() throws Exception {
     execute((session, webdavRepository) -> {
 
       // No attachment identifier
@@ -731,7 +721,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void getDocumentContentLanguageNode() throws Exception {
+  void getDocumentContentLanguageNode() throws Exception {
     execute((session, webdavRepository) -> {
 
       // No attachment identifier
@@ -784,7 +774,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addFolder() throws Exception {
+  void addFolder() throws Exception {
     execute((session, webdavRepository) -> {
       String nodeNameForTest = "a_node_for_test";
       Node rootTestNode = session.getRootNode().addNode("test");
@@ -801,7 +791,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addExclusiveFolder() throws Exception {
+  void addExclusiveFolder() throws Exception {
     execute((session, webdavRepository) -> {
       String nodeNameForTest = "a_node_for_test";
       Node rootTestNode = session.getRootNode().addNode("test");
@@ -815,7 +805,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void isNodeLocked() throws Exception {
+  void isNodeLocked() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -882,7 +872,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void testUnlockLockedNode() throws Exception {
+  void testUnlockLockedNode() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
@@ -949,7 +939,7 @@ public class WebdavDocumentRepositoryIT extends JcrIntegrationIT {
   }
 
   @Test
-  public void addFile() throws Exception {
+  void addFile() throws Exception {
     execute((session, webdavRepository) -> {
       SimpleAttachment enDocumentContent = getJcr().defaultENContent();
       SimpleDocument document = getJcr().defaultDocument("kmelia26", "foreignId38");
