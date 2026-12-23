@@ -29,20 +29,14 @@ package org.silverpeas.core.admin;
 
 import jakarta.inject.Inject;
 import org.apache.commons.io.IOUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.user.model.ProfileInst;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.kernel.util.StringUtil;
 
@@ -53,15 +47,13 @@ import java.io.UncheckedIOException;
 import java.util.*;
 import java.util.logging.Logger;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.silverpeas.core.admin.service.RightAssignationContext.MODE.COPY;
 import static org.silverpeas.core.admin.service.RightAssignationContext.MODE.REPLACE;
 
-@RunWith(Arquillian.class)
-public class AssignRightIT {
-
-  private static final String SCRIPTS_PATH =
-      "/" + AssignRightIT.class.getPackage().getName().replaceAll("\\.", "/");
+@IntegrationTest
+@ModifiesData(value = "insert-assign-rights-dataset.sql", emptyDatabase = true)
+class AssignRightIT {
 
   private final static boolean BUT_NOT_RIGHT_OBJECTS = false;
   private final static boolean WITH_RIGHT_OBJECTS = true;
@@ -82,31 +74,14 @@ public class AssignRightIT {
   @Inject
   private Administration administrationService;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(SCRIPTS_PATH + "/create-assign-rights-database.sql")
-          .loadInitialDataSetFrom(SCRIPTS_PATH + "/insert-assign-rights-dataset.sql");
-
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     try {
       verifyCurrentDirectRights("test-assign-rights-expected-initial.txt");
     } catch (Throwable t) {
       Logger.getAnonymousLogger().severe("FAILED ON INITIAL DATA VERIFICATION");
       throw new RuntimeException(t);
     }
-  }
-
-  @After
-  public void tearDown() throws Exception {
-    administrationService.reloadCache();
-  }
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(AssignRightIT.class)
-        .addAsResource("org/silverpeas/core/admin/domain/driver")
-        .build();
   }
 
   /*
@@ -120,7 +95,7 @@ public class AssignRightIT {
    */
 
   @Test
-  public void testDirectKmeliaSubNodeRightMustNotBeDeletedIfUserIsInGroupThatHasKmeliaAccess()
+  void testDirectKmeliaSubNodeRightMustNotBeDeletedIfUserIsInGroupThatHasKmeliaAccess()
       throws AdminException {
     // Adding writer right on sub node of kmelia to user A
     ProfileInst profileInst =
@@ -144,7 +119,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testDirectKmeliaSubNodeRightMustNotBeDeletedIfUserHasYetDirectKmeliaAccess()
+  void testDirectKmeliaSubNodeRightMustNotBeDeletedIfUserHasYetDirectKmeliaAccess()
       throws AdminException {
     // Adding writer right on sub node of kmelia to user A
     ProfileInst profileInst =
@@ -163,7 +138,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testDirectKmeliaSubNodeRightMustNotBeDeletedIfUserHasNoMoreAccessOnKmelia()
+  void testDirectKmeliaSubNodeRightMustNotBeDeletedIfUserHasNoMoreAccessOnKmelia()
       throws AdminException {
     // Adding writer right on sub node of kmelia to user A
     ProfileInst profileInst =
@@ -194,7 +169,7 @@ public class AssignRightIT {
    */
 
   @Test
-  public void testAssignFromGroup1ToUserAByCopyModeButNotObjectRights() throws AdminException {
+  void testAssignFromGroup1ToUserAByCopyModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToUser(COPY, G1_D0, USER_A, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -202,7 +177,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroup1ToUserAByCopyModeWithObjectRights() throws AdminException {
+  void testAssignFromGroup1ToUserAByCopyModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToUser(COPY, G1_D0, USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -210,7 +185,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroup1ToUserBByReplaceModeButNotObjectRights() throws AdminException {
+  void testAssignFromGroup1ToUserBByReplaceModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToUser(REPLACE, G1_D0, USER_B, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -218,7 +193,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroup1ToUserBByReplaceModeWithObjectRights() throws AdminException {
+  void testAssignFromGroup1ToUserBByReplaceModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToUser(REPLACE, G1_D0, USER_B, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -226,7 +201,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroupNoRightsToUserAByCopyModeButNotObjectRights()
+  void testAssignFromGroupNoRightsToUserAByCopyModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromGroupToUser(COPY, GROUP_NO_RIGHTS, USER_A, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
@@ -234,7 +209,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroupNoRightsToUserBByReplaceModeButNotObjectRights()
+  void testAssignFromGroupNoRightsToUserBByReplaceModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromGroupToUser(REPLACE, GROUP_NO_RIGHTS, USER_B, BUT_NOT_RIGHT_OBJECTS,
@@ -248,7 +223,7 @@ public class AssignRightIT {
    */
 
   @Test
-  public void testAssignFromGroup1ToGroup2AByCopyModeButNotObjectRights() throws AdminException {
+  void testAssignFromGroup1ToGroup2AByCopyModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(COPY, G1_D0, G2_D1, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -256,7 +231,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroup1ToGroup2AByCopyModeWithObjectRights() throws AdminException {
+  void testAssignFromGroup1ToGroup2AByCopyModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(COPY, G1_D0, G2_D1, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -264,7 +239,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroup2ToGroupAByReplaceModeButNotObjectRights() throws AdminException {
+  void testAssignFromGroup2ToGroupAByReplaceModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(REPLACE, G2_D1, G1_D0, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -272,7 +247,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroup1ToGroup2AByReplaceModeWithObjectRights() throws AdminException {
+  void testAssignFromGroup1ToGroup2AByReplaceModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(REPLACE, G1_D0, G2_D1, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -280,7 +255,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroupNoRightsToGroupG1ByCopyModeButNotObjectRights()
+  void testAssignFromGroupNoRightsToGroupG1ByCopyModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(COPY, GROUP_NO_RIGHTS, G1_D0, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
@@ -288,7 +263,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromGroupNoRightsToGroupG1ByReplaceModeButNotObjectRights()
+  void testAssignFromGroupNoRightsToGroupG1ByReplaceModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(REPLACE, GROUP_NO_RIGHTS, G1_D0, BUT_NOT_RIGHT_OBJECTS,
@@ -302,7 +277,7 @@ public class AssignRightIT {
    */
 
   @Test
-  public void testAssignFromUserBToGroupG2ByCopyModeButNotObjectRights() throws AdminException {
+  void testAssignFromUserBToGroupG2ByCopyModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToGroup(COPY, USER_B, G2_D1, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -310,7 +285,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserBToGroupG2ByCopyModeWithObjectRights() throws AdminException {
+  void testAssignFromUserBToGroupG2ByCopyModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToGroup(COPY, USER_B, G2_D1, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -318,7 +293,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserBToGroupG1ByReplaceModeButNotObjectRights() throws AdminException {
+  void testAssignFromUserBToGroupG1ByReplaceModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToGroup(REPLACE, USER_B, G1_D0, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -326,7 +301,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserBToGroupG1ByReplaceModeWithObjectRights() throws AdminException {
+  void testAssignFromUserBToGroupG1ByReplaceModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToGroup(REPLACE, USER_B, G1_D0, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -334,7 +309,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserNoRightsToGroupG2ByCopyModeButNotObjectRights()
+  void testAssignFromUserNoRightsToGroupG2ByCopyModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromUserToGroup(COPY, USER_NO_RIGHTS, G2_D1, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
@@ -342,7 +317,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserNoRightsToGroupG1ByReplaceModeButNotObjectRights()
+  void testAssignFromUserNoRightsToGroupG1ByReplaceModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromUserToGroup(REPLACE, USER_NO_RIGHTS, G1_D0, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
@@ -355,7 +330,7 @@ public class AssignRightIT {
    */
 
   @Test
-  public void testAssignFromUserBToUserAByCopyModeButNotObjectRights() throws AdminException {
+  void testAssignFromUserBToUserAByCopyModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToUser(COPY, USER_B, USER_A, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -363,7 +338,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserBToUserAByCopyModeWithObjectRights() throws AdminException {
+  void testAssignFromUserBToUserAByCopyModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToUser(COPY, USER_B, USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -371,7 +346,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserAToUserBByReplaceModeButNotObjectRights() throws AdminException {
+  void testAssignFromUserAToUserBByReplaceModeButNotObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToUser(REPLACE, USER_A, USER_B, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -379,7 +354,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserBToUserAByReplaceModeWithObjectRights() throws AdminException {
+  void testAssignFromUserBToUserAByReplaceModeWithObjectRights() throws AdminException {
     administrationService
         .assignRightsFromUserToUser(REPLACE, USER_B, USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights(
@@ -387,7 +362,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserNoRightsToUserBByCopyModeButNotObjectRights()
+  void testAssignFromUserNoRightsToUserBByCopyModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromUserToUser(COPY, USER_NO_RIGHTS, USER_B, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
@@ -395,7 +370,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromUserNoRightsToUserBByReplaceModeButNotObjectRights()
+  void testAssignFromUserNoRightsToUserBByReplaceModeButNotObjectRights()
       throws AdminException {
     administrationService
         .assignRightsFromUserToUser(REPLACE, USER_NO_RIGHTS, USER_B, BUT_NOT_RIGHT_OBJECTS, AUTHOR);
@@ -408,7 +383,7 @@ public class AssignRightIT {
    */
 
   @Test
-  public void testSameSourceAndTarget() throws AdminException {
+  void testSameSourceAndTarget() throws AdminException {
     administrationService
         .assignRightsFromGroupToGroup(COPY, G1_D0, G1_D0, WITH_RIGHT_OBJECTS, AUTHOR);
     verifyCurrentDirectRights("test-assign-rights-expected-initial.txt");
@@ -418,7 +393,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedNullSource() {
+  void testAssignFromNotDefinedNullSource() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, null, USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
@@ -431,7 +406,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedEmptySource() {
+  void testAssignFromNotDefinedEmptySource() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, "", USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
@@ -444,7 +419,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedSpacesSource() {
+  void testAssignFromNotDefinedSpacesSource() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, "   ", USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
@@ -457,7 +432,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedNullStringSource() {
+  void testAssignFromNotDefinedNullStringSource() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, "null", USER_A, WITH_RIGHT_OBJECTS, AUTHOR);
@@ -470,7 +445,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedNullTarget() {
+  void testAssignFromNotDefinedNullTarget() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, USER_A, null, WITH_RIGHT_OBJECTS, AUTHOR);
@@ -483,7 +458,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedEmptyTarget() {
+  void testAssignFromNotDefinedEmptyTarget() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, USER_A, "", WITH_RIGHT_OBJECTS, AUTHOR);
@@ -496,7 +471,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedSpacesTarget() {
+  void testAssignFromNotDefinedSpacesTarget() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, USER_A, "   ", WITH_RIGHT_OBJECTS, AUTHOR);
@@ -509,7 +484,7 @@ public class AssignRightIT {
   }
 
   @Test
-  public void testAssignFromNotDefinedNullStringTarget() {
+  void testAssignFromNotDefinedNullStringTarget() {
     try {
       administrationService
           .assignRightsFromGroupToUser(COPY, USER_A, "null", WITH_RIGHT_OBJECTS, AUTHOR);

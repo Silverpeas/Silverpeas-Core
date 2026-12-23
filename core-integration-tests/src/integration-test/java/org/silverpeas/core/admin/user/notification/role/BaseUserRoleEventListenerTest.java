@@ -25,28 +25,23 @@
 package org.silverpeas.core.admin.user.notification.role;
 
 import jakarta.inject.Inject;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
+import org.junit.jupiter.api.BeforeEach;
 import org.silverpeas.core.admin.service.AdminException;
-import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.user.ProfileInstManager;
 import org.silverpeas.core.admin.user.model.ProfileInst;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.admin.user.notification.role.test.Validator;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.cache.service.SessionCacheAccessor;
-import org.silverpeas.core.node.service.NodeProfileInstEventListener;
-import org.silverpeas.core.node.service.UserRoleEventListener;
 import org.silverpeas.core.persistence.Transaction;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
 
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Base class of the integration tests on the
@@ -54,6 +49,8 @@ import static org.junit.Assert.assertTrue;
  *
  * @author mmoquillon
  */
+@IntegrationTest
+@ModifiesData(value = {"my-component-tables.sql", "insert_dataset.sql"}, emptyDatabase = true)
 public abstract class BaseUserRoleEventListenerTest {
 
   public static final String VALIDATOR_ROLE = "validator";
@@ -61,37 +58,15 @@ public abstract class BaseUserRoleEventListenerTest {
   public static final List<String> NO_IDS = List.of();
   public static final String INSTANCE_ID = "myComponent1";
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom("create_database.sql")
-      .loadInitialDataSetFrom("insert_dataset.sql");
-
   @Inject
   private ProfileInstManager profileInstManager;
 
-  @Inject
-  private Administration admin;
 
-  public static Archive<?> createTestArchiveFor(Class<? extends BaseUserRoleEventListenerTest> test) {
-    return LibCoreWarBuilder.onFullWarForTestClass(test)
-        // remove non required listeners of ProfileInstEvent (and which can badly interact within
-        // the test because all the resources required by those listeners aren't correctly set)
-        .deleteClasses(NodeProfileInstEventListener.class, UserRoleEventListener.class)
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/jobStartPagePeas/settings")
-        .addAsResource("org/silverpeas/core/admin/user/notification/role")
-        .build();
-  }
-
-  @Before
-  public void setUpCurrentRequester() {
+  @BeforeEach
+  void setUpCurrentRequester() {
     SessionCacheAccessor sessionCacheAccessor =
         CacheAccessorProvider.getSessionCacheAccessor();
     sessionCacheAccessor.newSessionCache(User.getById("1"));
-  }
-
-  @Before
-  public void reloadAdminCache() {
-    admin.reloadCache();
   }
 
   public ProfileInst getProfileInst(String roleName) {

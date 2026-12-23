@@ -25,14 +25,11 @@
 package org.silverpeas.core.admin.user.notification.role;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.ProfileInst;
 import org.silverpeas.core.admin.user.notification.role.test.ResourceValidators;
 import org.silverpeas.core.admin.user.notification.role.test.Validator;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import java.util.List;
 
@@ -42,16 +39,11 @@ import java.util.List;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
+@IntegrationTest
+class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
 
   @Inject
   private ResourceValidators resourceValidators;
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return createTestArchiveFor(ProfileInstChangeIT.class);
-  }
 
   /**
    * Given a user is playing the manager role for some Resources Manager applications A and this
@@ -59,7 +51,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * role, Then he should be also removed from the validators of resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenRemovedFromManagersProfile() {
+  void aValidatorHasBeenRemovedFromManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), NO_IDS);
 
     ProfileInst profileToUpdate = getProfileInst(VALIDATOR_ROLE);
@@ -76,7 +68,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * role, Then he should be also removed from the validators of resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenRemovedFromInheritedManagersProfile() {
+  void aValidatorHasBeenRemovedFromInheritedManagersProfile() {
     String profileId = setUpInheritedProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"),
         NO_IDS);
 
@@ -95,7 +87,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * applications A.
    */
   @Test
-  public void aValidatorHasBeenRemovedFromReadersProfile() {
+  void aValidatorHasBeenRemovedFromReadersProfile() {
     setUpProfileInstWith(READER_ROLE, List.of("0", "1", "2"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -114,7 +106,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * applications A.
    */
   @Test
-  public void aNonValidatorHasBeenRemovedFromManagersProfile() {
+  void aNonValidatorHasBeenRemovedFromManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2", "11"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -133,7 +125,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * the validators of resources R in the applications A.
    */
   @Test
-  public void aGroupWithAValidatorHasBeenRemovedFromManagersProfile() {
+  void aGroupWithAValidatorHasBeenRemovedFromManagersProfile() {
     // user 1 belongs to the user group 1
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1", "2"));
 
@@ -152,7 +144,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * the validators of resources R in the applications A.
    */
   @Test
-  public void aGroupWithAValidatorHasBeenRemovedFromInheritedManagersProfile() {
+  void aGroupWithAValidatorHasBeenRemovedFromInheritedManagersProfile() {
     // user 1 belongs to the user group 1
     String profileId = setUpInheritedProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1", "2"));
 
@@ -171,7 +163,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * resources R in the applications A.
    */
   @Test
-  public void aGroupWithoutAnyValidatorHasBeenRemovedFromReadersProfile() {
+  void aGroupWithoutAnyValidatorHasBeenRemovedFromReadersProfile() {
     setUpProfileInstWith(READER_ROLE, NO_IDS, List.of("1", "2"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -190,7 +182,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * resources R in the applications A.
    */
   @Test
-  public void aGroupWithoutAnyValidatorHasBeenRemovedFromManagersProfile() {
+  void aGroupWithoutAnyValidatorHasBeenRemovedFromManagersProfile() {
     // group 4 has no validators
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("4", "5"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -211,7 +203,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenDirectlyRemovedButItIsInGroupInManagersProfile() {
+  void aValidatorHasBeenDirectlyRemovedButItIsInGroupInManagersProfile() {
     // user 1 belongs to user group 1
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -232,7 +224,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * validators of the resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenDirectlyRemovedButItIsInGroupInInheritedManagersProfile() {
+  void aValidatorHasBeenDirectlyRemovedButItIsInGroupInInheritedManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -253,7 +245,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * with the validators of the resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenDirectlyRemovedButItIsInSubGroupInManagersProfile() {
+  void aValidatorHasBeenDirectlyRemovedButItIsInSubGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), List.of("3"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -273,7 +265,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * of resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenDirectlyRemovedAndItIsNotInGroupInManagersProfile() {
+  void aValidatorHasBeenDirectlyRemovedAndItIsNotInGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), List.of("5"));
 
     ProfileInst profileToUpdate = getProfileInst(VALIDATOR_ROLE);
@@ -292,7 +284,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * of resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenDirectlyRemovedAndItIsNotInGroupInInheritedManagersProfile() {
+  void aValidatorHasBeenDirectlyRemovedAndItIsNotInGroupInInheritedManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("5"));
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), NO_IDS);
 
@@ -311,7 +303,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * the validators of R in the applications A.
    */
   @Test
-  public void aGroupInManagerProfileWithAValidatorHasBeenRemoved() {
+  void aGroupInManagerProfileWithAValidatorHasBeenRemoved() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
 
     ProfileInst profileToUpdate = getProfileInst(VALIDATOR_ROLE);
@@ -329,7 +321,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * the validators of R in the applications A.
    */
   @Test
-  public void aGroupInInheritedManagerProfileWithAValidatorHasBeenRemoved() {
+  void aGroupInInheritedManagerProfileWithAValidatorHasBeenRemoved() {
     String profileId = setUpInheritedProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
 
     ProfileInst profileToUpdate = getProfileInstById(profileId);
@@ -348,7 +340,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * the resources R in the applications A.
    */
   @Test
-  public void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsInManagersProfile() {
+  void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -368,7 +360,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * the resources R in the applications A.
    */
   @Test
-  public void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsInInheritedManagersProfile() {
+  void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsInInheritedManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), NO_IDS);
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -388,7 +380,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * nothing should be done with the validators of the resources R in the applications A.
    */
   @Test
-  public void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsAnotherGroupInManagersProfile() {
+  void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsAnotherGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1", "4"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -408,7 +400,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * applications A.
    */
   @Test
-  public void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsInASubgroupInManagersProfile() {
+  void aGroupWithAValidatorHasBeenRemovedButTheValidatorIsInASubgroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1", "3"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -428,7 +420,7 @@ public class ProfileInstChangeIT extends BaseUserRoleEventListenerTest {
    * A.
    */
   @Test
-  public void aValidatorHasBeenDirectlyRemovedButHeIsInSuperGroupAddedInManagersProfile() {
+  void aValidatorHasBeenDirectlyRemovedButHeIsInSuperGroupAddedInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("0", "1", "2"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
