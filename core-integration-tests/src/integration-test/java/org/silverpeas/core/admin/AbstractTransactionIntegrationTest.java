@@ -23,18 +23,10 @@
  */
 package org.silverpeas.core.admin;
 
-import org.jboss.shrinkwrap.api.spec.WebArchive;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-
 /**
  * @author silveryocha
  */
 abstract class AbstractTransactionIntegrationTest {
-
-  static WebArchive testArchiveFor(Class<? extends AbstractTransactionIntegrationTest> test) {
-    return LibCoreWarBuilder.onFullWarForTestClass(test)
-        .build();
-  }
 
   abstract TransactionTestService getTestService();
 
