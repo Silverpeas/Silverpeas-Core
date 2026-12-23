@@ -80,6 +80,17 @@ class TestDataIT {
   private static final String SERVER_URL = "http://localhost:8000";
   private static final String OTHER_SERVER_URL = "https://www.silverpeas.org";
   private static final String SIMPSON = "Simpson";
+  /**
+   * The administrator 1 of the common data set, renamed by the data set replacing all the data.
+   */
+  private static final int ADMINISTRATOR = 1;
+  private static final String ADMINISTRATOR_LAST_NAME = "Administrateur";
+  private static final String FLANDERS = "Flanders";
+  /**
+   * The access levels of the reference data: user, administrator, guest, knowledge manager and
+   * domain manager.
+   */
+  private static final long ACCESS_LEVELS_IN_REFERENCE_DATA = 5;
   private static final String INSTANCE = "kmelia42";
   /**
    * A table out of the production schema, created by the dedicated data set.
@@ -134,6 +145,26 @@ class TestDataIT {
     assertThat(tableExists(OWN_TABLE), is(false));
   }
 
+  @Test
+  @Order(4)
+  @ModifiesData(value = "test-own-database.sql", emptyDatabase = true)
+  void aDedicatedDataSetCanReplaceAllTheDataOfTheDatabase() throws SQLException, AdminException {
+    assertThat(countUsers(), is(1L));
+    assertThat(countAccessLevels(), is(1L));
+    assertThat(lastNameOfUser(ADMINISTRATOR), is(FLANDERS));
+    assertThat(admin.getUserDetail(String.valueOf(ADMINISTRATOR)).getLastName(), is(FLANDERS));
+  }
+
+  @Test
+  @Order(5)
+  void theCommonDataSetIsRestoredAfterATestReplacingAllTheData()
+      throws SQLException, AdminException {
+    assertThat(countUsers(), is(USERS_IN_COMMON_DATA_SET));
+    assertThat(countAccessLevels(), is(ACCESS_LEVELS_IN_REFERENCE_DATA));
+    assertThat(admin.getUserDetail(String.valueOf(ADMINISTRATOR)).getLastName(),
+        is(ADMINISTRATOR_LAST_NAME));
+  }
+
   private static void addJcrFolderOf(String instanceId) throws RepositoryException {
     try (JCRSession session = JCRSession.openSystemSession()) {
       session.getRootNode().addNode(instanceId, NodeType.NT_FOLDER);
@@ -153,6 +184,10 @@ class TestDataIT {
 
   private static long countUsers() throws SQLException {
     return JdbcSqlQuery.countAll().from("st_user").execute();
+  }
+
+  private static long countAccessLevels() throws SQLException {
+    return JdbcSqlQuery.countAll().from("st_accesslevel").execute();
   }
 
   private static boolean tableExists(String table) throws SQLException {
