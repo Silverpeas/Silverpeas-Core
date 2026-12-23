@@ -23,24 +23,24 @@
  */
 package org.silverpeas.core.subscription.util;
 
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.subscription.AbstractCommonSubscriptionIntegrationTest;
 import org.silverpeas.core.subscription.constant.SubscriberType;
 import org.silverpeas.core.subscription.service.GroupSubscriptionSubscriber;
 import org.silverpeas.core.subscription.service.ResourceSubscriptionProvider;
 import org.silverpeas.core.subscription.service.UserSubscriptionSubscriber;
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
-import static org.hamcrest.Matchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@RunWith(Arquillian.class)
-public class SubscriptionSubscriberListIT extends
+@IntegrationTest
+class SubscriptionSubscriberListIT extends
     AbstractCommonSubscriptionIntegrationTest {
 
   @Test
-  public void addLimitCases() {
+  void addLimitCases() {
     SubscriptionSubscriberList result = new SubscriptionSubscriberList();
     result.add(null);
     assertThat(result, hasSize(1));
@@ -48,13 +48,13 @@ public class SubscriptionSubscriberListIT extends
   }
 
   @SuppressWarnings("ConstantConditions")
-  @Test(expected = NullPointerException.class)
-  public void addAllLimitCases() {
-    new SubscriptionSubscriberList().addAll(null);
+  @Test
+  void addAllLimitCases() {
+    assertThrows(NullPointerException.class, () -> new SubscriptionSubscriberList().addAll(null));
   }
 
   @Test
-  public void getAllIds() {
+  void getAllIds() {
     SubscriptionSubscriberList result =
         ResourceSubscriptionProvider.getSubscribersOfComponent(INSTANCE_ID);
     assertThat(result, hasSize(6));
@@ -69,7 +69,7 @@ public class SubscriptionSubscriberListIT extends
   }
 
   @Test
-  public void getAllUserIds() {
+  void getAllUserIds() {
     SubscriptionSubscriberList result =
         ResourceSubscriptionProvider.getSubscribersOfComponent(INSTANCE_ID);
     assertThat(result, hasSize(6));
@@ -85,7 +85,7 @@ public class SubscriptionSubscriberListIT extends
   }
 
   @Test
-  public void indexBySubscriberType() {
+  void indexBySubscriberType() {
     SubscriptionSubscriberList result =
         ResourceSubscriptionProvider.getSubscribersOfComponent(INSTANCE_ID);
     assertThat(result, hasSize(6));

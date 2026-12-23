@@ -23,27 +23,25 @@
  */
 package org.silverpeas.core.subscription;
 
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.annotation.Service;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.subscription.service.AbstractResourceSubscriptionService;
 import org.silverpeas.core.subscription.service.GroupSubscriptionSubscriber;
 import org.silverpeas.core.subscription.service.ResourceSubscriptionProvider;
 import org.silverpeas.core.subscription.service.UserSubscriptionSubscriber;
 import org.silverpeas.core.subscription.util.SubscriptionSubscriberList;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-@RunWith(Arquillian.class)
-public class ResourceSubscriptionProviderIT extends AbstractCommonSubscriptionIntegrationTest {
+@IntegrationTest
+class ResourceSubscriptionProviderIT extends AbstractCommonSubscriptionIntegrationTest {
 
   /**
    * Test of getSubscribersOfComponent method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersFromDefaultImplementation() {
+  void testGetSubscribersFromDefaultImplementation() {
     SubscriptionSubscriberList result =
         ResourceSubscriptionProvider.getSubscribersOfComponent(INSTANCE_ID);
     assertThat(result, hasSize(6));
@@ -62,7 +60,7 @@ public class ResourceSubscriptionProviderIT extends AbstractCommonSubscriptionIn
    * Test of getSubscribersOfComponent method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersFromComponentImplementation() {
+  void testGetSubscribersFromComponentImplementation() {
     registerStubbedKmeliaImplementation();
     SubscriptionSubscriberList result =
         ResourceSubscriptionProvider.getSubscribersOfComponent(INSTANCE_ID);
@@ -78,7 +76,9 @@ public class ResourceSubscriptionProviderIT extends AbstractCommonSubscriptionIn
         .registerResourceSubscriptionService(new TestKmeliaResourceSubscriptionService());
   }
 
-  @Service
+  /**
+   * Not a managed bean: it would be registered for all the tests, at the deployment of the suite.
+   */
   public static class TestKmeliaResourceSubscriptionService
       extends AbstractResourceSubscriptionService {
     @Override

@@ -23,14 +23,13 @@
  */
 package org.silverpeas.core.subscription.util;
 
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.subscription.AbstractCommonSubscriptionIntegrationTest;
 import org.silverpeas.core.subscription.SubscriptionSubscriber;
 import org.silverpeas.core.subscription.constant.SubscriberType;
 import org.silverpeas.core.subscription.service.GroupSubscriptionSubscriber;
 import org.silverpeas.core.subscription.service.UserSubscriptionSubscriber;
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -41,18 +40,18 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class SubscriptionSubscriberMapBySubscriberTypeIT
+@IntegrationTest
+class SubscriptionSubscriberMapBySubscriberTypeIT
     extends AbstractCommonSubscriptionIntegrationTest {
 
   @Test
-  public void emptyMap() {
+  void emptyMap() {
     assertThat(new SubscriptionSubscriberMapBySubscriberType().keySet(),
         hasItems(validSubscriberTypes));
   }
 
   @Test
-  public void addLimitCases() {
+  void addLimitCases() {
     SubscriptionSubscriberMapBySubscriberType indexedSubscribers =
         new SubscriptionSubscriberMapBySubscriberType();
     indexedSubscribers.add(null);
@@ -62,7 +61,7 @@ public class SubscriptionSubscriberMapBySubscriberTypeIT
 
   @SuppressWarnings("unchecked")
   @Test
-  public void addAllLimitCases() {
+  void addAllLimitCases() {
     SubscriptionSubscriberMapBySubscriberType indexedSubscribers =
         new SubscriptionSubscriberMapBySubscriberType();
     indexedSubscribers.addAll((Collection) null);
@@ -72,7 +71,7 @@ public class SubscriptionSubscriberMapBySubscriberTypeIT
   }
 
   @Test
-  public void addUserSubscriptionSubscribers() {
+  void addUserSubscriptionSubscribers() {
     SubscriptionSubscriberMapBySubscriberType indexedSubscribers =
         new SubscriptionSubscriberMapBySubscriberType();
     indexedSubscribers.addAll(prepareUserSubscriptionSubscribers("1"));
@@ -83,7 +82,7 @@ public class SubscriptionSubscriberMapBySubscriberTypeIT
   }
 
   @Test
-  public void addGroupSubscriptionSubscribersThatContainsNoUser() {
+  void addGroupSubscriptionSubscribersThatContainsNoUser() {
     SubscriptionSubscriberMapBySubscriberType indexedSubscribers =
         new SubscriptionSubscriberMapBySubscriberType();
     indexedSubscribers.addAll(prepareGroupSubscriptionSubscribers("1"));
@@ -94,7 +93,7 @@ public class SubscriptionSubscriberMapBySubscriberTypeIT
   }
 
   @Test
-  public void addGroupSubscriptionSubscribersThatContainsOneUser() {
+  void addGroupSubscriptionSubscribersThatContainsOneUser() {
     SubscriptionSubscriberMapBySubscriberType indexedSubscribers =
         new SubscriptionSubscriberMapBySubscriberType();
     indexedSubscribers.addAll(prepareGroupSubscriptionSubscribers(GROUPID_WITH_ONE_USER));
@@ -106,7 +105,7 @@ public class SubscriptionSubscriberMapBySubscriberTypeIT
   }
 
   @Test
-  public void addUserAndGroupSubscriptionSubscribers() {
+  void addUserAndGroupSubscriptionSubscribers() {
     SubscriptionSubscriberMapBySubscriberType indexedSubscribers =
         new SubscriptionSubscriberMapBySubscriberType();
     indexedSubscribers.addAll(prepareUserSubscriptionSubscribers("1", "26"));
@@ -121,7 +120,7 @@ public class SubscriptionSubscriberMapBySubscriberTypeIT
   }
 
   @Test
-  public void addFromAnotherMapOfIndexedSubscribers() {
+  void addFromAnotherMapOfIndexedSubscribers() {
 
     SubscriptionSubscriberMapBySubscriberType finalContainer =
         new SubscriptionSubscriberMapBySubscriberType();

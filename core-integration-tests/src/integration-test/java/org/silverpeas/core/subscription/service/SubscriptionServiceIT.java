@@ -23,9 +23,7 @@
  */
 package org.silverpeas.core.subscription.service;
 
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.subscription.AbstractCommonSubscriptionIntegrationTest;
 import org.silverpeas.core.subscription.Subscription;
@@ -34,6 +32,7 @@ import org.silverpeas.core.subscription.SubscriptionService;
 import org.silverpeas.core.subscription.SubscriptionSubscriber;
 import org.silverpeas.core.subscription.constant.SubscriberType;
 import org.silverpeas.core.subscription.constant.SubscriptionMethod;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import jakarta.inject.Inject;
 import java.util.Arrays;
@@ -42,12 +41,13 @@ import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Same database environment as DAO tests. User: Yohann Chastagnier Date: 24/02/13
  */
-@RunWith(Arquillian.class)
-public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegrationTest {
+@IntegrationTest
+class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegrationTest {
 
   @Inject
   private SubscriptionService subscriptionService;
@@ -55,33 +55,35 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
   /**
    * Test of subscribe method, of interface SubscriptionService.
    */
-  @Test(expected = AssertionError.class)
-  public void testSubscribeInError() {
-    NodePK nodePk = new NodePK("26", INSTANCE_ID);
-    nodePk.setSpace("100");
-    subscriptionService.subscribe(new NodeSubscription(new SubscriptionSubscriber() {
-      @Override
-      public String getId() {
-        return "100";
-      }
+  @Test
+  void testSubscribeInError() {
+    assertThrows(AssertionError.class, () -> {
+      NodePK nodePk = new NodePK("26", INSTANCE_ID);
+      nodePk.setSpace("100");
+      subscriptionService.subscribe(new NodeSubscription(new SubscriptionSubscriber() {
+        @Override
+        public String getId() {
+          return "100";
+        }
 
-      @Override
-      public SubscriberType getType() {
-        return SubscriberType.UNKNOWN;
-      }
+        @Override
+        public SubscriberType getType() {
+          return SubscriberType.UNKNOWN;
+        }
 
-      @Override
-      public void checkValid() throws SubscribeRuntimeException {
-        // valid
-      }
-    }, nodePk));
+        @Override
+        public void checkValid() throws SubscribeRuntimeException {
+          // valid
+        }
+      }, nodePk));
+    });
   }
 
   /**
    * Test of subscribe method, of interface SubscriptionService.
    */
   @Test
-  public void testSubscribe() {
+  void testSubscribe() {
     NodePK nodePk = new NodePK("26", INSTANCE_ID);
     nodePk.setSpace("100");
     Subscription subscription = new NodeSubscription(UserSubscriptionSubscriber.from("100"), nodePk);
@@ -112,7 +114,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of unsubscribe method, of interface SubscriptionService.
    */
   @Test
-  public void testUnsubscribe() {
+  void testUnsubscribe() {
     String userId = "2";
     NodePK nodePk = new NodePK("0", INSTANCE_ID);
     Subscription subscription = new NodeSubscription(userId, nodePk);
@@ -135,7 +137,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of unsubscribe method, of interface SubscriptionService.
    */
   @Test
-  public void testSubscriberUnsubscribe() {
+  void testSubscriberUnsubscribe() {
     String userId = "1";
     SubscriptionSubscriber userSubscriber = UserSubscriptionSubscriber.from(userId);
 
@@ -154,7 +156,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of unsubscribe method, of interface SubscriptionService.
    */
   @Test
-  public void testUnsubscribeByResource() {
+  void testUnsubscribeByResource() {
     String userId = "1";
     SubscriptionSubscriber userSubscriber = UserSubscriptionSubscriber.from(userId);
     SubscriptionSubscriber user11Subscriber = UserSubscriptionSubscriber.from("11");
@@ -192,7 +194,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of existsSubscription method, of interface SubscriptionService.
    */
   @Test
-  public void testExistsSubscription() {
+  void testExistsSubscription() {
     SubscriptionSubscriber subscriber = UserSubscriptionSubscriber.from("2");
 
     // Node - User 2 - Self creation method
@@ -219,7 +221,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getByResource method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscriptionsByNodeResource() {
+  void testGetSubscriptionsByNodeResource() {
     SubscriptionResource resource = NodeSubscriptionResource.from(new NodePK("0", INSTANCE_ID));
     Collection<Subscription> subscriptions = subscriptionService.getByResource(resource);
     assertThat(subscriptions, hasSize(15));
@@ -236,7 +238,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getByResource method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscriptionsByComponentResource() {
+  void testGetSubscriptionsByComponentResource() {
     SubscriptionResource resource = ComponentSubscriptionResource.from(INSTANCE_ID);
     Collection<Subscription> subscriptions = subscriptionService.getByResource(resource);
     assertThat(subscriptions, hasSize(9));
@@ -250,7 +252,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getByUserSubscriber method, of interface SubscriptionService.
    */
   @Test
-  public void testGetByUserSubscriber() {
+  void testGetByUserSubscriber() {
 
     // User that is not in a group
     Collection<Subscription> result = subscriptionService.getByUserSubscriber("1");
@@ -271,7 +273,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getBySubscriber method, of interface SubscriptionService.
    */
   @Test
-  public void testGetBySubscriber() {
+  void testGetBySubscriber() {
     // User
     Collection<Subscription> result = subscriptionService.
         getBySubscriber(UserSubscriptionSubscriber.from("1"));
@@ -287,7 +289,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getBySubscriberAndComponent method, of interface SubscriptionService.
    */
   @Test
-  public void testGetByUserSubscriberAndComponent() {
+  void testGetByUserSubscriberAndComponent() {
     Collection<Subscription> result = subscriptionService.
         getBySubscriberAndComponent(UserSubscriptionSubscriber.from("1"), INSTANCE_ID);
     assertThat(result, hasSize(8));
@@ -297,7 +299,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getBySubscriberAndComponent method, of interface SubscriptionService.
    */
   @Test
-  public void testGetByGroupSubscriberAndComponent() {
+  void testGetByGroupSubscriberAndComponent() {
     Collection<Subscription> result = subscriptionService.
         getBySubscriberAndComponent(GroupSubscriptionSubscriber.from("1"), INSTANCE_ID);
     assertThat(result, hasSize(4));
@@ -307,7 +309,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getSubscribers method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForNodeResource() {
+  void testGetSubscribersForNodeResource() {
     Collection<SubscriptionSubscriber> result = subscriptionService
         .getSubscribers(NodeSubscriptionResource.from(new NodePK("0", "100", INSTANCE_ID)));
     assertThat(result, hasSize(10));
@@ -337,7 +339,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getSubscribers method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForComponentResource() {
+  void testGetSubscribersForComponentResource() {
     Collection<SubscriptionSubscriber> result = subscriptionService.getSubscribers(
         ComponentSubscriptionResource.from(INSTANCE_ID));
     assertThat(result, hasSize(6));
@@ -353,7 +355,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getUserSubscribers method, of interface SubscriptionService.
    */
   @Test
-  public void testGetUserSubscribersForNodeResource() {
+  void testGetUserSubscribersForNodeResource() {
     Collection<String> result = subscriptionService
         .getSubscribers(NodeSubscriptionResource.from(new NodePK("0", "100", INSTANCE_ID)))
         .getAllUserIds();
@@ -380,7 +382,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getUserSubscribers method, of interface SubscriptionService.
    */
   @Test
-  public void testGetUserSubscribersForComponentResource() {
+  void testGetUserSubscribersForComponentResource() {
     Collection<String> result =
         subscriptionService.getSubscribers(ComponentSubscriptionResource.from(INSTANCE_ID))
             .getAllUserIds();
@@ -395,7 +397,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of getSubscribers method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForNodeResources() {
+  void testGetSubscribersForNodeResources() {
     List<NodeSubscriptionResource> resources = Arrays.asList(NodeSubscriptionResource.from(
         new NodePK("0", "100", INSTANCE_ID)), NodeSubscriptionResource.from(new NodePK("10",
         "100", INSTANCE_ID)));
@@ -425,7 +427,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of isSubscriberSubscribedToResource method, of interface SubscriptionService.
    */
   @Test
-  public void testIsSubscriberSubscribedToNodeResource() {
+  void testIsSubscriberSubscribedToNodeResource() {
     // User is subscribed
     assertThat(subscriptionService
         .isSubscriberSubscribedToResource(UserSubscriptionSubscriber.from("1"),
@@ -446,7 +448,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of isSubscriberSubscribedToResource method, of interface SubscriptionService.
    */
   @Test
-  public void testIsSubscriberSubscribedToComponentResource() {
+  void testIsSubscriberSubscribedToComponentResource() {
     // User is subscribed
     assertThat(subscriptionService
         .isSubscriberSubscribedToResource(UserSubscriptionSubscriber.from("1"),
@@ -467,7 +469,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of isUserSubscribedToResource method, of interface SubscriptionService.
    */
   @Test
-  public void testIsUserSubscribedToNodeResource() {
+  void testIsUserSubscribedToNodeResource() {
     // User is subscribed
     assertThat(subscriptionService.isUserSubscribedToResource("1",
         NodeSubscriptionResource.from(new NodePK("0", INSTANCE_ID))), is(true));
@@ -485,7 +487,7 @@ public class SubscriptionServiceIT extends AbstractCommonSubscriptionIntegration
    * Test of isUserSubscribedToResource method, of interface SubscriptionService.
    */
   @Test
-  public void testIsUserSubscribedToComponentResource() {
+  void testIsUserSubscribedToComponentResource() {
     // User is subscribed
     assertThat(subscriptionService
         .isUserSubscribedToResource("1", ComponentSubscriptionResource.from(INSTANCE_ID)),
