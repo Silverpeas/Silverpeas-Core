@@ -24,12 +24,8 @@
 
 package org.silverpeas.core.admin.service;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.PaginationPage;
 import org.silverpeas.core.admin.component.model.PersonalComponent;
 import org.silverpeas.core.admin.component.model.PersonalComponentInstance;
@@ -37,7 +33,7 @@ import org.silverpeas.core.admin.user.model.SilverpeasRole;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.admin.user.model.UserDetailsSearchCriteria;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.SilverpeasList;
 
 import java.sql.SQLException;
@@ -61,27 +57,19 @@ import static org.silverpeas.kernel.util.StringUtil.truncate;
  * Look at CommonAdministrationIT.ods to get a better view of data.
  * @author silveryocha
  */
-@RunWith(Arquillian.class)
-public class AdministrationSearchUserIT extends AbstractAdministrationTest {
+@IntegrationTest
+class AdministrationSearchUserIT extends AbstractAdministrationTest {
 
   private static final int DEFAULT_MASSIVE_NB_USERS = 50000;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(AdministrationSearchUserIT.class)
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/core/admin/domain/driver")
-        .build();
-  }
-
   @Test
-  public void noCriteria() throws AdminException {
+  void noCriteria() throws AdminException {
     final SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder().build());
     assertSortedUserIds(users, ALL_NOT_DELETED_USER_IDS_SORTED_BY_NAME);
   }
 
   @Test
-  public void accessLevelCriteria() throws AdminException {
+  void accessLevelCriteria() throws AdminException {
     // administrators
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withAccessLevels(ADMINISTRATOR)
@@ -115,7 +103,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void excludeUserStatesCriteria() throws AdminException {
+  void excludeUserStatesCriteria() throws AdminException {
     // excluding removed
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withUserStatesToExclude(REMOVED)
@@ -143,7 +131,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void domainIdsCriteria() throws AdminException {
+  void domainIdsCriteria() throws AdminException {
     // SP domain
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withDomainIds(DOMAIN_SP_ID)
@@ -162,7 +150,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void specificIdsCriteria() throws AdminException {
+  void specificIdsCriteria() throws AdminException {
     // if no domain id is defined, no filtering is done on specific ids
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withSpecificIds("11")
@@ -206,17 +194,18 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void specificIdsCriteriaError() {
+  void specificIdsCriteriaError() {
     // getting an error if several domain ids criterion is set with the specific ids ones
-    Assert.assertThrows("Fail to get users matching some criteria", AdminException.class,
+    Assertions.assertThrows(AdminException.class,
         () -> admin.searchUsers(newUserSearchCriteriaBuilder()
             .withDomainIds(DOMAIN_SP_ID, DOMAIN_SQL_ID)
             .withSpecificIds("11")
-            .build()));
+            .build()),
+        "Fail to get users matching some criteria");
   }
 
   @Test
-  public void idCriteria() throws AdminException {
+  void idCriteria() throws AdminException {
     // single one
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withUserIds(USER_SPU7_1007_ID_DEACTIVATED)
@@ -248,7 +237,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void nameCriteria() throws AdminException {
+  void nameCriteria() throws AdminException {
     // unknown
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withName("NO_NAME_LIKE_THAT")
@@ -357,7 +346,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void firstNameCriteria() throws AdminException {
+  void firstNameCriteria() throws AdminException {
     // unknown
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withFirstName("NO_FIRST_NAME_LIKE_THAT")
@@ -429,7 +418,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void lastNameCriteria() throws AdminException {
+  void lastNameCriteria() throws AdminException {
     // unknown
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withLastName("NO_LAST_NAME_LIKE_THAT")
@@ -501,7 +490,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void groupIdsCriteria() throws AdminException {
+  void groupIdsCriteria() throws AdminException {
     // not existing group
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withGroupIds("-189")
@@ -566,7 +555,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdCriteria() throws AdminException {
+  void componentIdCriteria() throws AdminException {
     // searching for almanach instance. In that case REMOVED users are not taken into account
     // because when searching on instance id, the filtering is done by applying filters on user
     // and group rights which are using services filtering on DELETED and REMOVED users.
@@ -704,7 +693,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void personalComponentIdCriteria() throws AdminException {
+  void personalComponentIdCriteria() throws AdminException {
     final User aUser = admin.getUserDetail(USER_SPU1_1001_ID_VALID);
     final PersonalComponent personalComponent = PersonalComponent.getAll().iterator().next();
     // searching for personal instance
@@ -765,7 +754,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndResourceIdCriteria() throws AdminException {
+  void componentIdAndResourceIdCriteria() throws AdminException {
     // searching for resource id without specifying a component id performs no resource id filtering
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withNodeId(INSTANCE_SPACE_A_LEVEL_1_KMELIA_FOLDER_11_ID)
@@ -871,7 +860,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndRoleNameCriteria() throws AdminException {
+  void componentIdAndRoleNameCriteria() throws AdminException {
     // searching for role name id without specifying a component id performs no resource id filtering
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withRoleNames(SilverpeasRole.ADMIN.getName())
@@ -1043,7 +1032,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndMatchingAllRoleNamesCriteria() throws AdminException {
+  void componentIdAndMatchingAllRoleNamesCriteria() throws AdminException {
     // searching for role name id without specifying a component id performs no resource id filtering
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
         .withRoleNames(SilverpeasRole.ADMIN.getName())
@@ -1216,7 +1205,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndResourceIdAndRoleNamesCriteria() throws AdminException {
+  void componentIdAndResourceIdAndRoleNamesCriteria() throws AdminException {
     // searching for kmelia instance, a node id with inherited rights and right role name returns
     // no user
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
@@ -1303,7 +1292,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndResourceIdAndMatchingAllRoleNamesCriteria() throws AdminException {
+  void componentIdAndResourceIdAndMatchingAllRoleNamesCriteria() throws AdminException {
     // searching for kmelia instance, a node id with inherited rights and right role name returns
     // no user
     SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
@@ -1394,7 +1383,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndRoleNameAndUserIdCriteria() throws AdminException {
+  void componentIdAndRoleNameAndUserIdCriteria() throws AdminException {
     // searching for blog instance and several right role names and users ids. In that
     // case REMOVED users are not taken into account because when searching on instance id, the
     // filtering is done by applying filters on user and group rights which are using services
@@ -1409,7 +1398,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndMatchingAllRoleNameAndUserIdCriteria() throws AdminException {
+  void componentIdAndMatchingAllRoleNameAndUserIdCriteria() throws AdminException {
     // searching for blog instance and several right role names (which MUST be all matched by
     // users) and users ids. In that case REMOVED users are not taken into account because when
     // searching on instance id, the filtering is done by applying filters on user and group
@@ -1425,7 +1414,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void hugeSetOfUserIdsCriteria() throws Exception {
+  void hugeSetOfUserIdsCriteria() throws Exception {
     final List<String> userIds = create50000UsersAttachedToGroupMIX1();
     assertThat(userIds.size(), is(DEFAULT_MASSIVE_NB_USERS));
     final SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
@@ -1435,7 +1424,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void groupIdWithLotOfUsersCriteria() throws Exception {
+  void groupIdWithLotOfUsersCriteria() throws Exception {
     final List<String> userIds = create50000UsersAttachedToGroupMIX1();
     assertThat(userIds.size(), is(DEFAULT_MASSIVE_NB_USERS));
     final SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
@@ -1446,7 +1435,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdWithGroupIdWithLotOfUsersCriteria() throws Exception {
+  void componentIdWithGroupIdWithLotOfUsersCriteria() throws Exception {
     final List<String> userIds = create50000UsersAttachedToGroupMIX1();
     assertThat(userIds.size(), is(DEFAULT_MASSIVE_NB_USERS));
     final SilverpeasList<UserDetail> users = admin.searchUsers(newUserSearchCriteriaBuilder()
@@ -1467,7 +1456,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdWithLotOfUsersAccessingInstanceCriteria() throws Exception {
+  void componentIdWithLotOfUsersAccessingInstanceCriteria() throws Exception {
     // 10 | 1 - kmelia-Space-A_Level-1 | admin
     final List<String> userIds = create50000UsersWithAimedProfile();
     assertThat(userIds.size(), is(DEFAULT_MASSIVE_NB_USERS));
@@ -1489,7 +1478,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdWithLotOfUsersAccessingInstanceCriteriaAsAdmin() throws Exception {
+  void componentIdWithLotOfUsersAccessingInstanceCriteriaAsAdmin() throws Exception {
     // 10 | 1 - kmelia-Space-A_Level-1 | admin
     final List<String> userIds = create50000UsersWithAimedProfile();
     assertThat(userIds.size(), is(DEFAULT_MASSIVE_NB_USERS));
@@ -1526,7 +1515,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdWithLotOfUsersAccessingInstanceCriteriaAsWriterOnSpecificRight() throws Exception {
+  void componentIdWithLotOfUsersAccessingInstanceCriteriaAsWriterOnSpecificRight() throws Exception {
     // 10 | 1 - kmelia-Space-A_Level-1 | admin (component registering)
     // 911 | 1 - kmelia-Space-A_Level-1 | Folder-1-1 (1011) with specific rights | writer (node registering)
     final List<String> userIds = create50000UsersWithAimedProfiles("911");
@@ -1549,7 +1538,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void verifyingTechnicalChangeOnAddAllUsersInProfileAlsoUsedBySearchUserIdsByProfile()
+  void verifyingTechnicalChangeOnAddAllUsersInProfileAlsoUsedBySearchUserIdsByProfile()
       throws AdminException {
     List<String> userIds = admin.searchUserIdsByProfile(asList("320", "32"), false);
     assertThat(userIds, containsInAnyOrder(
@@ -1600,7 +1589,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
     final int userIdOffset = 100000;
     final int nbUsers = DEFAULT_MASSIVE_NB_USERS;
     final String groupId = GROUP_MIX_1_ID;
-    testStatisticRule.log("creating " + nbUsers + " users attached to group " + groupId + "...");
+    log("creating " + nbUsers + " users attached to group " + groupId + "...");
     final long start = System.currentTimeMillis();
     final List<String> userIds = new ArrayList<>(nbUsers);
     final StringBuilder users = new StringBuilder();
@@ -1619,12 +1608,10 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
       groupAttachment.append(format("({0}, {1})", groupId, userId));
     });
     executePlainQueries(users.toString(), groupAttachment.toString());
-    testStatisticRule
-        .log("...ending the creation of " + nbUsers + " users attached to group " + groupId, start,
+    log("...ending the creation of " + nbUsers + " users attached to group " + groupId, start,
             System.currentTimeMillis());
     return userIds;
   }
-
 
   /**
    * @return the created ids.
@@ -1641,7 +1628,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
       throws SQLException {
     final int userIdOffset = 100000;
     final int nbUsers = DEFAULT_MASSIVE_NB_USERS;
-    testStatisticRule.log(
+    log(
         "creating " + nbUsers + " users with component userrole id " + "10" +
             " and node userrole id " + nodeProfileId + "...");
     final long start = System.currentTimeMillis();
@@ -1665,7 +1652,7 @@ public class AdministrationSearchUserIT extends AbstractAdministrationTest {
       }
     });
     executePlainQueries(users.toString(), userRoleRel.toString());
-    testStatisticRule.log(
+    log(
         "...ending the creation of " + nbUsers + " users with userrole id " + "10" +
             " and node userrole id " + nodeProfileId, start,
         System.currentTimeMillis());

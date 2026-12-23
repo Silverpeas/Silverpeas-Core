@@ -23,25 +23,18 @@
  */
 package org.silverpeas.core.admin.quota.service;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
 import jakarta.inject.Inject;
 import org.hamcrest.Matchers;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.quota.exception.QuotaException;
 import org.silverpeas.core.admin.quota.exception.QuotaFullException;
 import org.silverpeas.core.admin.quota.exception.QuotaNotEnoughException;
 import org.silverpeas.core.admin.quota.exception.QuotaOutOfBoundsException;
 import org.silverpeas.core.admin.quota.model.Quota;
 import org.silverpeas.core.admin.quota.offset.SimpleQuotaCountingOffset;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.kernel.SilverpeasException;
 
 import java.util.Date;
@@ -56,8 +49,9 @@ import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class AbstractQuotaServiceIT {
+@IntegrationTest
+@ModifiesData("abstract-quota-service-data-set.sql")
+class AbstractQuotaServiceIT {
 
   private final TestQuotaKey dummyKey = new TestQuotaKey("dummy");
   private final TestQuotaKey existingKey = new TestQuotaKey("38");
@@ -77,28 +71,8 @@ public class AbstractQuotaServiceIT {
   @Inject
   private TestQuotaServiceWithAdditionalTools quotaService;
 
-  public static final String TABLES_CREATION =
-      "/org/silverpeas/core/admin/quota/service/create_table.sql";
-  public static final Operation QUOTA_SET_UP = Operations.insertInto("st_quota")
-      .columns("id", "quotaType", "resourceId", "minCount", "maxCount", "currentCount", "saveDate")
-      .values(4L, "TYPE_THAT_NO_EXISTS", "38", 0L, 100L, 10L, "2012-07-19 00:00:00.0")
-      .values(24L, "USERS_IN_DOMAIN", "38", 10L, 500L, 23L, "2012-07-19 00:00:00.0").build();
-
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLES_CREATION).loadInitialDataSetFrom(QUOTA_SET_UP);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(AbstractQuotaServiceIT.class)
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/jobStartPagePeas/settings")
-        .addAsResource("org/silverpeas/core/admin/domain/driver")
-        .build();
-  }
-
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  void setUp() throws Exception {
     assertThat(quotaServiceForInjectionVerification,
         not(sameInstance(dummyQuotaServiceForInjectionVerification)));
     assertThat(quotaServiceForInjectionVerification,
@@ -118,7 +92,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void getQuota() throws QuotaException {
+  void getQuota() throws QuotaException {
     Date date = new Date();
     assertThat(quotaService.get(dummyKey), notNullValue());
     assertThat(quotaService.get(dummyKey).exists(), is(false));
@@ -152,7 +126,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void initializeNotValid() throws Exception {
+  void initializeNotValid() throws Exception {
     assertThat(quotaService.initialize(newKey, -1, 0).exists(), is(false));
     assertInitializeException(newKey, 0, -1);
     assertInitializeException(newKey, 2, 1);
@@ -170,7 +144,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void initializeMaxCountAlreadyExists() {
+  void initializeMaxCountAlreadyExists() {
     try {
       final Date date = new Date();
       final Quota existingQuota = quotaService.get(existingKey);
@@ -193,7 +167,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void initializeMaxCount() {
+  void initializeMaxCount() {
     try {
       final Date date = new Date();
       assertThat(quotaService.get(newKey), notNullValue());
@@ -214,7 +188,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void initializeMinCountMaxCount() {
+  void initializeMinCountMaxCount() {
     try {
       final Date date = new Date();
       assertThat(quotaService.get(newKey), notNullValue());
@@ -235,7 +209,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void verify() throws QuotaException {
+  void verify() throws QuotaException {
     quotaService.setCount(23);
     Quota notExistingQuota = quotaService.verify(newKey);
     assertThat(notExistingQuota, notNullValue());
@@ -292,7 +266,7 @@ public class AbstractQuotaServiceIT {
   }
 
   @Test
-  public void remove() throws QuotaException {
+  void remove() throws QuotaException {
     Quota quota = quotaService.get(existingKey);
     assertThat(quota, notNullValue());
     assertThat(quota.exists(), is(true));

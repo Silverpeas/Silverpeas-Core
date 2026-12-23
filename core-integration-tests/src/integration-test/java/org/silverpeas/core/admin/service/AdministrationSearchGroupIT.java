@@ -25,17 +25,13 @@
 package org.silverpeas.core.admin.service;
 
 import org.apache.commons.lang3.ArrayUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.PaginationPage;
 import org.silverpeas.core.admin.user.constant.UserAccessLevel;
 import org.silverpeas.core.admin.user.model.Group;
 import org.silverpeas.core.admin.user.model.GroupDetail;
 import org.silverpeas.core.admin.user.model.SilverpeasRole;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.SQLRequester;
 import org.silverpeas.core.util.SilverpeasList;
 
@@ -51,19 +47,11 @@ import static org.silverpeas.core.admin.user.constant.UserState.*;
  * Look at CommonAdministrationIT.ods to get a better view of data.
  * @author silveryocha
  */
-@RunWith(Arquillian.class)
-public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(AdministrationSearchGroupIT.class)
-        .addAsResource("org/silverpeas/admin")
-        .addAsResource("org/silverpeas/core/admin/domain/driver")
-        .build();
-  }
+@IntegrationTest
+class AdministrationSearchGroupIT extends AbstractAdministrationTest {
 
   @Test
-  public void noCriteria() throws AdminException {
+  void noCriteria() throws AdminException {
     // without children
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder().build());
     assertSortedGroupIds(groups, ALL_GROUP_IDS_SORTED_BY_NAME);
@@ -78,7 +66,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
    * Deleted users ar never taken into account.
    */
   @Test
-  public void userStateCriteria() throws AdminException {
+  void userStateCriteria() throws AdminException {
     // no VALID state
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .userStatesToExclude(VALID)
@@ -108,7 +96,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void rootGroupCriteria() throws AdminException {
+  void rootGroupCriteria() throws AdminException {
     // without children
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .onlyRootGroup()
@@ -127,7 +115,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void noCriteriaWithPagination() throws AdminException {
+  void noCriteriaWithPagination() throws AdminException {
     // without children
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withPaginationPage(new PaginationPage(1, 3)).build());
@@ -148,7 +136,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void idCriteria() throws Exception {
+  void idCriteria() throws Exception {
     // without children - verifying DELETED user not taken into account
     final List<SQLRequester.ResultLine> dbGroupRelations = getDbGroupRelations(GROUP_MIX_312_ID);
     assertThat(dbGroupRelations.size(), is(6));
@@ -219,7 +207,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void parentIdCriteria() throws AdminException {
+  void parentIdCriteria() throws AdminException {
     // no subgroup with a subgroup without children
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withParentId(GROUP_MIX_311_ID)
@@ -259,7 +247,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void containingUserIdsCriteria() throws AdminException {
+  void containingUserIdsCriteria() throws AdminException {
     // searching for a DELETED user
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .containingUserIds(USER_SQLU3_2003_ID_DELETED)
@@ -279,7 +267,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void containingUsersWithAccessLevelCriteria() throws AdminException {
+  void containingUsersWithAccessLevelCriteria() throws AdminException {
     // searching for a DELETED user
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .containingUsersWithAccessLevel(UserAccessLevel.ADMINISTRATOR)
@@ -290,7 +278,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void domainCriteria() throws AdminException {
+  void domainCriteria() throws AdminException {
     // searching for mixed domain
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .onMixedDomain()
@@ -327,7 +315,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void nameCriteria() throws AdminException {
+  void nameCriteria() throws AdminException {
     // a group in particular
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withName("Group MIX 3")
@@ -411,7 +399,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdCriteria() throws AdminException {
+  void componentIdCriteria() throws AdminException {
     // searching for almanach instance
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withComponentId(INSTANCE_SPACE_B_LEVEL_1_ALMANACH_ID)
@@ -461,7 +449,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndResourceIdCriteria() throws AdminException {
+  void componentIdAndResourceIdCriteria() throws AdminException {
     // searching for resource id without specifying a component id performs no resource id filtering
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withNodeId(INSTANCE_SPACE_A_LEVEL_1_KMELIA_FOLDER_11_ID)
@@ -497,7 +485,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndRoleNameCriteria() throws AdminException {
+  void componentIdAndRoleNameCriteria() throws AdminException {
     // searching for role name without specifying a component id performs no role name filtering
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withRoleNames(SilverpeasRole.ADMIN.getName())
@@ -585,7 +573,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndMatchingAllRoleNameCriteria() throws AdminException {
+  void componentIdAndMatchingAllRoleNameCriteria() throws AdminException {
     // searching for role name without specifying a component id performs no role name filtering
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
         .withRoleNames(SilverpeasRole.ADMIN.getName())
@@ -672,7 +660,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndResourceIdAndRoleNamesCriteria() throws AdminException {
+  void componentIdAndResourceIdAndRoleNamesCriteria() throws AdminException {
     // searching for kmelia instance, a node id with inherited rights and right role name returns
     // no group
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
@@ -710,7 +698,7 @@ public class AdministrationSearchGroupIT extends AbstractAdministrationTest {
   }
 
   @Test
-  public void componentIdAndResourceIdAndMatchingAllRoleNamesCriteria() throws AdminException {
+  void componentIdAndResourceIdAndMatchingAllRoleNamesCriteria() throws AdminException {
     // searching for kmelia instance, a node id with inherited rights and right role name returns
     // no group
     SilverpeasList<GroupDetail> groups = admin.searchGroups(newGroupSearchCriteriaBuilder()
