@@ -24,48 +24,26 @@
 package org.silverpeas.core.admin;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.domain.model.Domain;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
-@RunWith(Arquillian.class)
-public class DomainIT {
+@IntegrationTest
+@ModifiesData(value = "test-spaces_and_components-dataset.sql", emptyDatabase = true)
+class DomainIT {
 
   @Inject
   private Administration admin;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom("create_space_components_database.sql")
-          .loadInitialDataSetFrom("test-spaces_and_components-dataset.sql");
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(DomainIT.class)
-        .addAsResource("org/silverpeas/core/admin/domain/driver")
-        .build();
-  }
-
-  @Before
-  public void reloadCache() {
-    admin.reloadCache();
-  }
-
   @Test
-  public void testGetDomain() throws AdminException {
+  void testGetDomain() throws AdminException {
     String domainId = "0";
     Domain domain = new Domain();
     domain.setName("Silverpeas");
@@ -78,7 +56,7 @@ public class DomainIT {
   }
 
   @Test
-  public void testAddDomain() throws AdminException {
+  void testAddDomain() throws AdminException {
     Domain domain = new Domain();
     domain.setName("Test new");
     domain.setDriverClassName("org.silverpeas.core.admin.domain.driver.sqldriver.SQLDriver");
