@@ -23,26 +23,25 @@
  */
 package org.silverpeas.core.subscription.service;
 
-import org.jboss.arquillian.junit.Arquillian;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.subscription.AbstractCommonSubscriptionIntegrationTest;
 import org.silverpeas.core.subscription.util.SubscriptionSubscriberList;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
-import static org.hamcrest.Matchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
 import static org.silverpeas.core.subscription.constant.CommonSubscriptionResourceConstants.NODE;
 
-@RunWith(Arquillian.class)
-public class ResourceSubscriptionServiceIT extends
+@IntegrationTest
+class ResourceSubscriptionServiceIT extends
     AbstractCommonSubscriptionIntegrationTest {
 
   /**
    * Test of getSubscribersOfComponent method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForComponentResourceAndExtractUserIds() {
+  void testGetSubscribersForComponentResourceAndExtractUserIds() {
     SubscriptionSubscriberList result =
         ResourceSubscriptionProvider.getSubscribersOfComponent(INSTANCE_ID);
     assertThat(result, hasSize(6));
@@ -61,7 +60,7 @@ public class ResourceSubscriptionServiceIT extends
    * Test of getSubscribersOfComponentAndTypedResource method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForNodeResourcesWithId0AndExtractUserIds() {
+  void testGetSubscribersForNodeResourcesWithId0AndExtractUserIds() {
     SubscriptionSubscriberList result = ResourceSubscriptionProvider
         .getSubscribersOfComponentAndTypedResource(INSTANCE_ID, NODE, "0");
     assertThat(result, hasSize(10));
@@ -84,7 +83,7 @@ public class ResourceSubscriptionServiceIT extends
    * Test of getSubscribersOfComponentAndTypedResource method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForNodeResourcesWithId0AndExtractUserIdsOtherMethod() {
+  void testGetSubscribersForNodeResourcesWithId0AndExtractUserIdsOtherMethod() {
     SubscriptionSubscriberList result = ResourceSubscriptionProvider
         .getSubscribersOfSubscriptionResource(
             NodeSubscriptionResource.from(new NodePK("0", INSTANCE_ID)));
@@ -108,7 +107,7 @@ public class ResourceSubscriptionServiceIT extends
    * Test of getSubscribersOfComponentAndTypedResource method, of interface SubscriptionService.
    */
   @Test
-  public void testGetSubscribersForNodeResourcesWithId10AndExtractUserIds() {
+  void testGetSubscribersForNodeResourcesWithId10AndExtractUserIds() {
     SubscriptionSubscriberList result = ResourceSubscriptionProvider
         .getSubscribersOfComponentAndTypedResource(INSTANCE_ID, NODE, "10");
     assertThat(result, hasSize(10));
