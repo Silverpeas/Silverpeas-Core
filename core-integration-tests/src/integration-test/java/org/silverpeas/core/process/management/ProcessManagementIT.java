@@ -26,13 +26,9 @@ package org.silverpeas.core.process.management;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.concurrent.ManagedThreadFactory;
 import org.apache.commons.io.FileUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.process.ProcessProvider;
 import org.silverpeas.core.process.check.ProcessCheck;
@@ -40,7 +36,7 @@ import org.silverpeas.core.process.io.file.FileBasePath;
 import org.silverpeas.core.process.io.file.FileHandler;
 import org.silverpeas.core.process.session.ProcessSession;
 import org.silverpeas.core.process.util.ProcessList;
-import org.silverpeas.core.test.LibCoreWarBuilder;
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
 import org.silverpeas.kernel.bundle.ResourceLocator;
@@ -57,8 +53,8 @@ import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ProcessManagementIT {
+@IntegrationTest
+class ProcessManagementIT {
   private static final String testSecondResultContent = "File check in has not been done.";
 
   private static final String LINE_SEPARATOR = System.lineSeparator();
@@ -72,15 +68,8 @@ public class ProcessManagementIT {
   @Resource
   private ManagedThreadFactory managedThreadFactory;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(ProcessManagementIT.class)
-        .addPackages(true, "org.silverpeas.core.process")
-        .build();
-  }
-
-  @Before
-  public void beforeTest() throws Exception {
+  @BeforeEach
+  void beforeTest() throws Exception {
     BASE_PATH_TEST = FileBasePath.UPLOAD_PATH;
     String componentInstanceId = "componentInstanceId";
     sessionRootPath = new File(ResourceLocator.getGeneralSettingBundle().getString("tempPath"));
@@ -93,14 +82,14 @@ public class ProcessManagementIT {
     FileUtils.writeStringToFile(testSecondFile, "File check in has not been done.", Charsets.UTF_8);
   }
 
-  @After
-  public void afterTest() {
+  @AfterEach
+  void afterTest() {
     deleteQuietly(sessionRootPath);
     deleteQuietly(new File(BASE_PATH_TEST.getPath()));
   }
 
   @Test
-  public void testFilesProcessingException() throws Exception {
+  void testFilesProcessingException() throws Exception {
     final AbstractFileProcessTest test2 = new AbstractFileProcessTest("A_A") {
       @Override
       public void processFiles(final ProcessExecutionContextTest context,
@@ -147,7 +136,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testFilesProcessingException_2() throws Exception {
+  void testFilesProcessingException_2() throws Exception {
     final AbstractFileProcessTest test2 = new AbstractFileProcessTest("A_A") {
       @Override
       public void processFiles(final ProcessExecutionContextTest context,
@@ -196,7 +185,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testFilesProcessingException_3() throws Exception {
+  void testFilesProcessingException_3() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {
 
       @Override
@@ -262,7 +251,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testChecksProcessingException() throws Exception {
+  void testChecksProcessingException() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {
 
       @Override
@@ -332,7 +321,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testSuccessfulProcessingException() throws Exception {
+  void testSuccessfulProcessingException() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {
 
       @Override
@@ -360,7 +349,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testSuccessfulMultiProcessingException() throws Exception {
+  void testSuccessfulMultiProcessingException() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {};
     final AbstractFileProcessTest test2 = new AbstractFileProcessTest("B") {
 
@@ -390,7 +379,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testSuccessfulProcessing() throws Exception {
+  void testSuccessfulProcessing() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {
       @Override
       public void processFiles(final ProcessExecutionContextTest context,
@@ -440,7 +429,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testSuccessfulProcessing_2() throws Exception {
+  void testSuccessfulProcessing_2() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {
       @Override
       public void processFiles(final ProcessExecutionContextTest context,
@@ -485,7 +474,7 @@ public class ProcessManagementIT {
   }
 
   @Test
-  public void testSuccessfulMultiProcessing() throws Exception {
+  void testSuccessfulMultiProcessing() throws Exception {
     final AbstractFileProcessTest test = new AbstractFileProcessTest("A") {};
 
     assertThat(testResultFile.exists(), is(false));
