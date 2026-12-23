@@ -35,7 +35,6 @@ import org.junit.runner.RunWith;
 import org.silverpeas.core.admin.component.ComponentInstanceDeletion;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.contribution.model.SilverpeasContent;
-import org.silverpeas.core.contribution.rating.service.ComponentInstanceRatingDeletionIT;
 import org.silverpeas.core.contribution.rating.service.RatingRepository;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.test.LibCoreWarBuilder;
@@ -76,7 +75,7 @@ public class RatingRepositoryIT {
 
   @Deployment
   public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onWarForTestClass(ComponentInstanceRatingDeletionIT.class)
+    return LibCoreWarBuilder.onWarForTestClass(RatingRepositoryIT.class)
         .addStubbedUserAPI()
         .addPackages(true, "org.silverpeas.core.contribution.rating")
         .addClasses(SilverpeasContent.class, ComponentInstanceDeletion.class)

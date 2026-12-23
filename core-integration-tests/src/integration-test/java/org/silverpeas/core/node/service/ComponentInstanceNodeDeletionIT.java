@@ -24,18 +24,13 @@
 package org.silverpeas.core.node.service;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.component.ComponentInstanceDeletion;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.List;
@@ -46,37 +41,23 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class ComponentInstanceNodeDeletionIT {
-
-  private static final String TABLE_CREATION_SCRIPT = "create-database.sql";
-  private static final String DATASET_SCRIPT = "node-component-instance-deletion-dataset.sql";
+@IntegrationTest
+@ModifiesData("node-component-instance-deletion-dataset.sql")
+class ComponentInstanceNodeDeletionIT {
 
   @Inject
   private NodeService nodeServiceByInjection;
 
   private ComponentInstanceDeletion nodeService;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT).loadInitialDataSetFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(ComponentInstanceNodeDeletionIT.class)
-        .addAsResource("org/silverpeas/node")
-        .addAsResource("org/silverpeas/core/node")
-        .build();
-  }
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     nodeService = ServiceProvider.getService(DefaultNodeService.class);
     assertThat(nodeService, sameInstance(nodeServiceByInjection));
   }
 
   @Test
-  public void verifyingSqlTestData() throws Exception {
+  void verifyingSqlTestData() throws Exception {
     assertThat("Nodes", getNodes(),
         contains("kmelia382 | 0 | -1 | /", "kmelia382 | 1 | 0 | /0/", "kmelia382 | 2 | 0 | /0/",
             "kmelia382 | 11306 | 0 | /0/", "kmelia383 | 0 | -1 | /", "kmelia383 | 1 | 0 | /0/",
@@ -89,7 +70,7 @@ public class ComponentInstanceNodeDeletionIT {
   }
 
   @Test
-  public void deleteKmelia382() throws Exception {
+  void deleteKmelia382() throws Exception {
     nodeService.delete("kmelia382");
 
     assertThat("Nodes", getNodes(),
@@ -102,7 +83,7 @@ public class ComponentInstanceNodeDeletionIT {
   }
 
   @Test
-  public void deleteKmelia382ButSimulatingRollback() throws Exception {
+  void deleteKmelia382ButSimulatingRollback() throws Exception {
     boolean rollback = false;
     try {
       Transaction.performInOne(() -> {
@@ -119,7 +100,7 @@ public class ComponentInstanceNodeDeletionIT {
   }
 
   @Test
-  public void deleteKmelia383() throws Exception {
+  void deleteKmelia383() throws Exception {
     nodeService.delete("kmelia383");
 
     assertThat("Nodes", getNodes(),
@@ -132,7 +113,7 @@ public class ComponentInstanceNodeDeletionIT {
   }
 
   @Test
-  public void deleteKmelia384() throws Exception {
+  void deleteKmelia384() throws Exception {
     nodeService.delete("kmelia384");
 
     assertThat("Nodes", getNodes(),
@@ -165,7 +146,7 @@ public class ComponentInstanceNodeDeletionIT {
    */
   private List<String> getNodeTranslations() throws Exception {
     return JdbcSqlQuery.select("id, nodeid, lang from sb_node_nodei18n")
-        .addSqlPart("order by nodeid")
+        .addSqlPart("order by nodeid, id")
         .execute(row -> row.getInt(1) + " | " + row.getInt(2) + " | " + row.getString(3));
   }
 }

@@ -24,14 +24,9 @@
 package org.silverpeas.core.contribution.publication.service;
 
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.contribution.ContributionModification;
 import org.silverpeas.core.contribution.ContributionMove;
@@ -40,27 +35,25 @@ import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
 import org.silverpeas.core.notification.system.ResourceEvent;
 import org.silverpeas.core.persistence.Transaction;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.test.util.RandomGenerator;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.*;
 
-import static junit.framework.TestCase.assertEquals;
-import static junit.framework.TestCase.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 
 /**
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
-public class PublicationUpdateIT {
-
-  private static final String TABLE_CREATION_SCRIPT = "create-table.sql";
-  private static final String DATASET_SCRIPT = "test-publication-dao-dataset.sql";
+@IntegrationTest
+@ModifiesData(value = "test-publication-dao-dataset.sql", emptyDatabase = true)
+class PublicationUpdateIT {
 
   @Inject
   private PublicationService publicationService;
@@ -68,26 +61,14 @@ public class PublicationUpdateIT {
   @Inject
   private DataBeforeUpdate dataBeforeUpdate;
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT)
-      .loadInitialDataSetFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(PublicationUpdateIT.class)
-        .addAsResource("org/silverpeas/core/contribution/publication/service")
-        .addAsResource("org/silverpeas/publication/publicationSettings.properties")
-        .build();
-  }
-
-  @Before
-  public void setup() {
+  @BeforeEach
+  void setup() {
     dataBeforeUpdate.clear();
   }
 
   @DisplayName("Default update of a publication")
   @Test
-  public void defaultUpdate() {
+  void defaultUpdate() {
     PublicationPK pk = new PublicationPK("100", "kmelia200");
     final PublicationDetail before = publicationService.getDetail(pk);
     assertBeforeUpdateData(before);
@@ -100,7 +81,7 @@ public class PublicationUpdateIT {
       "data before the two update are the one before the transaction, and not those just after " +
       "the first update")
   @Test
-  public void twoUpdatesIntoSameTransaction() {
+  void twoUpdatesIntoSameTransaction() {
     PublicationPK pk = new PublicationPK("100", "kmelia200");
     final PublicationDetail before = publicationService.getDetail(pk);
     assertBeforeUpdateData(before);
@@ -116,7 +97,7 @@ public class PublicationUpdateIT {
 
   @DisplayName("Update publication by forcing last update data")
   @Test
-  public void updateByForcingLastUpdateData() {
+  void updateByForcingLastUpdateData() {
     PublicationPK pk = new PublicationPK("100", "kmelia200");
     final PublicationDetail before = publicationService.getDetail(pk);
     assertBeforeUpdateData(before);
@@ -129,7 +110,7 @@ public class PublicationUpdateIT {
   @DisplayName("Update publication by forcing last update data and indicating also no update of " +
       "last update data")
   @Test
-  public void updateByForcingLastUpdateDataAndIndicatingAlsoNoUpdateOfLastUpdateData() {
+  void updateByForcingLastUpdateDataAndIndicatingAlsoNoUpdateOfLastUpdateData() {
     PublicationPK pk = new PublicationPK("100", "kmelia200");
     final PublicationDetail before = publicationService.getDetail(pk);
     assertBeforeUpdateData(before);
@@ -141,7 +122,7 @@ public class PublicationUpdateIT {
 
   @DisplayName("Update publication by indicating also no update of last update data")
   @Test
-  public void updateByIndicatingAlsoNoUpdateOfLastUpdateData() {
+  void updateByIndicatingAlsoNoUpdateOfLastUpdateData() {
     PublicationPK pk = new PublicationPK("100", "kmelia200");
     final PublicationDetail before = publicationService.getDetail(pk);
     assertBeforeUpdateData(before);
@@ -152,7 +133,7 @@ public class PublicationUpdateIT {
 
   @DisplayName("Update publication by simulating a move operation")
   @Test
-  public void updateBySimulatingMoveOperation() {
+  void updateBySimulatingMoveOperation() {
     PublicationPK pk = new PublicationPK("100", "kmelia200");
     final PublicationDetail before = publicationService.getDetail(pk);
     assertBeforeUpdateData(before);
