@@ -24,18 +24,13 @@
 
 package org.silverpeas.core.admin.user.notification.role.test;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
 import org.silverpeas.core.cache.service.SessionCacheAccessor;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
 import jakarta.inject.Inject;
 import java.util.List;
@@ -49,36 +44,23 @@ import static org.hamcrest.MatcherAssert.assertThat;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class TestModelIT {
+@IntegrationTest
+@ModifiesData(value = {"/org/silverpeas/core/admin/user/notification/role/my-component-tables.sql",
+    "/org/silverpeas/core/admin/user/notification/role/insert_dataset.sql"}, emptyDatabase = true)
+class TestModelIT {
 
   @Inject
   private ResourceValidators resourceValidators;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule
-          .createTablesFrom(
-              "/org/silverpeas/core/admin/user/notification/role/create_database.sql")
-          .loadInitialDataSetFrom(
-              "/org/silverpeas/core/admin/user/notification/role/insert_dataset.sql");
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(TestModelIT.class)
-        .addAsResource("org/silverpeas/core/admin/user/notification/role")
-        .build();
-  }
-
-  @Before
-  public void setUpCurrentRequester() {
+  @BeforeEach
+  void setUpCurrentRequester() {
     SessionCacheAccessor sessionCacheAccessor =
         CacheAccessorProvider.getSessionCacheAccessor();
     sessionCacheAccessor.newSessionCache(User.getById("1"));
   }
 
   @Test
-  public void existingResourceShouldBeFound() {
+  void existingResourceShouldBeFound() {
     Optional<Resource> mayBeAResource = Resource.getById("1");
     assertThat(mayBeAResource.isPresent(), is(true));
 
@@ -91,7 +73,7 @@ public class TestModelIT {
   }
 
   @Test
-  public void existingResourceValidatorsShouldBeFound() {
+  void existingResourceValidatorsShouldBeFound() {
     Optional<Resource> mayBeAResource = Resource.getById("1");
     assertThat(mayBeAResource.isPresent(), is(true));
     List<String> expectedValidators = List.of("0", "1", "2");
@@ -105,7 +87,7 @@ public class TestModelIT {
   }
 
   @Test
-  public void validatingAResourceValidateIt() {
+  void validatingAResourceValidateIt() {
     Optional<Resource> mayBeAResource = Resource.getById("1");
     assertThat(mayBeAResource.isPresent(), is(true));
 
@@ -121,7 +103,7 @@ public class TestModelIT {
   }
 
   @Test
-  public void addingAValidatorToAResourcePersistIt() {
+  void addingAValidatorToAResourcePersistIt() {
     User expectedUser = User.getById("10");
 
     Optional<Resource> mayBeAResource = Resource.getById("1");
@@ -142,7 +124,7 @@ public class TestModelIT {
   }
 
   @Test
-  public void allRegisteredValidatorsShouldBeFound() {
+  void allRegisteredValidatorsShouldBeFound() {
     List<Validator> registeredValidators = resourceValidators.getAll("myComponent1");
     assertThat(registeredValidators.size(), is(4));
 

@@ -24,14 +24,11 @@
 
 package org.silverpeas.core.admin.user.notification.role;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.service.AdminController;
 import org.silverpeas.core.admin.user.notification.role.test.ResourceValidators;
 import org.silverpeas.core.admin.user.notification.role.test.Validator;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
 import jakarta.inject.Inject;
 import java.util.List;
@@ -42,19 +39,14 @@ import java.util.List;
  *
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
+@IntegrationTest
+class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
 
   @Inject
   private ResourceValidators resourceValidators;
 
   @Inject
   private AdminController admin;
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return createTestArchiveFor(ProfileInstChangeIT.class);
-  }
 
   /**
    * Given a user is in a group G playing the manager role for some Resources Manager applications A
@@ -63,7 +55,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then he should be also removed from the validators of resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenRemovedFromAGroupInManagersProfile() {
+  void aValidatorHasBeenRemovedFromAGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
 
     admin.removeUserFromGroup("1", "1");
@@ -78,7 +70,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aNonValidatorHasBeenRemovedFromAGroupInManagersProfile() {
+  void aNonValidatorHasBeenRemovedFromAGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -95,7 +87,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of the resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenRemovedFromAGroupInReadersProfile() {
+  void aValidatorHasBeenRemovedFromAGroupInReadersProfile() {
     setUpProfileInstWith(READER_ROLE, NO_IDS, List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -111,7 +103,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorHasBeenAddedInAGroupInManagersProfile() {
+  void aValidatorHasBeenAddedInAGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("2"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -128,7 +120,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then he should be also removed from the validators of resources R in the applications A.
    */
   @Test
-  public void aValidatorHasBeenRemovedFromASubGroupOfAGroupInManagersProfile() {
+  void aValidatorHasBeenRemovedFromASubGroupOfAGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("3"));
 
     admin.removeUserFromGroup("1", "4");
@@ -145,7 +137,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aUserHasBeenRemovedFromAGroupInPublishersProfileInAnotherApplication() {
+  void aUserHasBeenRemovedFromAGroupInPublishersProfileInAnotherApplication() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("1"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -163,7 +155,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorInManagersProfileHasBeenRemovedFromAGroupInManagersProfile() {
+  void aValidatorInManagersProfileHasBeenRemovedFromAGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("1"), List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -181,7 +173,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorInManagersProfileHasBeenRemovedFromASubGroupInManagersProfile() {
+  void aValidatorInManagersProfileHasBeenRemovedFromASubGroupInManagersProfile() {
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("1"), List.of("3"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
 
@@ -200,7 +192,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorInManagersProfileHasBeenRemovedFromAGroupInInheritedManagersProfile() {
+  void aValidatorInManagersProfileHasBeenRemovedFromAGroupInInheritedManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("1"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -220,7 +212,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorInManagersProfileHasBeenRemovedFromASubGroupInInheritedManagersProfile() {
+  void aValidatorInManagersProfileHasBeenRemovedFromASubGroupInInheritedManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("3"));
     setUpProfileInstWith(VALIDATOR_ROLE, List.of("1"), NO_IDS);
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -239,7 +231,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorInInheritedManagersProfileHasBeenRemovedFromAGroupInManagersProfile() {
+  void aValidatorInInheritedManagersProfileHasBeenRemovedFromAGroupInManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, List.of("1"), NO_IDS);
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("1"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
@@ -258,7 +250,7 @@ public class GroupMembershipChangeIT extends BaseUserRoleEventListenerTest {
    * Then nothing should be done with the validators of all the resources in the applications A.
    */
   @Test
-  public void aValidatorInInheritedManagersProfileHasBeenRemovedFromASubGroupInManagersProfile() {
+  void aValidatorInInheritedManagersProfileHasBeenRemovedFromASubGroupInManagersProfile() {
     setUpInheritedProfileInstWith(VALIDATOR_ROLE, List.of("1"), NO_IDS);
     setUpProfileInstWith(VALIDATOR_ROLE, NO_IDS, List.of("3"));
     List<Validator> expectedValidators = resourceValidators.getAll(INSTANCE_ID);
