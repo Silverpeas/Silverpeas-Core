@@ -400,7 +400,17 @@ public class WebComponentManager {
 
     // Common processing
     webComponentContext.beforeRequestProcessing();
-    webComponentController.beforeRequestProcessing(webComponentContext);
+    try {
+      webComponentController.beforeRequestProcessing(webComponentContext);
+    } catch (WebApplicationException e) {
+      final LowestRoleAccess access = pathToPerform.getLowestRoleAccess();
+      if (e.getResponse().getStatus() == HttpServletResponse.SC_FORBIDDEN && access != null &&
+          StringUtil.isDefined(access.onError().value())) {
+        webComponentContext.getResponse().setStatus(HttpServletResponse.SC_FORBIDDEN);
+        return navigateTo(webComponentContext.redirectTo(access.onError()));
+      }
+      throw e;
+    }
 
     // Reset navigation context if necessary
     if (pathToPerform == defaultPath) {
