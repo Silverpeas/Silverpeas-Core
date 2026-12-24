@@ -29,7 +29,7 @@
   <parent>
     <groupId>org.silverpeas</groupId>
     <artifactId>core</artifactId>
-    <version>6.5</version>
+    <version>6.5-discussion</version>
   </parent>
 
   <groupId>org.silverpeas.core</groupId>
@@ -39,6 +39,11 @@
   <description>Providing foundation bases of Silverpeas on which can rely the services and the web parts.</description>
 
   <dependencies>
+    <dependency>
+      <groupId>org.commonmark</groupId>
+      <artifactId>commonmark-ext-gfm-strikethrough</artifactId>
+      <version>0.32.0</version>
+    </dependency>
     <dependency>
       <groupId>org.silverpeas.core</groupId>
       <artifactId>silverpeas-core-api</artifactId>

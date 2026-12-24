@@ -104,6 +104,17 @@ public interface ComponentInstanceSimpleDocumentAccessControlExtension {
     return accessControlExtension.get();
   }
 
+  /**
+   * Checks additional application-specific restrictions before applying the standard document rules.
+   * @param userId the user requesting access
+   * @param document the document being accessed
+   * @param context the access operation context
+   * @return whether the standard authorization checks may proceed
+   */
+  default boolean allowsAccess(String userId, SimpleDocument document, AccessControlContext context) {
+    return true;
+  }
+
   void beforeComputingAuthorizations(final String userId, final SimpleDocument simpleDocument,
       final AccessControlContext context);
 }

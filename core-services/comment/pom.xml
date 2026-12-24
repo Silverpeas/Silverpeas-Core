@@ -29,7 +29,7 @@
   <parent>
     <groupId>org.silverpeas.core</groupId>
     <artifactId>services</artifactId>
-    <version>6.5</version>
+    <version>6.5-discussion</version>
   </parent>
 
   <groupId>org.silverpeas.core.services</groupId>
@@ -46,4 +46,21 @@
     </dependency>
   </dependencies>
 
+  <build>
+    <testResources>
+      <testResource><directory>src/test/resources</directory></testResource>
+      <testResource>
+        <directory>${project.basedir}/../../core-configuration/src/main/config/migrations/db/h2/comment</directory>
+        <targetPath>migrations/comment</targetPath>
+      </testResource>
+      <testResource>
+        <directory>${project.basedir}/../../core-configuration/src/main/config/migrations</directory>
+        <includes>
+          <include>modules/comment-migration.xml</include>
+          <include>db/**/comment/**/*.sql</include>
+        </includes>
+        <targetPath>migrations</targetPath>
+      </testResource>
+    </testResources>
+  </build>
 </project>

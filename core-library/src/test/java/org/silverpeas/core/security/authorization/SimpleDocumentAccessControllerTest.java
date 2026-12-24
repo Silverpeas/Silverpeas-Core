@@ -93,6 +93,25 @@ class SimpleDocumentAccessControllerTest {
   }
 
   @Test
+  void applicationRestrictionDeniesAccessBeforeCheckingInstanceRoles() {
+    var extension = mock(ComponentInstanceSimpleDocumentAccessControlExtension.class);
+    var controller = new SimpleDocumentAccessController(componentAccessController,
+        nodeAccessController, mock(PublicationAccessControl.class)) {
+      @Override
+      ComponentInstanceSimpleDocumentAccessControlExtension getComponentExtension(String instanceId) {
+        return extension;
+      }
+    };
+    var document = mock(SimpleDocument.class);
+    when(document.getInstanceId()).thenReturn("discussion1");
+    var context = AccessControlContext.init();
+
+    assertThat(controller.isUserAuthorized(USER_ID, document, context), is(false));
+    verify(extension).allowsAccess(USER_ID, document, context);
+    verifyNoInteractions(componentAccessController, nodeAccessController);
+  }
+
+  @Test
   void testIsUserAuthorizedOnSomethingOtherThanGED() {
     // User has no right on component
     testContext.clear();
