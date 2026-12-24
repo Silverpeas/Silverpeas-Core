@@ -179,8 +179,7 @@
    * silverpeas-user-notifications handles the display of user notifications.
    *
    * The component encapsulates the HTML elements which permits to display user notifications.
-   * HTML elements MUST have one HTML link element. It is this link element that will be updated
-   * with the different labels.
+   * The slot must contain a link or button to display the notification label.
    *
    * It defines several attributes:
    * {hideWhenNoUnread} - Boolean - true to hide the HTML element which permits to display user
@@ -283,6 +282,7 @@
             }
           }
           if (close) {
+            this.markAsRead(notification);
             this.close();
           }
         },
@@ -325,7 +325,7 @@
           this.loadNotifications();
         }, 
         updateLabel : function() {
-          this.$el.querySelector('a').innerText = this.unreadLabel;
+          this.$el.querySelector('a, button').innerText = this.unreadLabel;
         }
       },
       computed : {
