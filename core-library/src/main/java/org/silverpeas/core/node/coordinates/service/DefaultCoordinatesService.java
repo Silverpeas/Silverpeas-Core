@@ -37,7 +37,6 @@ import jakarta.transaction.Transactional;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -59,10 +58,9 @@ public class DefaultCoordinatesService implements CoordinatesService, ComponentI
   public Collection<String> getCoordinatesByFatherIds(List<Integer> fatherIds, CoordinatePK pk) {
     Connection con = getConnection();
     try {
-
-      Collections.sort(fatherIds);
-
-      return CoordinatesDAO.selectByFatherIds(con, fatherIds, pk);
+      // the given list isn't sorted in place: it can be unmodifiable
+      List<Integer> sortedFatherIds = fatherIds.stream().sorted().toList();
+      return CoordinatesDAO.selectByFatherIds(con, sortedFatherIds, pk);
     } catch (SQLException e) {
       throw new CoordinateRuntimeException("No coordinates available by father id", e);
     } finally {
