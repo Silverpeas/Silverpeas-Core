@@ -24,6 +24,7 @@
 
 package org.silverpeas.core.test;
 
+import org.jboss.shrinkwrap.api.asset.StringAsset;
 import org.silverpeas.core.calendar.*;
 import org.silverpeas.core.exception.RelativeFileAccessException;
 import org.silverpeas.core.i18n.*;
@@ -105,7 +106,8 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
     var builder = new LibCoreWarBuilder(test);
     // add all the packages of the Silverpeas Core subprojects declared as dependencies in the
     // pom.xml as well as the packages of this project
-    return builder.addPackages(true, "org.silverpeas.core")
+    return builder.addDocumentTextDependencies()
+        .addPackages(true, "org.silverpeas.core")
         // remove the stubs because the original classes are added (in order to avoid any conflicts)
         // remove also non-required web listeners
         .deletePackages(true, "org.silverpeas.core.stub",
@@ -194,13 +196,22 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
     return this;
   }
 
+  private LibCoreWarBuilder addDocumentTextDependencies() {
+    // Weld resolves the PDFBox types of the extraction service even when OCR is disabled.
+    addMavenDependencies("org.apache.pdfbox:pdfbox")
+        .addAsWebInfResource(new StringAsset("pdf.ocr.enabled=false\n"),
+            "classes/org/silverpeas/document/text/DocumentText.properties");
+    return this;
+  }
+
   /**
    * Adds the Indexing Engine defined in Silverpeas Core Library. Its dependencies are also added.
    *
    * @return itself.
    */
   public LibCoreWarBuilder addIndexingEngine() {
-    this.addPackages(true, "org.silverpeas.core.index.indexing")
+    addDocumentTextDependencies()
+        .addPackages(true, "org.silverpeas.core.index.indexing", "org.silverpeas.core.document.text")
         .addMavenDependencies("org.apache.lucene:lucene-core")
         .addMavenDependencies("org.apache.lucene:lucene-queryparser")
         .addMavenDependencies("org.apache.lucene:lucene-queries")
