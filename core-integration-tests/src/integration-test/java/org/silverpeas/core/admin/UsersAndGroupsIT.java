@@ -681,6 +681,31 @@ class UsersAndGroupsIT {
   }
 
   @Test
+  @ModifiesData(value = {"test-usersandgroups-dataset.sql", "group-synchronization-dataset.sql"},
+      emptyDatabase = true)
+  void synchronizeAGroupByARuleOnTheCompanyOfTheUsers() throws AdminException {
+    assertThat(synchronizeGroupWithRule("3", "DC_company = Metallica"),
+        arrayContainingInAnyOrder("2", "3"));
+  }
+
+  @Test
+  @ModifiesData(value = {"test-usersandgroups-dataset.sql", "group-synchronization-dataset.sql"},
+      emptyDatabase = true)
+  void synchronizeAGroupByARuleOnThePhoneOfTheUsersExceptTheRemovedOnes()
+      throws AdminException {
+    assertThat(synchronizeGroupWithRule("3", "DC_phone = 0607080910"),
+        arrayContainingInAnyOrder("1", "3"));
+  }
+
+  private String[] synchronizeGroupWithRule(String groupId, String rule) throws AdminException {
+    GroupDetail group = admin.getGroup(groupId);
+    group.setRule(rule);
+    admin.updateGroup(group);
+    admin.synchronizeGroupByRule(groupId, false);
+    return admin.getGroup(groupId).getUserIds();
+  }
+
+  @Test
   void groupManager() throws AdminException {
     GroupProfileInst profile = admin.getGroupProfileInst("1");
     profile.addUser("1");
