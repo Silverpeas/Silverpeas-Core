@@ -55,12 +55,13 @@ final class HybridRanking {
   private HybridRanking() {
   }
 
-  static boolean isSystemFolder(MatchingIndexEntry entry) {
+  static boolean isExcludedFolder(MatchingIndexEntry entry) {
     if (!"Node".equals(entry.getObjectType())) {
       return false;
     }
     var node = new NodePK(entry.getObjectId());
-    return node.isRoot() || node.isTrash() || node.isUnclassed();
+    return node.isTrash() || node.isUnclassed() ||
+        (node.isRoot() && SearchEnginePropertiesManager.isHybridRootFolderExcluded());
   }
 
   static boolean isFreeText(String text) {

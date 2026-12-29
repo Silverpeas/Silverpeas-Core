@@ -60,12 +60,20 @@ class SearchEnginePropertiesManagerTest {
   }
 
   @Test
+  void rootFolderIsExcludedByDefault() {
+    assertTrue(SearchEnginePropertiesManager.isHybridRootFolderExcluded());
+  }
+
+  @Test
   void hybridSearchFollowsTheConfiguredValue() {
     var settings = mock(SettingBundle.class);
     try (var locator = mockStatic(ResourceLocator.class)) {
       locator.when(() -> ResourceLocator.getSettingBundle(
           "org.silverpeas.index.search.searchEngineSettings")).thenReturn(settings);
       when(settings.getBoolean("search.hybrid.enabled", false)).thenReturn(true, false);
+      when(settings.getBoolean("search.hybrid.excludeRootFolder", true)).thenReturn(false, true);
+      assertFalse(SearchEnginePropertiesManager.isHybridRootFolderExcluded());
+      assertTrue(SearchEnginePropertiesManager.isHybridRootFolderExcluded());
       assertTrue(SearchEnginePropertiesManager.isHybridSearchEnabled());
       assertFalse(SearchEnginePropertiesManager.isHybridSearchEnabled());
     }

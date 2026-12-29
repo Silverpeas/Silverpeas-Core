@@ -77,6 +77,11 @@ public class SearchEnginePropertiesManager {
     }
   }
 
+  public static boolean isHybridRootFolderExcluded() {
+    return ResourceLocator.getSettingBundle(SETTINGS)
+        .getBoolean("search.hybrid.excludeRootFolder", true);
+  }
+
   public static boolean isHybridSearchEnabled() {
     return ResourceLocator.getSettingBundle(SETTINGS)
         .getBoolean("search.hybrid.enabled", false);

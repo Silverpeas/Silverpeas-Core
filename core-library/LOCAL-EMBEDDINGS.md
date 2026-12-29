@@ -101,7 +101,10 @@ the title and preview of at least one passing result to narrow by location. With
 results a match on the preceding term (or its plural in s) takes priority when available.
 These heuristics can reduce recall. They do not recognize arbitrary place names or
 inspect full attachment text.
-Hybrid results omit system nodes (root, trash and unclassified) regardless of their labels.
+Hybrid results always omit trash and unclassified folders regardless of their labels.
+The root folder is excluded by default. Set `search.hybrid.excludeRootFolder = false`
+in `searchEngineSettings.properties` to allow it in results. Publications at the root
+remain searchable in either case, subject to access rights and filters.
 Scores are computed sequentially with one shared CPU session. The cross-encoder determines
 the order within eligible slots, preserving the original score scale for subsequent sorting.
 Ties keep the original order. If loading or inference fails, the fused ranking is preserved

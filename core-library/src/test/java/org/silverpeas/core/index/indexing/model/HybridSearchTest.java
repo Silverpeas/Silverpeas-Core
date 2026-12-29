@@ -310,7 +310,7 @@ class HybridSearchTest {
   }
 
   @Test
-  void excludesOnlySystemFoldersRegardlessOfLabelAndVectorAvailability() throws Exception {
+  void onlyRootFolderExclusionIsOptionalWithOrWithoutVectors() throws Exception {
     try (var settings = mockStatic(SearchEnginePropertiesManager.class, CALLS_REAL_METHODS)) {
       settings.when(SearchEnginePropertiesManager::isHybridSearchEnabled).thenReturn(true);
       for (String id : List.of("0", "1", "2", "42")) {
@@ -321,10 +321,16 @@ class HybridSearchTest {
         node.setCreationUser("0");
         IndexManager.get().addIndexEntry(node);
       }
-      add("1", "voyage", today, null);
-      assertEquals(List.of("1", "42"), search(List.of()).stream().sorted().toList());
-      when(embeddings.embedQuery("voyage")).thenReturn(Optional.empty());
-      assertEquals(List.of("1", "42"), search(List.of()).stream().sorted().toList());
+      add("0", "voyage", today, null);
+      for (boolean excludeRoot : List.of(true, false)) {
+        settings.when(SearchEnginePropertiesManager::isHybridRootFolderExcluded)
+            .thenReturn(excludeRoot);
+        var expected = excludeRoot ? List.of("0", "42") : List.of("0", "0", "42");
+        when(embeddings.embedQuery("voyage")).thenReturn(Optional.of(vector(0)));
+        assertEquals(expected, search(List.of()).stream().sorted().toList());
+        when(embeddings.embedQuery("voyage")).thenReturn(Optional.empty());
+        assertEquals(expected, search(List.of()).stream().sorted().toList());
+      }
     }
   }
 

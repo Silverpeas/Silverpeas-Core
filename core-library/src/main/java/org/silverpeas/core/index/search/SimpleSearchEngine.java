@@ -144,7 +144,7 @@ public class SimpleSearchEngine implements SearchEngine {
       var hits = indexSearcher.candidates(query, scope, vector, window);
       var unique = new LinkedHashMap<IndexEntryKey, MatchingIndexEntry>();
       Stream.concat(hits.lexical().stream(), hits.semantic().stream())
-          .filter(entry -> !HybridRanking.isSystemFolder(entry))
+          .filter(entry -> !HybridRanking.isExcludedFolder(entry))
           .filter(entry -> !isExternalComponent(entry.getServerName()))
           .forEach(entry -> unique.putIfAbsent(entry.getPK(), entry));
       var allowed = filterMatchingIndexEntries(new ArrayList<>(unique.values()),
