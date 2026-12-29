@@ -163,4 +163,5 @@ jobs:
             echo "::notice::No SILVERPEAS_CI_TOKEN: the builds of the dependent pull requests about '$KEY' aren't rerun"
             exit 0
           fi
-          .github/ci/rerun-downstream.sh "$KEY" pr-build.yml Silverpeas/Silverpeas-Components
+          .github/ci/rerun-downstream.sh "$KEY" pr-build.yml Silverpeas/Silverpeas-Components \
+            Silverpeas/Silverpeas-Looks
