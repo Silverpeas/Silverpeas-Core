@@ -176,16 +176,18 @@ summary, and as it works on the release tag, the omission can't be fixed before 
 - Commit messages reference the Redmine tracker: `Feature #<n> ...`, `Fix bug #<n> ...`,
   `Fix vulnerability #<n> ...`. PR titles must start with `Bug #<n>`, `Feature #<n>`, `Support #<n>`
   or `[<label>]`: the CI derives the snapshot version from it.
-- CI is Jenkins (`Jenkinsfile`) in the `silverpeas/silverbuild` image. It rewrites the project
-  version (`versions:set`) and the parent-POM version per branch/PR before building, then runs a
-  SonarCloud quality gate on PRs. Don't hand-edit versions to match the CI behaviour.
+- CI is GitHub Actions (`.github/workflows/pr-build.yml`, with the scripts shared in the
+  `.github/ci` folder of Silverpeas-Core) in the `silverpeas/silverbuild` image. It rewrites the
+  project version (`versions:set`) of each PR from its title before building it against the
+  artifacts of the PRs of the upstream projects about the same development (same title key), then
+  runs a SonarCloud quality gate. Don't hand-edit versions to match the CI behaviour.
 
 ### SonarCloud quality rules
 
 The code is analysed by SonarCloud in the `silverpeas` organization; the key of the project is the
-`sonar.projectKey` of the `Jenkinsfile` (written `<project>` below). The projects are public, so the
-Web API of `https://sonarcloud.io` is read without any token (add `ps=500` and `p=<page>` to page
-through the results). The raw JSON responses are large (more than 120 KB for the rules of a
+`sonar.projectKey` of `.github/workflows/pr-build.yml` (written `<project>` below). The projects are
+public, so the Web API of `https://sonarcloud.io` is read without any token (add `ps=500` and
+`p=<page>` to page through the results). The raw JSON responses are large (more than 120 KB for the rules of a
 profile): always reduce them with `jq` to the fields given below, never read them as is.
 
 - **Before writing code**, get the rules activated in the quality profile of the language and
@@ -200,7 +202,7 @@ profile): always reduce them with `jq` to the fields given below, never read the
   `api/issues/search?organization=silverpeas&componentKeys=<project>:<path/from/repo/root>&issueStatuses=OPEN,CONFIRMED`
   (the `files` parameter is silently ignored), reduced with
   `jq -r '.issues[] | "\(.line // "-") \(.severity) \(.rule) \(.message)"'`.
-- **Once Jenkins has analysed a PR**, get the issues raised by that PR and fix them:
+- **Once the CI has analysed a PR**, get the issues raised by that PR and fix them:
   `api/issues/search?organization=silverpeas&componentKeys=<project>&pullRequest=<PR number>&issueStatuses=OPEN,CONFIRMED`,
   reduced with
   `jq -r '.issues[] | "\(.component) \(.line // "-") \(.severity) \(.rule) \(.message)"'`,

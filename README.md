@@ -174,7 +174,8 @@ Some noticeable non-module resources:
 
 * `.devcontainer/` — the definition of the development container (based upon the
   `silverpeas/silverdev` image) with WildFly and all the required native tools already installed;
-* `Jenkinsfile` — the CI pipeline (build, quality gate, release);
+* `.github/workflows/pr-build.yml` — the CI build of the pull requests (build, tests, quality gate),
+  with its scripts in `.github/ci`, shared with Silverpeas-Components and Silverpeas-Looks;
 * `src/site/` — the Maven site of the project;
 * `license.txt`, `silverpeas-license.txt`, `CDDLv1.0.txt`, `exceptions.txt` — the licensing terms;
 * `CLAUDE.md` — the guidance for the Claude Code AI assistant.
@@ -325,15 +326,16 @@ mvn clean install -Pdeployment -Djava.awt.headless=true -Dcontext=ci
 
 ## Continuous integration and versioning
 
-The CI is a Jenkins pipeline (see `Jenkinsfile`) running within the `silverpeas/silverbuild` Docker
-image. For each branch or pull request, it:
+The pull requests are built by a GitHub Actions workflow (see `.github/workflows/pr-build.yml`)
+running within the `silverpeas/silverbuild` Docker image. For each pull request, it:
 
-1. starts a WildFly instance dedicated to the integration tests,
-2. computes the version to build and rewrites it in the POMs (`versions:set`), along with the version
-   of the parent POM,
+1. computes the version to build from the title of the pull request and rewrites it in the POMs
+   (`versions:set`),
+2. starts a WildFly instance dedicated to the integration tests,
 3. builds the whole project with the integration tests enabled,
-4. for the pull requests targeting the `Silverpeas` organization and for the `master` branch, runs a
-   [SonarCloud](https://sonarcloud.io) quality analysis and waits for the quality gate.
+4. publishes the artifacts it produces for the pull requests of Silverpeas-Components and
+   Silverpeas-Looks about the same development, and reruns their builds,
+5. runs a [SonarCloud](https://sonarcloud.io) quality analysis and waits for the quality gate.
 
 Because the CI rewrites the versions by itself, **don't hand-edit the version of the POMs** to match
 what the CI does. The `next.release` property of the root POM indicates the next stable version to be
