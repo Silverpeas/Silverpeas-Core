@@ -314,7 +314,16 @@
     }
     if (__context.options.parentContainer) {
       __context.options.parentContainer = sp.element.asVanillaOne(__context.options.parentContainer);
-    } else if (!__context.options.domSelector) {
+    } else if (__context.options.domSelector) {
+      // the root container is resolved now, while this script runs right after the targeted element
+      // in the document, and not later in the deferred domInit(): otherwise the lookup is exposed to
+      // a race in which the element can not yet, or no more, be found (crash on appendChild of null)
+      __context.options.rootContainer = document.querySelector(__context.options.domSelector);
+      if (!__context.options.rootContainer) {
+        sp.log.error("no element matching the domSelector " + __context.options.domSelector);
+        return;
+      }
+    } else {
       sp.log.error("domSelector or parentContainer is missing");
       return;
     }
@@ -415,7 +424,7 @@
         this.$rootContainer.classList.add('attachments-as-content');
         __context.options.parentContainer.appendChild(this.$rootContainer);
       } else {
-        this.$rootContainer = document.querySelector(__context.options.domSelector);
+        this.$rootContainer = __context.options.rootContainer;
       }
       __initPromise.then(function(attachments) {
         __context.options.loadedAttachments = attachments
