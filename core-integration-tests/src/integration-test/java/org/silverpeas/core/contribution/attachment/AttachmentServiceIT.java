@@ -32,6 +32,7 @@ import org.silverpeas.core.test.integration.MavenBuild;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.admin.user.model.SilverpeasRole;
 import org.silverpeas.core.contribution.attachment.model.DocumentType;
+import org.silverpeas.core.contribution.attachment.model.HistorisedDocument;
 import org.silverpeas.core.contribution.attachment.model.SimpleAttachment;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocumentPK;
@@ -40,10 +41,12 @@ import org.silverpeas.core.contribution.attachment.repository.SimpleDocumentMatc
 import org.silverpeas.core.jcr.JCRSession;
 import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.jcr.JcrIntegrationIT;
+import org.silverpeas.core.test.stub.StubbedWbeClientManager;
 import org.silverpeas.core.test.util.RandomGenerator;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.MimeTypes;
+import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.kernel.util.Pair;
 
 import java.io.*;
@@ -118,6 +121,159 @@ class AttachmentServiceIT extends JcrIntegrationIT {
       documentRepository.storeContent(document, content);
       session.save();
     }
+  }
+
+  @Test
+  void changeTheVersionStateOfASimpleDocument() {
+    SimpleDocumentPK pk = instance.changeVersionState(existingFrDoc, "To versioned document");
+
+    SimpleDocument document = instance.searchDocumentById(pk, "fr");
+    assertThat(document, instanceOf(HistorisedDocument.class));
+    HistorisedDocument versioned = (HistorisedDocument) document;
+    assertThat(versioned.isVersioned(), is(true));
+    assertThat(versioned.getMajorVersion(), is(1));
+    assertThat(versioned.getMinorVersion(), is(0));
+    assertThat(versioned.getHistory(), empty());
+    assertThat(versioned.getComment(), is("To versioned document"));
+    assertThat(versioned.getOrder(), is(10));
+    assertThat(versioned.getContentType(), is(MimeTypes.MIME_TYPE_OO_PRESENTATION));
+  }
+
+  @Test
+  void searchADocumentByItsOldIdentifier() {
+    SimpleDocument simple = instance.searchDocumentById(existingFrDoc, "fr");
+    SimpleDocument versioned = instance.createAttachment(
+        new HistorisedDocument(new SimpleDocumentPK("-1", instanceId), "node18", 0,
+            frenchAttachment("versioned.odp")),
+        new ByteArrayInputStream("Ceci est un test".getBytes(Charsets.UTF_8)));
+
+    assertThat(instance.searchDocumentById(byOldId(simple), "fr").getId(), is(simple.getId()));
+    SimpleDocument found = instance.searchDocumentById(byOldId(versioned), "fr");
+    assertThat(found.getId(), is(versioned.getId()));
+    assertThat(found.isVersioned(), is(true));
+    SimpleDocumentPK unknown = new SimpleDocumentPK(null, instanceId);
+    unknown.setOldSilverpeasId(999999L);
+    assertThat(instance.searchDocumentById(unknown, "fr"), nullValue());
+  }
+
+  @Test
+  void listTheDocumentsOfAResourceByType() {
+    SimpleDocument form = new SimpleDocument(new SimpleDocumentPK("-1", instanceId), "node18", 0,
+        false, frenchAttachment("form.odp"));
+    form.setDocumentType(DocumentType.form);
+    form = instance.createAttachment(form,
+        new ByteArrayInputStream("Ceci est un test".getBytes(Charsets.UTF_8)));
+    ResourceReference resource = new ResourceReference("node18", instanceId);
+
+    assertThat(idsOf(instance.listDocumentsByForeignKeyAndType(resource, DocumentType.attachment,
+        "fr")), contains(existingFrDoc.getId()));
+    assertThat(idsOf(instance.listDocumentsByForeignKeyAndType(resource, DocumentType.form, "fr")),
+        contains(form.getId()));
+    assertThat(idsOf(instance.listAllDocumentsByForeignKey(resource, "fr")),
+        containsInAnyOrder(existingFrDoc.getId(), form.getId()));
+  }
+
+  @Test
+  void theCopyOfAReservedDocumentIsNotReserved() {
+    instance.lock(existingFrDoc.getId(), "26", "fr");
+    SimpleDocument reserved = instance.searchDocumentById(existingFrDoc, "fr");
+    assertThat(reserved.getEditedBy(), is("26"));
+
+    SimpleDocumentPK copyPk =
+        instance.copyDocument(reserved, new ResourceReference("node36", foreignInstanceId));
+
+    SimpleDocument copy = instance.searchDocumentById(copyPk, "fr");
+    assertThat(copy.getEditedBy(), nullValue());
+    assertThat(copy.getInstanceId(), is(foreignInstanceId));
+    assertThat(copy.getForeignId(), is("node36"));
+    assertThat(copy.getTitle(), is(reserved.getTitle()));
+    assertThat(copy.getOldSilverpeasId(), is(not(reserved.getOldSilverpeasId())));
+    assertThat(copy.getRepositoryPath(), startsWith("/" + foreignInstanceId + "/attachments/"));
+    assertThat(instance.searchDocumentById(existingFrDoc, "fr").getEditedBy(), is("26"));
+  }
+
+  @Test
+  void copyADocumentChangingItsType() {
+    SimpleDocument document = instance.searchDocumentById(existingFrDoc, "fr");
+    document.setDocumentType(DocumentType.form);
+
+    SimpleDocumentPK copyPk =
+        instance.copyDocument(document, new ResourceReference("node36", instanceId));
+
+    SimpleDocument copy = instance.searchDocumentById(copyPk, "fr");
+    assertThat(copy.getDocumentType(), is(DocumentType.form));
+    assertThat(copy.getOldSilverpeasId(), is(not(document.getOldSilverpeasId())));
+    assertThat(instance.searchDocumentById(existingFrDoc, "fr").getDocumentType(),
+        is(DocumentType.attachment));
+  }
+
+  @Test
+  void moveADocumentChangingItsType() {
+    SimpleDocument document = instance.searchDocumentById(existingFrDoc, "fr");
+    document.setDocumentType(DocumentType.form);
+
+    SimpleDocumentPK movedPk =
+        instance.moveDocument(document, new ResourceReference("node45", foreignInstanceId));
+
+    SimpleDocument moved = instance.searchDocumentById(movedPk, "fr");
+    assertThat(moved.getDocumentType(), is(DocumentType.form));
+    assertThat(moved.getInstanceId(), is(foreignInstanceId));
+    assertThat(moved.getOldSilverpeasId(), is(document.getOldSilverpeasId()));
+  }
+
+  @Test
+  void aDocumentThatIsNotAnOpenDocumentIsNeverEditableSimultaneously() {
+    SimpleAttachment pdf = SimpleAttachment.builder("fr")
+        .setFilename("test.pdf")
+        .setTitle("Un PDF")
+        .setSize("Ceci est un test".getBytes(Charsets.UTF_8).length)
+        .setContentType(MimeTypes.PDF_MIME_TYPE)
+        .setCreationData("10", new Date())
+        .build();
+    SimpleDocument document = instance.createAttachment(
+        new SimpleDocument(new SimpleDocumentPK("-1", instanceId), "node18", 0, false, pdf),
+        new ByteArrayInputStream("Ceci est un test".getBytes(Charsets.UTF_8)));
+
+    instance.switchEnableEditSimultaneously(document.getPk(), true);
+
+    assertThat(instance.searchDocumentById(document.getPk(), "fr").editableSimultaneously()
+        .isPresent(), is(false));
+  }
+
+  @Test
+  void aDocumentIsNotEditableSimultaneouslyWhenNoWebEditorHandlesIt() {
+    StubbedWbeClientManager webEditor = ServiceProvider.getService(StubbedWbeClientManager.class);
+    assertThat(instance.searchDocumentById(existingFrDoc, "fr").editableSimultaneously()
+        .isPresent(), is(true));
+    webEditor.setHandled(false);
+    try {
+      instance.switchEnableEditSimultaneously(existingFrDoc, true);
+
+      assertThat(instance.searchDocumentById(existingFrDoc, "fr").editableSimultaneously()
+          .isPresent(), is(false));
+    } finally {
+      webEditor.setHandled(true);
+    }
+  }
+
+  private SimpleAttachment frenchAttachment(String fileName) {
+    return SimpleAttachment.builder("fr")
+        .setFilename(fileName)
+        .setTitle("Mon document de test")
+        .setSize("Ceci est un test".getBytes(Charsets.UTF_8).length)
+        .setContentType(MimeTypes.MIME_TYPE_OO_PRESENTATION)
+        .setCreationData("10", new Date())
+        .build();
+  }
+
+  private static SimpleDocumentPK byOldId(SimpleDocument document) {
+    SimpleDocumentPK pk = new SimpleDocumentPK(null, document.getInstanceId());
+    pk.setOldSilverpeasId(document.getOldSilverpeasId());
+    return pk;
+  }
+
+  private static List<String> idsOf(Collection<SimpleDocument> documents) {
+    return documents.stream().map(SimpleDocument::getId).toList();
   }
 
   private NodeResult getComponentJcrNode(String... pathes) {

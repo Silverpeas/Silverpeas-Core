@@ -44,6 +44,17 @@ import java.util.Optional;
 @Service
 public class StubbedWbeClientManager implements WbeClientManager {
 
+  private volatile boolean handled = true;
+
+  /**
+   * Sets whether the files are handled by this Web Browser Edition client. They are handled by
+   * default; a test changing it has to set it back.
+   * @param handled true if the files are handled, false otherwise.
+   */
+  public void setHandled(boolean handled) {
+    this.handled = handled;
+  }
+
   @Override
   public void clear() {
   }
@@ -55,7 +66,7 @@ public class StubbedWbeClientManager implements WbeClientManager {
 
   @Override
   public boolean isHandled(WbeFile file) {
-    return true;
+    return handled;
   }
 
   @Override
