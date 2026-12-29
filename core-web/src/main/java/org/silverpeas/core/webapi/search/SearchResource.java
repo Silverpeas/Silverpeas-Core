@@ -24,6 +24,8 @@
 package org.silverpeas.core.webapi.search;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -40,6 +42,7 @@ import org.silverpeas.kernel.logging.SilverLogger;
 import org.silverpeas.core.web.rs.RESTWebService;
 import org.silverpeas.core.web.rs.annotation.Authenticated;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -66,10 +69,25 @@ public class SearchResource extends RESTWebService {
 
   static final String PATH = "search";
 
+  @Inject
+  private SearchService searchService;
+
+  private static final String NEXT_CURSOR = "X-Silverpeas-Next-Cursor";
+  private static final String RESTARTED = "X-Silverpeas-Search-Restarted";
+
   @Operation(summary = "Searches the contributions matching the given criteria and accessible to " +
-      "the requester.")
+      "the requester.", description = "Repeat the same search with the returned cursor to " +
+      "extend the result list. Results are cumulative. If the cached ranking expires or " +
+      "changes, the search starts again from the first batch.")
   @ApiResponse(responseCode = "200", description = "The contributions matching the search criteria.",
+      headers = {
+          @Header(name = NEXT_CURSOR, description = "Cursor for the next batch, if available.",
+              schema = @Schema(implementation = String.class)),
+          @Header(name = RESTARTED, description = "True when the ranking was restarted.",
+              schema = @Schema(implementation = Boolean.class))
+      },
       content = @Content(array = @ArraySchema(schema = @Schema(implementation = ResultEntity.class))))
+  @ApiResponse(responseCode = "500", description = "The search failed.")
   @GET
   @Produces(MediaType.APPLICATION_JSON)
   public List<ResultEntity> search(@QueryParam("query") String query,
@@ -77,6 +95,7 @@ public class SearchResource extends RESTWebService {
       @QueryParam("spaceId") String spaceId, @QueryParam("appId") List<String> appIds,
       @QueryParam("startDate") String startDate, @QueryParam("endDate") String endDate,
       @QueryParam("form") String form,
+      @Parameter(description = "Value of the X-Silverpeas-Next-Cursor response header.")
       @QueryParam("rerankingCursor") String rerankingCursor) {
     QueryDescription queryDescription = new QueryDescription(query);
     queryDescription.setSearchingUser(getUser().getId());
@@ -95,16 +114,15 @@ public class SearchResource extends RESTWebService {
       setQueryFormFields(queryDescription, form, paramNames);
     }
 
-    SearchService searchService = SearchService.get();
     List<ResultEntity> entities = new ArrayList<>();
     try {
       List<SearchResult> results = searchService.search(queryDescription);
       if (queryDescription.getNextRerankingCursor() != null) {
-        getHttpServletResponse().setHeader("X-Silverpeas-Next-Cursor",
+        getHttpServletResponse().setHeader(NEXT_CURSOR,
             queryDescription.getNextRerankingCursor());
       }
       if (queryDescription.isRerankingRestarted()) {
-        getHttpServletResponse().setHeader("X-Silverpeas-Search-Restarted", "true");
+        getHttpServletResponse().setHeader(RESTARTED, "true");
       }
       for (SearchResult result : results) {
         entities.add(ResultEntity.fromSearchResult(result));

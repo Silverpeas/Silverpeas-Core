@@ -81,7 +81,7 @@ final class HybridRanking {
     var result = new ArrayList<>(allowed);
     result.forEach(entry -> entry.setScore(scores.get(entry.getPK())));
     result.sort(Comparator.comparingDouble(MatchingIndexEntry::getScore).reversed());
-    return new ArrayList<>(result.subList(0, Math.min(result.size(), hits.maximum())));
+    return new ArrayList<>(result.subList(0, Math.min(result.size(), hits.window().maximum())));
   }
 
   static List<MatchingIndexEntry> lexicalResults(String query, Candidates hits,
@@ -149,26 +149,38 @@ final class HybridRanking {
   static Set<IndexEntryKey> relevantKeys(String query, List<MatchingIndexEntry> ranked,
       List<Integer> positions, List<String> documents, float[] scores, float minimum) {
     // Start empty so lexical matches outside the scored window cannot bypass the threshold.
-    var retained = new HashSet<IndexEntryKey>();
-    var terms = words(query);
-    var reference = REFERENCE.matcher(query.strip()).matches();
-    var exact = new HashSet<IndexEntryKey>();
-    var local = new HashSet<IndexEntryKey>();
-    var topical = new HashSet<IndexEntryKey>();
-    var significant = terms.stream().filter(word -> word.length() >= 4).distinct().toList();
+    var matches = new RelevanceMatches(query);
     for (int i = 0; i < scores.length; i++) {
-      if (scores[i] < minimum) {
-        continue;
+      if (scores[i] >= minimum) {
+        matches.add(ranked.get(positions.get(i)), words(documents.get(i)));
       }
-      var entry = ranked.get(positions.get(i));
-      var tokens = words(documents.get(i));
+    }
+    return matches.preferredKeys();
+  }
+
+  private static final class RelevanceMatches {
+    private final List<String> terms;
+    private final List<String> significant;
+    private final boolean reference;
+    private final Set<IndexEntryKey> retained = new HashSet<>();
+    private final Set<IndexEntryKey> exact = new HashSet<>();
+    private final Set<IndexEntryKey> local = new HashSet<>();
+    private final Set<IndexEntryKey> topical = new HashSet<>();
+
+    RelevanceMatches(String query) {
+      terms = words(query);
+      significant = terms.stream().filter(word -> word.length() >= 4).distinct().toList();
+      reference = REFERENCE.matcher(query.strip()).matches();
+    }
+
+    void add(MatchingIndexEntry entry, List<String> tokens) {
       if (prefixOnly(significant, tokens)) {
-        continue;
+        return;
       }
       var key = entry.getPK();
       retained.add(key);
-      if ((reference || terms.size() >= 2 && terms.size() <= 3) &&
-          Collections.indexOfSubList(tokens, terms) >= 0) {
+      boolean shortPhrase = terms.size() >= 2 && terms.size() <= 3;
+      if ((reference || shortPhrase) && Collections.indexOfSubList(tokens, terms) >= 0) {
         exact.add(key);
       }
       if (matchesLocation(terms, entry)) {
@@ -179,13 +191,16 @@ final class HybridRanking {
         }
       }
     }
-    if (reference || !exact.isEmpty()) {
-      return exact;
+
+    Set<IndexEntryKey> preferredKeys() {
+      if (reference || !exact.isEmpty()) {
+        return exact;
+      }
+      if (!local.isEmpty()) {
+        return topical.isEmpty() ? local : topical;
+      }
+      return retained;
     }
-    if (!local.isEmpty()) {
-      return topical.isEmpty() ? local : topical;
-    }
-    return retained;
   }
 
   // Reject a long prefix collision only in the absence of a full significant word.

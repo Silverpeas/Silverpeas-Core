@@ -188,14 +188,20 @@ public class IndexSearcher {
     }, () -> new MatchingIndexEntry[0]);
   }
 
+  public record SearchWindow(int limit, int maximum) {
+    public int nextLimit() {
+      return (int) Math.min(maximum, 2L * limit);
+    }
+  }
+
   /**
    * Raw candidates for the search engine. The caller must enforce contribution permissions.
    */
   public record Candidates(List<MatchingIndexEntry> lexical, List<MatchingIndexEntry> semantic,
-                           int limit, int maximum, Set<IndexEntryKey> exact) {
+                           SearchWindow window, Set<IndexEntryKey> exact) {
     Candidates(List<MatchingIndexEntry> lexical, List<MatchingIndexEntry> semantic,
-        int limit, int maximum) {
-      this(lexical, semantic, limit, maximum, Set.of());
+        SearchWindow window) {
+      this(lexical, semantic, window, Set.of());
     }
   }
 
@@ -206,7 +212,8 @@ public class IndexSearcher {
   public Candidates candidates(QueryDescription query, SearchScope scope,
       Optional<float[]> vector, int requested) throws ParseException {
     int limit = Math.min(requested, maxNumberResult);
-    var empty = new Candidates(List.of(), List.of(), limit, maxNumberResult);
+    var window = new SearchWindow(limit, maxNumberResult);
+    var empty = new Candidates(List.of(), List.of(), window);
     return doSearch(() -> {
       var searcher = getSearcher(scope.components());
       var builder = filters(query, scope.components(), scope.taxonomy());
@@ -216,7 +223,7 @@ public class IndexSearcher {
         var matches = searcher.search(builder.build(), maxNumberResult);
         var lexical = makeList(matches, query, searcher);
         if (vector.isEmpty() || scope.semanticComponents().isEmpty()) {
-          return new Candidates(lexical, List.of(), limit, maxNumberResult);
+          return new Candidates(lexical, List.of(), window);
         }
         try {
           var eligible = new BooleanQuery.Builder().add(filter, BooleanClause.Occur.FILTER)
@@ -224,11 +231,11 @@ public class IndexSearcher {
           var nearest = new KnnFloatVectorQuery(IndexManager.EMBEDDING, vector.get(), limit,
               eligible);
           var semantic = makeList(searcher.search(nearest, limit), query, searcher);
-          return new Candidates(lexical, semantic, limit, maxNumberResult,
+          return new Candidates(lexical, semantic, window,
               exactMatches(query, filter, searcher, matches, lexical));
         } catch (IOException | IllegalArgumentException e) {
           SilverLogger.getLogger(this).warn(e);
-          return new Candidates(lexical, List.of(), limit, maxNumberResult);
+          return new Candidates(lexical, List.of(), window);
         }
       } catch (IOException e) {
         SilverLogger.getLogger(this).error("Index file corrupted", e);

@@ -152,38 +152,44 @@ public class SimpleSearchEngine implements SearchEngine {
       if (hits.semantic().isEmpty()) {
         return new PlainSearchResult(List.of(), allowed);
       }
-      if (allowed.size() >= target || hits.semantic().size() < hits.limit() ||
-          hits.limit() >= hits.maximum()) {
+      if (allowed.size() >= target || hits.semantic().size() < hits.window().limit() ||
+          hits.window().limit() >= hits.window().maximum()) {
         var ranked = HybridRanking.merge(hits, allowed);
-        boolean filtering = Float.isFinite(SearchEnginePropertiesManager.rerankingMinimumScore());
-        boolean preserveLexical = batchSize > 0 ||
-            (filtering && SearchEnginePropertiesManager.rerankingLimit() > 0);
-        var preserved = preserveLexical
-            ? HybridRanking.lexicalResults(query.getQuery(), hits, ranked, scope.semanticComponents())
-            : List.<MatchingIndexEntry>of();
-        var slots = preserved.isEmpty() ? List.<Float>of() :
-            ranked.stream().map(MatchingIndexEntry::getScore).toList();
-        if (!preserved.isEmpty()) {
-          var keys = preserved.stream().map(MatchingIndexEntry::getPK).collect(Collectors.toSet());
-          ranked.removeIf(entry -> keys.contains(entry.getPK()));
-        }
-        if (batchSize > 0) {
-          progressive.rank(query, ranked, preserved, scope.semanticComponents(), reranker,
-              batchSize, maximum);
-        } else {
-          HybridRanking.rerank(query.getQuery(), ranked, scope.semanticComponents(), reranker);
-        }
-        if (!preserved.isEmpty()) {
-          ranked.addAll(0, preserved);
-          // Keep the lexical prefix stable across cumulative pages and relevance sorts.
-          for (int i = 0; i < ranked.size(); i++) {
-            ranked.get(i).setScore(slots.get(i));
-          }
-        }
-        return new PlainSearchResult(List.of(), ranked);
+        var options = new ProgressiveRanking.Options(scope.semanticComponents(), batchSize, maximum,
+            SearchEnginePropertiesManager.rerankingMinimumScore());
+        return rerank(query, hits, ranked, options);
       }
-      window = Math.min(hits.maximum(), hits.limit() * 2);
+      window = hits.window().nextLimit();
     }
+  }
+
+  private PlainSearchResult rerank(QueryDescription query, IndexSearcher.Candidates hits,
+      List<MatchingIndexEntry> ranked, ProgressiveRanking.Options options) {
+    boolean filtering = Float.isFinite(options.minimum());
+    boolean preserveLexical = options.batchSize() > 0 ||
+        (filtering && SearchEnginePropertiesManager.rerankingLimit() > 0);
+    var preserved = preserveLexical
+        ? HybridRanking.lexicalResults(query.getQuery(), hits, ranked, options.components())
+        : List.<MatchingIndexEntry>of();
+    var slots = preserved.isEmpty() ? List.<Float>of() :
+        ranked.stream().map(MatchingIndexEntry::getScore).toList();
+    if (!preserved.isEmpty()) {
+      var keys = preserved.stream().map(MatchingIndexEntry::getPK).collect(Collectors.toSet());
+      ranked.removeIf(entry -> keys.contains(entry.getPK()));
+    }
+    if (options.batchSize() > 0) {
+      progressive.rank(query, ranked, preserved, reranker, options);
+    } else {
+      HybridRanking.rerank(query.getQuery(), ranked, options.components(), reranker);
+    }
+    if (!preserved.isEmpty()) {
+      ranked.addAll(0, preserved);
+      // Keep the lexical prefix stable across cumulative pages and relevance sorts.
+      for (int i = 0; i < ranked.size(); i++) {
+        ranked.get(i).setScore(slots.get(i));
+      }
+    }
+    return new PlainSearchResult(List.of(), ranked);
   }
 
   @Override
@@ -204,7 +210,7 @@ public class SimpleSearchEngine implements SearchEngine {
       if (enableWordSpelling && isSpellingNeeded(results)) {
         String[] suggestions = didYouMeanSearcher.suggest(query);
         if (suggestions != null && suggestions.length > 0) {
-          spellingWords = new HashSet<>(suggestions.length);
+          spellingWords = HashSet.newHashSet(suggestions.length);
           Collections.addAll(spellingWords, suggestions);
         }
       }
@@ -259,7 +265,7 @@ public class SimpleSearchEngine implements SearchEngine {
     // Convert into items
     final List<FilterMatchingIndexEntryItem> filterItems = matchingIndexEntries.stream()
         .map(FilterMatchingIndexEntryItem::new)
-        .collect(Collectors.toList());
+        .toList();
     // Filtering external entries: we remove them and get only the non external entries (hence
     // those not yet processed)
     final boolean enableExternalSearch = pdcSettings.getBoolean("external.search.enable", false);
@@ -275,7 +281,7 @@ public class SimpleSearchEngine implements SearchEngine {
     return filterItems.stream()
         .filter(r -> isMatchingIndexEntryAvailable(r, userId, permissions.components()))
         .map(FilterMatchingIndexEntryItem::getEntry)
-        .collect(Collectors.toList());
+        .collect(Collectors.toCollection(ArrayList::new));
   }
 
   @Nonnull
@@ -292,7 +298,7 @@ public class SimpleSearchEngine implements SearchEngine {
           }
           return !relatedTo;
         })
-        .collect(Collectors.toList());
+        .toList();
     if (CollectionUtil.isNotEmpty(processedItems)) {
       componentAuthorization
           .filter(processedItems, itemAsContributionIdentifier, userId, SEARCH)
@@ -321,7 +327,7 @@ public class SimpleSearchEngine implements SearchEngine {
                 })
                 .orElse(i))
         .filter(Predicate.not(FilterMatchingIndexEntryItem::isProcessed))
-        .collect(Collectors.toList());
+        .toList();
   }
 
   private boolean isMatchingIndexEntryAvailable(final FilterMatchingIndexEntryItem item,

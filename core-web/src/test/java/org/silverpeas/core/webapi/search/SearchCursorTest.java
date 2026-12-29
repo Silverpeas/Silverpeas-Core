@@ -25,6 +25,8 @@ package org.silverpeas.core.webapi.search;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
+import org.silverpeas.kernel.test.annotations.TestManagedMock;
+import org.silverpeas.kernel.test.annotations.TestedBean;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.index.search.model.QueryDescription;
@@ -40,46 +42,55 @@ import static org.mockito.Mockito.*;
 
 @EnableSilverTestEnv(context = JEETestContext.class)
 class SearchCursorTest {
+  @TestManagedMock
+  private SearchService service;
+  @TestedBean
+  private TestResource resource;
+
+  public static class TestResource extends SearchResource {
+    private final HttpServletResponse response = mock(HttpServletResponse.class);
+
+    @Override
+    protected User getUser() {
+      var user = mock(User.class);
+      when(user.getId()).thenReturn("7");
+      return user;
+    }
+
+    @Override
+    protected OrganizationController getOrganisationController() {
+      var organization = mock(OrganizationController.class);
+      when(organization.isComponentAvailableToUser("kmelia1", "7")).thenReturn(true);
+      return organization;
+    }
+
+    @Override
+    public HttpServletResponse getHttpServletResponse() {
+      return response;
+    }
+  }
+
+  @Test
+  void completedSearchOmitsProgressHeaders() {
+    resource.search("voyage", null, null, List.of("kmelia1"), null, null, null, null);
+    verifyNoInteractions(resource.response);
+  }
+
   @Test
   void continuationUsesCurrentPermissionsAndForwardsProgress() throws Exception {
-    var user = mock(User.class);
-    when(user.getId()).thenReturn("7");
-    var organization = mock(OrganizationController.class);
-    when(organization.isComponentAvailableToUser("kmelia1", "7")).thenReturn(true);
-    var response = mock(HttpServletResponse.class);
-    var resource = new SearchResource() {
-      @Override
-      protected User getUser() {
-        return user;
-      }
-
-      @Override
-      protected OrganizationController getOrganisationController() {
-        return organization;
-      }
-
-      @Override
-      public HttpServletResponse getHttpServletResponse() {
-        return response;
-      }
-    };
-    var service = mock(SearchService.class);
-    try (var services = mockStatic(SearchService.class)) {
-      services.when(SearchService::get).thenReturn(service);
-      when(service.search(any())).thenAnswer(call -> {
-        QueryDescription query = call.getArgument(0);
-        assertEquals("7", query.getSearchingUser());
-        assertEquals("previous", query.getRerankingCursor());
-        assertEquals("1:2", query.getTaxonomyPosition());
-        assertEquals(LocalDate.of(2026, 1, 1), query.getRequestedCreatedAfter());
-        assertEquals(List.of("kmelia1"), List.copyOf(query.getWhereToSearch()));
-        query.setRerankingProgress("next", true);
-        return List.of();
-      });
-      resource.search("voyage", "1:2", null, List.of("kmelia1", "kmelia2"),
-          "2026-01-01", null, null, "previous");
-      verify(response).setHeader("X-Silverpeas-Next-Cursor", "next");
-      verify(response).setHeader("X-Silverpeas-Search-Restarted", "true");
-    }
+    when(service.search(any())).thenAnswer(call -> {
+      QueryDescription query = call.getArgument(0);
+      assertEquals("7", query.getSearchingUser());
+      assertEquals("previous", query.getRerankingCursor());
+      assertEquals("1:2", query.getTaxonomyPosition());
+      assertEquals(LocalDate.of(2026, 1, 1), query.getRequestedCreatedAfter());
+      assertEquals(List.of("kmelia1"), List.copyOf(query.getWhereToSearch()));
+      query.setRerankingProgress("next", true);
+      return List.of();
+    });
+    resource.search("voyage", "1:2", null, List.of("kmelia1", "kmelia2"),
+        "2026-01-01", null, null, "previous");
+    verify(resource.response).setHeader("X-Silverpeas-Next-Cursor", "next");
+    verify(resource.response).setHeader("X-Silverpeas-Search-Restarted", "true");
   }
 }

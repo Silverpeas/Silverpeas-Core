@@ -55,18 +55,20 @@ final class ProgressiveRanking {
     this.clock = clock;
   }
 
+  record Options(Set<String> components, int batchSize, int maximum, float minimum) {
+  }
+
   void rank(QueryDescription query, List<MatchingIndexEntry> ranked,
-      List<MatchingIndexEntry> preserved, Set<String> components,
-      LocalReranker model, int batchSize, int maximum) {
+      List<MatchingIndexEntry> preserved, LocalReranker model, Options options) {
     var candidates = new ArrayList<MatchingIndexEntry>();
     var passages = new ArrayList<String>();
     for (var entry : ranked) {
-      if (components.contains(entry.getComponent()) && !entry.isLinkedObject()) {
+      if (options.components().contains(entry.getComponent()) && !entry.isLinkedObject()) {
         var passage = HybridRanking.passage(entry);
         if (!passage.isBlank()) {
           candidates.add(entry);
           passages.add(passage);
-          if (candidates.size() == maximum) {
+          if (candidates.size() == options.maximum()) {
             break;
           }
         }
@@ -75,10 +77,9 @@ final class ProgressiveRanking {
     if (candidates.isEmpty()) {
       return;
     }
-    float minimum = SearchEnginePropertiesManager.rerankingMinimumScore();
-    var key = fingerprint(query, candidates, preserved, passages, batchSize, minimum);
+    var key = fingerprint(query, candidates, preserved, passages, options);
     var ranking = lookup(key);
-    var indices = ranking.evaluate(query, candidates, passages, model, batchSize, minimum);
+    var indices = ranking.evaluate(query, candidates, passages, model, options);
     if (indices != null) {
       // Preserve the order of previous pages even if a later document scores higher.
       var slots = candidates.stream().map(MatchingIndexEntry::getScore).toList();
@@ -104,13 +105,13 @@ final class ProgressiveRanking {
 
   // Bind the cursor to fresh ACL-filtered Lucene output, including the exact model inputs.
   private static String fingerprint(QueryDescription q, List<MatchingIndexEntry> candidates,
-      List<MatchingIndexEntry> preserved, List<String> passages, int batchSize, float minimum) {
+      List<MatchingIndexEntry> preserved, List<String> passages, Options options) {
     try {
       var digest = MessageDigest.getInstance("SHA-256");
       update(digest, q.getSearchingUser(), q.getQuery(), q.getRequestedLanguage(),
           q.getRequestedCreatedAfter(), q.getRequestedCreatedBefore(), q.getRequestedUpdatedAfter(),
           q.getRequestedUpdatedBefore(), q.getRequestedFolder(), q.getRequestedAuthor(),
-          q.getRequestedFormName(), q.getTaxonomyPosition(), batchSize, minimum,
+          q.getRequestedFormName(), q.getTaxonomyPosition(), options.batchSize(), options.minimum(),
           q.getWhereToSearch().size());
       q.getWhereToSearch().stream().sorted().forEach(id -> update(digest, id));
       // A changed lexical prefix shifts every page, even with identical model inputs.
@@ -151,13 +152,13 @@ final class ProgressiveRanking {
 
     // Serialize only identical searches. A replay returns the same prefix without another inference.
     synchronized List<Integer> evaluate(QueryDescription query, List<MatchingIndexEntry> candidates,
-        List<String> passages, LocalReranker model, int batchSize, float minimum) {
+        List<String> passages, LocalReranker model, Options options) {
       String cursor = query.getRerankingCursor();
       int page = cursor == null ? 0 : cursors.indexOf(cursor) + 1;
       boolean restarted = cursor != null && page == 0;
       if (page == sizes.size()) {
         int start = scores.length;
-        int end = Math.min(start + batchSize, passages.size());
+        int end = Math.min(start + options.batchSize(), passages.size());
         var result = model.score(query.getQuery(), passages.subList(start, end));
         if (result.isEmpty()) {
           // No cache entry on initial failure. Never expose the unevaluated tail on continuation.
@@ -167,8 +168,8 @@ final class ProgressiveRanking {
         var batch = result.get();
         var combined = Arrays.copyOf(scores, end);
         System.arraycopy(batch, 0, combined, start, batch.length);
-        var retained = Float.isFinite(minimum) ? HybridRanking.relevantKeys(query.getQuery(), candidates,
-            IntStream.range(0, end).boxed().toList(), passages, combined, minimum) : null;
+        var retained = Float.isFinite(options.minimum()) ? HybridRanking.relevantKeys(query.getQuery(), candidates,
+            IntStream.range(0, end).boxed().toList(), passages, combined, options.minimum()) : null;
         IntStream.range(start, end).boxed()
             .filter(i -> retained == null || retained.contains(candidates.get(i).getPK()))
             .sorted(Comparator.<Integer>comparingDouble(i -> combined[i]).reversed())

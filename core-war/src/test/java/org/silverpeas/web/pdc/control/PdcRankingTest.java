@@ -68,7 +68,26 @@ class PdcRankingTest {
   }
 
   @Test
-  void shrinkingResultsDoNotAdvanceBeyondTheLastPage() throws Exception {
+  void shrinkingResultsReturnToTheFirstPage() throws Exception {
+    checkContinuation(0, false, 0);
+  }
+
+  @Test
+  void unchangedResultsNotifyTheUserWithoutMoving() throws Exception {
+    checkContinuation(3, false, null);
+  }
+
+  @Test
+  void restartingDoesNotAdvanceOrReportAnEmptyBatch() throws Exception {
+    checkContinuation(3, true, null);
+  }
+
+  @Test
+  void additionalResultsOpenThePageContainingTheFirstNewEntry() throws Exception {
+    checkContinuation(5, false, 2);
+  }
+
+  private void checkContinuation(int count, boolean restarted, Integer first) throws Exception {
     try (var ignored = mockStatic(ThesaurusHelper.class)) {
       var controller = mock(PdcSearchSessionController.class);
       var request = mock(HttpRequest.class);
@@ -76,17 +95,23 @@ class PdcRankingTest {
       when(controller.getNextRerankingCursor()).thenReturn("next");
       when(controller.getQueryParameters()).thenReturn(mock(QueryParameters.class));
       when(controller.getSortOrder()).thenReturn(SortOrder.DESC);
-      when(controller.getNbResToDisplay()).thenReturn(1);
-      var old = List.of(mock(GlobalSilverResult.class));
-      when(controller.getGlobalSR()).thenReturn(old);
+      when(controller.getNbResToDisplay()).thenReturn(2);
+      var item = mock(GlobalSilverResult.class);
+      when(controller.getGlobalSR()).thenReturn(List.of(item, item, item));
       when(controller.refreshRanking(true)).thenAnswer(call -> {
-        when(controller.getGlobalSR()).thenReturn(List.of());
-        return false;
+        when(controller.getGlobalSR()).thenReturn(java.util.Collections.nCopies(count, item));
+        return restarted;
       });
       var destination = new PdcSearchRequestRouter().getDestination("MoreResults", controller, request);
       assertFalse(destination.contains("errorpage"));
-      verify(controller).setIndexOfFirstResultToDisplay(0);
-      verify(controller, never()).setIndexOfFirstResultToDisplay(1);
+      verify(request).setAttribute("RankingRestarted", restarted);
+      verify(request, times(!restarted && count == 3 ? 1 : 0))
+          .setAttribute("NoAdditionalResults", true);
+      if (first == null) {
+        verify(controller, never()).setIndexOfFirstResultToDisplay(anyInt());
+      } else {
+        verify(controller).setIndexOfFirstResultToDisplay(first);
+      }
     }
   }
 

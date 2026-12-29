@@ -30,6 +30,7 @@ import org.silverpeas.core.contribution.content.form.DataRecord;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplate;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplateImpl;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplateManager;
+import org.silverpeas.core.index.search.model.SearchEngineException;
 import org.silverpeas.core.pdc.pdc.model.GlobalSilverResult;
 import org.silverpeas.core.pdc.pdc.model.SearchCriteria;
 import org.silverpeas.core.util.WAAttributeValuePair;
@@ -124,24 +125,7 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
 
         destination = getDestinationDuringSearch(pdcSC, request);
       } else if ("MoreResults".equals(function)) {
-        if (pdcSC.getNextRerankingCursor() != null &&
-            pdcSC.getNextRerankingCursor().equals(request.getParameter("rerankingCursor"))) {
-          processSelection(pdcSC, request);
-          int previous = pdcSC.getGlobalSR().size();
-          boolean restarted = pdcSC.refreshRanking(true);
-          request.setAttribute("RankingRestarted", restarted);
-          int current = pdcSC.getGlobalSR().size();
-          if (!restarted && current < previous) {
-            pdcSC.setIndexOfFirstResultToDisplay(0);
-          } else if (!restarted && previous == current) {
-            request.setAttribute("NoAdditionalResults", true);
-          } else if (!restarted && pdcSC.getSelectedFacetEntries() == null && previous > 0) {
-            int pageSize = Math.max(1, pdcSC.getNbResToDisplay());
-            pdcSC.setIndexOfFirstResultToDisplay(previous / pageSize * pageSize);
-          }
-        } else {
-          request.setAttribute("RankingRestarted", pdcSC.refreshRanking(false));
-        }
+        loadMoreResults(pdcSC, request);
         setDefaultDataToNavigation(true, request, pdcSC);
         destination = getDestinationForResults(pdcSC);
       } else if ("Pagination".equals(function)) {
@@ -573,6 +557,31 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
     request.setAttribute("ResultsDisplay", pdcSC.getCurrentResultsDisplay());
 
     setTabsInfoIntoRequest(pdcSC, request);
+  }
+
+  private void loadMoreResults(PdcSearchSessionController controller, HttpServletRequest request)
+      throws SearchEngineException {
+    String cursor = controller.getNextRerankingCursor();
+    if (cursor == null || !cursor.equals(request.getParameter("rerankingCursor"))) {
+      request.setAttribute("RankingRestarted", controller.refreshRanking(false));
+      return;
+    }
+    processSelection(controller, request);
+    int previous = controller.getGlobalSR().size();
+    boolean restarted = controller.refreshRanking(true);
+    request.setAttribute("RankingRestarted", restarted);
+    if (restarted) {
+      return;
+    }
+    int current = controller.getGlobalSR().size();
+    if (current < previous) {
+      controller.setIndexOfFirstResultToDisplay(0);
+    } else if (current == previous) {
+      request.setAttribute("NoAdditionalResults", true);
+    } else if (controller.getSelectedFacetEntries() == null && previous > 0) {
+      int pageSize = Math.max(1, controller.getNbResToDisplay());
+      controller.setIndexOfFirstResultToDisplay(previous / pageSize * pageSize);
+    }
   }
 
   private static List<String> selection(HttpServletRequest request, String name) {

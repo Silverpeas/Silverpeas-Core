@@ -25,6 +25,7 @@ package org.silverpeas.core.index.search;
 
 import org.junit.jupiter.api.Test;
 import org.silverpeas.core.index.indexing.model.IndexEntryKey;
+import org.silverpeas.core.index.search.model.IndexSearcher;
 import org.silverpeas.core.index.search.model.MatchingIndexEntry;
 import org.silverpeas.core.index.search.model.QueryDescription;
 import org.silverpeas.core.test.unit.extention.JEETestContext;
@@ -54,8 +55,18 @@ class ProgressiveRankingTest {
       entry.setTitle(id.equals("1") ? title : "billet");
       entries.add(entry);
     }
-    cache.rank(request, entries, List.of(), Set.of("kmelia1"), model, 1, 15);
+    var options = new ProgressiveRanking.Options(Set.of("kmelia1"), 1, 15,
+        SearchEnginePropertiesManager.rerankingMinimumScore());
+    cache.rank(request, entries, List.of(), model, options);
     return entries.stream().map(MatchingIndexEntry::getObjectId).toList();
+  }
+
+  @Test
+  void expandingTheSearchWindowRespectsTheLimitWithoutOverflow() {
+    assertEquals(100, new IndexSearcher.SearchWindow(50, 150).nextLimit());
+    assertEquals(150, new IndexSearcher.SearchWindow(100, 150).nextLimit());
+    assertEquals(Integer.MAX_VALUE,
+        new IndexSearcher.SearchWindow(1_500_000_000, Integer.MAX_VALUE).nextLimit());
   }
 
   @Test

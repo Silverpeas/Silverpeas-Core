@@ -159,10 +159,11 @@ String facetToggleHide = resource.getString("pdcPeas.facet.toggle.hide");
 %>
 
 <!DOCTYPE html>
-<html>
+<html lang="<%=resource.getLanguage()%>">
 <head>
 <title><%=resource.getString("GML.popupTitle")%><c:out value="${anotherUserId}"></c:out></title>
 <view:looknfeel />
+<view:link href="/pdcPeas/jsp/styleSheets/searchResults.css"/>
 <% if (resultsDisplayMode == PdcSearchSessionController.SHOWRESULTS_ONLY_PDC) { %>
   <style>
     #globalResultTab {
@@ -183,6 +184,7 @@ String facetToggleHide = resource.getString("pdcPeas.facet.toggle.hide");
   </style>
 <% } %>
 <view:script src="/util/javaScript/checkForm.js"/>
+<view:script src="/pdcPeas/jsp/javascript/searchResults.js"/>
 <script type="text/javascript" src="<%=m_context%>/pdcPeas/jsp/javascript/formUtil.js"></script>
 <view:includePlugin name="popup"/>
 <view:includePlugin name="preview"/>
@@ -450,54 +452,44 @@ function viewFile(target, attachmentId, versioned) {
     <div id="globalResultForm">
     <view:board>
 
-    <table id="globalResultQuery" border="0" cellspacing="0" cellpadding="5" width="100%">
-        <tr align="center">
-          <td id="globalResultQueryLabel"><%=resource.getString("pdcPeas.SearchFind")%></td>
-          <td align="left" valign="middle">
-    <table border="0" cellspacing="0" cellpadding="0"><tr valign="middle">
-      <td valign="middle"><input id="query" type="text" name="query" size="60" value="<%=keywords%>"/><input type="hidden" name="mode"/></td>
-      <td valign="middle">&nbsp;</td>
-      <td valign="middle" align="left" width="100%"><% out.println(searchButton.print());%></td>
-    </tr></table>
-          </td>
-        </tr>
-        </table>
+    <table role="presentation" id="globalResultQuery" class="searchFormLayout">
+      <tr>
+        <td id="globalResultQueryLabel">
+          <label for="query"><%=resource.getString("pdcPeas.SearchFind")%></label>
+        </td>
+        <td>
+          <div class="searchQueryControls">
+            <input id="query" type="text" name="query" size="60" value="<%=keywords%>"/>
+            <input type="hidden" name="mode"/>
+            <% out.println(searchButton.print()); %>
+          </div>
+        </td>
+      </tr>
+    </table>
 
 <% if ("All".equals(displayParamChoices) || "Res".equals(displayParamChoices)) { %>
-    <table id="globalResultParamDisplay" border="0" cellspacing="0" cellpadding="5" width="100%">
-    <tr align="center">
-          <td id="globalResultParamDisplayLabel"><%=resource.getString("pdcPeas.SortResultSearch")%></td>
-          <td align="left" id="globalResultParamDisplayOptions">
-      <select name="sortRes" size="1" onchange="javascript:changeResDisplay()">
-            <%
-        String selected = "";
-        for (int i=1; i<=7; i++) {
-          selected = "";
-          if(sortValue.intValue() == i) {
-            selected = "selected=\"selected\"";
-          }
-          out.println("<option id=\"sort"+i+"\" value=\""+i+"\""+selected+">"+resource.getString("pdcPeas.SortValueSearch."+i)+"</option>");
-        }
-             %>
+    <table role="presentation" id="globalResultParamDisplay" class="searchFormLayout">
+      <tr>
+        <td id="globalResultParamDisplayLabel">
+          <label for="sortRes"><%=resource.getString("pdcPeas.SortResultSearch")%></label>
+        </td>
+        <td id="globalResultParamDisplayOptions">
+          <select id="sortRes" name="sortRes" size="1">
+            <% for (int i = 1; i <= 7; i++) { %>
+              <option id="sort<%=i%>" value="<%=i%>" <%=sortValue.intValue() == i ? "selected=\"selected\"" : ""%>>
+                <%=resource.getString("pdcPeas.SortValueSearch." + i)%>
+              </option>
+            <% } %>
           </select>
-      <%
-        String classCSS = "";
-        if("ASC".equals(sortOrder)) {
-          classCSS = "ArrayNavigationOn";
-        }
-      %>
-      <a href="javascript:setSortOrder('ASC')" class="<%=classCSS%>">ASC</a>&nbsp;
-      <%
-        classCSS = "";
-        if("DESC".equals(sortOrder)) {
-          classCSS = "ArrayNavigationOn";
-        }
-      %>
-      <a href="javascript:setSortOrder('DESC')" class="<%=classCSS%>">DESC</a>
-      </td>
-        </tr>
+          <% for (String direction : new String[]{"ASC", "DESC"}) { %>
+            <a href="#" data-search-sort="<%=direction%>"
+               class="<%=direction.equals(sortOrder) ? "ArrayNavigationOn" : ""%>"><%=direction%></a>
+          <% } %>
+        </td>
+      </tr>
       <tr id="globalResultSelectAllResult">
-        <td class="txtlibform"><fmt:message key="pdcPeas.selectAll" /></td><td><input type="checkbox" name="selectAll" onclick="selectEveryResult(this);"/></td>
+        <td class="txtlibform"><label for="selectAll"><fmt:message key="pdcPeas.selectAll"/></label></td>
+        <td><input id="selectAll" type="checkbox" name="selectAll"/></td>
       </tr>
     </table>
 <% } %>
@@ -522,17 +514,10 @@ function viewFile(target, attachmentId, versioned) {
     out.println("<tr><td>");
   if(spellingWords!= null && !spellingWords.isEmpty() && StringUtil.isDefined(spellingWords.get(0))){
 %>
-    <table border="0" cellspacing="0" cellpadding="0" width="100%" id="globalResultListDidYouMean">
-      <tr>
-        <td>
-          <span class="spellText" >
-             &nbsp;&nbsp; <% out.println(resource.getString("pdcpeas.didYouMean"));%>
-          </span>
-          <a href="javascript:dymsend();"><b><span class="spellWord"> <%=spellingWords.get(0)%></span></b></a>
-          <p>&nbsp;</p>
-        </td>
-      </tr>
-    </table>
+    <div id="globalResultListDidYouMean">
+      <span class="spellText"><%=resource.getString("pdcpeas.didYouMean")%></span>
+      <a href="#" id="searchSuggestion"><b><span class="spellWord"><%=spellingWords.get(0)%></span></b></a>
+    </div>
 <%  }
 
 %>
@@ -556,16 +541,12 @@ function viewFile(target, attachmentId, versioned) {
     out.println("</table>");
   } else {
 %>
-    <table border="0" cellspacing="0" cellpadding="0" width="100%">
-      <tr valign="middle">
-        <td align="center"><%=resource.getString("pdcPeas.NoResult")%></td>
-      </tr>
-      <% if(request.getAttribute("parseException") != null) {%>
-      <tr valign="middle">
-        <td align="center"><%=resource.getString("pdcPeas.NoResult")%>: <%=resource.getString((String) request.getAttribute("parseException"))%></td>
-      </tr>
-      <%}%>
-    </table>
+    <div class="searchEmptyResults">
+      <%=resource.getString("pdcPeas.NoResult")%>
+      <% if (request.getAttribute("parseException") != null) { %>
+        <div><%=resource.getString((String) request.getAttribute("parseException"))%></div>
+      <% } %>
+    </div>
 <%
   }
 %>
@@ -579,7 +560,7 @@ function viewFile(target, attachmentId, versioned) {
       <div class="ArrayNavigation">
         <button type="submit" class="button" formaction="MoreResults"
                 name="rerankingCursor" value="${NextRerankingCursor}"
-                onclick="this.form.selectedIds.value=getSelectedOjects(); $.progressMessage();">
+                id="searchMoreResults">
           <fmt:message key="pdcPeas.moreResults"/>
         </button>
       </div>
@@ -587,30 +568,29 @@ function viewFile(target, attachmentId, versioned) {
     </view:board>
     </div>
     <div id="globalResultHelp" class="inlineMessage">
-    <table width="100%" border="0"><tr><td valign="top" width="30%">
+    <div class="searchHelpColumns">
+      <div>
         <fmt:message key="pdcPeas.helpCol1Header" /><br/><br/>
         <fmt:message key="pdcPeas.helpCol1Content1" /><br/>
         <fmt:message key="pdcPeas.helpCol1Content2" /><br/>
         <fmt:message key="pdcPeas.helpCol1Content3" /><br/>
-    </td>
-    <td>&nbsp;</td>
-    <td valign="top" width="30%">
+      </div>
+      <div>
         <fmt:message key="pdcPeas.helpCol2Header" /><br/><br/>
         <%=resource.getStringWithParams("pdcPeas.helpCol2Content1", resource.getString("pdcPeas.help.operand."+defaultOperand.toString()))%><br/>
     <%=resource.getStringWithParams("pdcPeas.helpCol2Content2", defaultOperand.toString())%><br/>
         <fmt:message key="pdcPeas.helpCol2Content3" /><br/>
         <fmt:message key="pdcPeas.helpCol2Content4" /><br/>
         <fmt:message key="pdcPeas.helpCol2Content5" /><br/>
-    </td>
-    <td>&nbsp;</td>
-    <td valign="top" width="30%">
+      </div>
+      <div>
         <fmt:message key="pdcPeas.helpCol3Header" /><br/><br/>
         <fmt:message key="pdcPeas.helpCol3Content1" /><br/>
         <fmt:message key="pdcPeas.helpCol3Content2" /><br/>
         <fmt:message key="pdcPeas.helpCol3Content3" /><br/>
         <fmt:message key="pdcPeas.helpCol3Content4" /><br/>
-    </td>
-    </tr></table>
+      </div>
+    </div>
   </div>
   </view:frame>
 </div>
