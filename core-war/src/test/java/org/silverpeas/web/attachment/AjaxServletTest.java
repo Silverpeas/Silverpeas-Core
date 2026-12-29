@@ -134,6 +134,7 @@ class AjaxServletTest {
     verify(attachmentService).lock(FIRST_DOCUMENT_ID, USER_ID, LANGUAGE);
     verify(response, never()).sendError(anyInt());
     assertThat(output.toString(), not(is("nok")));
+    verify(response).setContentType("text/plain");
     assertThat(checkedOperations(), everyItem(is(Set.of(AccessControlOperation.MODIFICATION))));
   }
 
@@ -174,6 +175,7 @@ class AjaxServletTest {
     verify(attachmentService).reorderDocuments(List.of(second, first));
     verify(response, never()).sendError(anyInt());
     assertThat(output.toString(), is("ok"));
+    verify(response).setContentType("text/plain");
     assertThat(checkedOperations(), everyItem(is(Set.of(AccessControlOperation.MODIFICATION))));
   }
 

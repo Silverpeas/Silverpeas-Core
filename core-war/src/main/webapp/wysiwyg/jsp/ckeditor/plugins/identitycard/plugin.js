@@ -30,6 +30,8 @@ function loadIdentityCardTemplate(defaultUrl) {
       $.ajax({
         url : '/weblib/ckeditor/identitycard/template.html',
         dataType : 'html',
+        // the custom template is optional: its absence must not be reported as an error
+        global : false,
         success : resolve,
         error : function() {
           $.ajax({url : defaultUrl, dataType : 'html', success : resolve, error : reject});

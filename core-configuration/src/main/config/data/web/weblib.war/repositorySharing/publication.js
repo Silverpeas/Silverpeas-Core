@@ -156,7 +156,7 @@ $(function () {
     $(".attachments h4").html(window.i18n.prop("files"));
   }
 
-  $("#download-link").click(function processZip() {
+  $("#download-link").on("click", function processZip() {
     // get ids of files checked
     const ids = $(":checkbox:checked")
       .map(function () {
