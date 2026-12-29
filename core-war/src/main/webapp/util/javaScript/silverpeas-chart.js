@@ -116,7 +116,7 @@
     }, plotChart.options));
 
     if (params.onItemClick) {
-      jQuery(params.chartSelector).bind("plotclick", function(event, pos, item) {
+      jQuery(params.chartSelector).on("plotclick", function(event, pos, item) {
         if (item) {
           params.onItemClick.call(this, item.series);
         }
@@ -295,6 +295,18 @@
     }
   }
 
+  /**
+   * Escapes the HTML special characters of a chart item label so that the plot library, which
+   * builds the legend and the tooltips as HTML from it, renders it as plain text and never
+   * interprets it as markup (the labels carry user-provided names such as space or application
+   * names).
+   * @param label the label of a chart item.
+   * @returns {String} the label with its HTML special characters escaped.
+   */
+  function __escapeLabel(label) {
+    return label == null ? '' : String(label).noHTML();
+  }
+
   function __pieChartDataToPlotChartData(params) {
     const chartItems = params.chart.items;
     const plotData = [];
@@ -302,16 +314,17 @@
 
     for (let i = 0; i < chartItems.length; i++) {
       const pieData = chartItems[i];
+      const label = __escapeLabel(pieData.label);
       let series;
       if (params.isDisplayAsBars) {
         series = {
           bars : {
             show : true
           },
-          data : [[pieData.label, pieData.value]]
+          data : [[label, pieData.value]]
         };
       } else {
-        series = {label : pieData.label, data : pieData.value};
+        series = {label : label, data : pieData.value};
       }
       if (params.colors.length) {
         series.color = params.colors[i % params.colors.length];
