@@ -31,8 +31,13 @@ import org.silverpeas.core.annotation.Service;
 import org.silverpeas.core.contribution.ContributionModification;
 import org.silverpeas.core.contribution.ContributionMove;
 import org.silverpeas.core.contribution.model.Contribution;
+import org.silverpeas.core.admin.PaginationPage;
+import org.silverpeas.core.contribution.publication.dao.PublicationCriteria;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
+import org.silverpeas.core.contribution.publication.model.PublicationRuntimeException;
+import org.silverpeas.core.contribution.publication.social.SocialInformationPublication;
+import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.notification.system.ResourceEvent;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.test.integration.IntegrationTest;
@@ -41,19 +46,34 @@ import org.silverpeas.core.test.util.RandomGenerator;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.ServiceProvider;
 
+import java.text.ParseException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.*;
 
 /**
+ * Integration tests on the publications, from the service down to their persistence: the getting
+ * of the publications by different criteria, their creation, update and move, and the data of a
+ * publication before its update as received by the listeners of the update events.
  * @author Yohann Chastagnier
+ * @author mmoquillon
  */
 @IntegrationTest
 @ModifiesData(value = "test-publication-dao-dataset.sql", emptyDatabase = true)
-class PublicationUpdateIT {
+class PublicationServiceIT {
+
+  private static final PublicationPK PUBLICATION_1 = new PublicationPK("100", "kmelia200");
+  private static final PublicationPK PUBLICATION_2 = new PublicationPK("101", "kmelia200");
+  private static final List<String> LAST_PUBLICATION_INSTANCES =
+      List.of("kmelia1100", "kmelia1200");
 
   @Inject
   private PublicationService publicationService;
@@ -140,6 +160,240 @@ class PublicationUpdateIT {
     new UpdateTreatment(publicationService).simulatingMoveOperation().execute(pk);
     assertThat(dataBeforeUpdate.getPublicationsBeforeUpdate(), hasSize(1));
     dataBeforeUpdate.getPublicationsBeforeUpdate().forEach(this::assertBeforeUpdateData);
+  }
+
+  @Test
+  void getAPublication() {
+    PublicationDetail publication = publicationService.getDetail(PUBLICATION_1);
+
+    assertBeforeUpdateData(publication);
+    assertThat(publicationService.getDetail(new PublicationPK("999", "kmelia200")), nullValue());
+  }
+
+  @Test
+  void getAPublicationByItsName() {
+    PublicationPK inInstance = new PublicationPK(null, "kmelia200");
+
+    assertThat(publicationService.getDetailByName(inInstance, "Publication 1").getPK(),
+        is(PUBLICATION_1));
+    assertThat(publicationService.getDetailByNameAndNodeId(inInstance, "Publication 2", 110)
+        .getPK(), is(PUBLICATION_2));
+    assertThrows(PublicationRuntimeException.class,
+        () -> publicationService.getDetailByNameAndNodeId(inInstance, "Publication 1", 999));
+  }
+
+  @Test
+  void getThePublicationsOfANode() {
+    NodePK node = new NodePK("110", "kmelia200");
+
+    assertThat(pksOf(publicationService.getDetailsByFatherPK(node)),
+        contains(PUBLICATION_1, PUBLICATION_2));
+    assertThat(pksOf(publicationService.getDetailsByFatherPK(node, null, false, "100")),
+        contains(PUBLICATION_1));
+    assertThat(pksOf(publicationService.getDetailsByFatherPK(node, null, true, "100")),
+        contains(PUBLICATION_1));
+    assertThat(publicationService.getDetailsByFatherPK(new NodePK("999", "kmelia200")), empty());
+  }
+
+  @Test
+  void getThePublicationsOfNodesWithAGivenStatus() {
+    List<String> valid = List.of(PublicationDetail.VALID_STATUS);
+
+    assertThat(pksOf(publicationService.getDetailsByFatherIdsAndStatusList(List.of("110"),
+        "kmelia200", "P.pubName", valid, true)), contains(PUBLICATION_1, PUBLICATION_2));
+    assertThat(publicationService.getDetailsByFatherIdsAndStatusList(List.of("999"), "kmelia200",
+        "P.pubName", valid, true), empty());
+  }
+
+  @Test
+  void getThePublicationsOfComponentInstancesWithAGivenStatus() {
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(PublicationCriteria
+        .excludingTrashNodeOnComponentInstanceIds("kmelia200")
+        .ofStatus(PublicationDetail.VALID_STATUS))),
+        containsInAnyOrder(PUBLICATION_1, PUBLICATION_2));
+    assertThat(publicationService.getPublicationsByCriteria(PublicationCriteria
+        .excludingTrashNodeOnComponentInstanceIds(List.of("kmelia200", "kmelia201"))
+        .ofStatus(PublicationDetail.DRAFT_STATUS)), empty());
+    assertThat(publicationService.getPublicationsByCriteria(PublicationCriteria
+        .excludingTrashNodeOnComponentInstanceIds(List.of("kmelia201"))
+        .ofStatus(PublicationDetail.VALID_STATUS)), empty());
+  }
+
+  @Test
+  void createAPublication() {
+    Date today = java.sql.Date.valueOf(LocalDate.now());
+    Date beginDate = java.sql.Date.valueOf(LocalDate.now().plusDays(1));
+    Date endDate = java.sql.Date.valueOf(LocalDate.now().plusDays(10));
+    PublicationDetail publication = PublicationDetail.builder()
+        .setPk(new PublicationPK(null, "kmelia200"))
+        .setNameAndDescription("Une publication", "Une nouvelle publication")
+        .created(today, "100")
+        .setBeginDateTime(beginDate, "08:00")
+        .setEndDateTime(endDate, "18:30")
+        .setImportance(3)
+        .setVersion("1.0")
+        .setKeywords("nouvelle publication")
+        .setContentPagePath("Contenu")
+        .build();
+
+    PublicationPK pk = publicationService.createPublication(publication);
+
+    assertThat(Integer.parseInt(pk.getId()), greaterThan(101));
+    PublicationDetail created = publicationService.getDetail(pk);
+    assertThat(created.getName(), is("Une publication"));
+    assertThat(created.getDescription(), is("Une nouvelle publication"));
+    assertThat(created.getCreationDate(), is(today));
+    assertThat(created.getCreatorId(), is("100"));
+    assertThat(created.getBeginDate(), is(beginDate));
+    assertThat(created.getBeginHour(), is("08:00"));
+    assertThat(created.getEndDate(), is(endDate));
+    assertThat(created.getEndHour(), is("18:30"));
+    assertThat(created.getImportance(), is(3));
+    assertThat(created.getVersion(), is("1.0"));
+    assertThat(created.getKeywords(), is("nouvelle publication"));
+    assertThat(created.getContentPagePath(), is("Contenu"));
+    assertThat(created.getInstanceId(), is("kmelia200"));
+  }
+
+  @Test
+  void updateAPublication() {
+    PublicationDetail publication = publicationService.getDetail(PUBLICATION_1);
+    publication.setName("Publication renommée");
+    publication.setDescription("Une autre description");
+    publication.setImportance(4);
+    publication.setKeywords("autre");
+    publication.setContentPagePath("Autre contenu");
+    publication.setUpdaterId("101");
+
+    publicationService.setDetail(publication);
+
+    PublicationDetail updated = publicationService.getDetail(PUBLICATION_1);
+    assertThat(updated.getName(), is("Publication renommée"));
+    assertThat(updated.getDescription(), is("Une autre description"));
+    assertThat(updated.getImportance(), is(4));
+    assertThat(updated.getKeywords(), is("autre"));
+    assertThat(updated.getContentPagePath(), is("Autre contenu"));
+    assertThat(updated.getUpdaterId(), is("101"));
+    assertThat(updated.getCreatorId(), is("100"));
+    assertThat(DateUtil.formatDate(updated.getCreationDate()), is("2008/11/18"));
+  }
+
+  @Test
+  void moveAPublicationToANodeOfAnotherComponentInstance() {
+    NodePK target = new NodePK("0", "kmelia300");
+
+    publicationService.movePublication(new PublicationPK("100", "kmelia200"), target, false);
+
+    PublicationPK moved = new PublicationPK("100", "kmelia300");
+    assertThat(publicationService.getDetail(moved).getName(), is("Publication 1"));
+    assertThat(publicationService.getAllFatherPK(moved), contains(target));
+    assertThat(pksOf(publicationService.getDetailsByFatherPK(new NodePK("110", "kmelia200"))),
+        contains(PUBLICATION_2));
+  }
+
+  @Test
+  void getThePublicationsCreatedOrUpdatedByAUserInAPeriod() throws ParseException {
+    List<SocialInformationPublication> created = publicationService
+        .getAllPublicationsWithStatusbyUserid("100", DateUtil.parse("2008/11/01"),
+            DateUtil.parse("2008/11/30"));
+    assertThat(created.stream().map(s -> s.getPublication().getPK()).toList(),
+        contains(PUBLICATION_1));
+    assertThat(created.get(0).isUpdated(), is(false));
+
+    List<SocialInformationPublication> updated = publicationService
+        .getAllPublicationsWithStatusbyUserid("200", DateUtil.parse("2009/11/01"),
+            DateUtil.parse("2009/11/30"));
+    assertThat(updated.stream().map(s -> s.getPublication().getPK()).toList(),
+        contains(PUBLICATION_2, PUBLICATION_1));
+    assertThat(updated.stream().allMatch(SocialInformationPublication::isUpdated), is(true));
+  }
+
+  @Test
+  void getThePublicationsOfTheContactsOfAUserInAPeriod() throws ParseException {
+    List<SocialInformationPublication> publications = publicationService
+        .getSocialInformationsListOfMyContacts(List.of("100", "200"), List.of("kmelia200"),
+            DateUtil.parse("2009/11/01"), DateUtil.parse("2009/11/30"));
+
+    assertThat(publications.stream().map(s -> s.getPublication().getPK()).toList(),
+        hasItems(PUBLICATION_1, PUBLICATION_2));
+  }
+
+  @Test
+  @ModifiesData("last-publications-dataset.sql")
+  void getTheLastValidPublicationsInANode() {
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(PublicationCriteria
+            .onComponentInstanceIds(LAST_PUBLICATION_INSTANCES)
+            .ofStatus(PublicationDetail.VALID_STATUS)
+            .mustHaveAtLeastOneNodeFather()
+            .orderByDescendingLastUpdateDate())),
+        contains(lastPublication("1200", "kmelia1200"), lastPublication("1101", "kmelia1100"),
+            lastPublication("1100", "kmelia1100"), lastPublication("1202", "kmelia1200")));
+  }
+
+  @Test
+  @ModifiesData("last-publications-dataset.sql")
+  void getTheLastValidPublicationsOutsideTheBin() {
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(PublicationCriteria
+            .excludingTrashNodeOnComponentInstanceIds(LAST_PUBLICATION_INSTANCES)
+            .ofStatus(PublicationDetail.VALID_STATUS)
+            .orderByDescendingLastUpdateDate())),
+        contains(lastPublication("1200", "kmelia1200"), lastPublication("1101", "kmelia1100"),
+            lastPublication("1100", "kmelia1100"), lastPublication("1202", "kmelia1200")));
+  }
+
+  @Test
+  @ModifiesData("last-publications-dataset.sql")
+  void getTheLastValidPublicationsWhateverTheirNodes() {
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(PublicationCriteria
+            .onComponentInstanceIds(LAST_PUBLICATION_INSTANCES)
+            .ofStatus(PublicationDetail.VALID_STATUS)
+            .orderByDescendingLastUpdateDate())),
+        contains(lastPublication("1200", "kmelia1200"), lastPublication("1103", "kmelia1100"),
+            lastPublication("1101", "kmelia1100"), lastPublication("1100", "kmelia1100"),
+            lastPublication("1202", "kmelia1200")));
+  }
+
+  @Test
+  @ModifiesData("last-publications-dataset.sql")
+  void getTheLastValidPublicationsPageByPage() {
+    PublicationCriteria lastValidPublications = PublicationCriteria
+        .excludingTrashNodeOnComponentInstanceIds(LAST_PUBLICATION_INSTANCES)
+        .ofStatus(PublicationDetail.VALID_STATUS)
+        .orderByDescendingLastUpdateDate();
+
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(
+            lastValidPublications.paginateBy(new PaginationPage(1, 2)))),
+        contains(lastPublication("1200", "kmelia1200"), lastPublication("1101", "kmelia1100")));
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(
+            lastValidPublications.paginateBy(new PaginationPage(2, 3)))),
+        contains(lastPublication("1202", "kmelia1200")));
+  }
+
+  @Test
+  @ModifiesData("last-publications-dataset.sql")
+  void getTheValidPublicationsUpdatedSinceAGivenDate() {
+    OffsetDateTime since =
+        LocalDateTime.of(2009, 11, 15, 10, 15).atZone(ZoneId.systemDefault()).toOffsetDateTime();
+    PublicationCriteria lastUpdated = PublicationCriteria
+        .excludingTrashNodeOnComponentInstanceIds(LAST_PUBLICATION_INSTANCES)
+        .ofStatus(PublicationDetail.VALID_STATUS)
+        .lastUpdatedSince(since)
+        .orderByDescendingLastUpdateDate();
+
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(lastUpdated)),
+        contains(lastPublication("1200", "kmelia1200"), lastPublication("1101", "kmelia1100"),
+            lastPublication("1100", "kmelia1100")));
+    assertThat(pksOf(publicationService.getPublicationsByCriteria(
+            lastUpdated.paginateBy(new PaginationPage(3, 1)))),
+        contains(lastPublication("1100", "kmelia1100")));
+  }
+
+  private static PublicationPK lastPublication(String id, String instanceId) {
+    return new PublicationPK(id, instanceId);
+  }
+
+  private static List<PublicationPK> pksOf(Collection<PublicationDetail> publications) {
+    return publications.stream().map(PublicationDetail::getPK).toList();
   }
 
   private static class UpdateTreatment {
