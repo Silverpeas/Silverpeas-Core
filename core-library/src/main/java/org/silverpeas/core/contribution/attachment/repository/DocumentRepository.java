@@ -661,29 +661,6 @@ public class DocumentRepository {
   }
 
   /**
-   * The last document in an instance with the specified foreignId.
-   * @param session the current JCR session.
-   * @param instanceId the component id containing the documents.
-   * @param foreignId the id of the container owning the documents.
-   * @param documentType the type of document.
-   * @return the last document in an instance with the specified foreignId.
-   * @throws RepositoryException if an error occurs while accessing the JCR
-   */
-  @SuppressWarnings("SameParameterValue")
-  SimpleDocument findLast(Session session, String instanceId, String foreignId,
-      final DocumentType documentType) throws RepositoryException {
-    final NodeIterator iter = selectDocumentsByForeignIdAndType(session, instanceId, foreignId,
-        documentType);
-    while (iter.hasNext()) {
-      final Node node = iter.nextNode();
-      if (!iter.hasNext()) {
-        return converter.convertNode(node, i18n.getDefaultLanguage());
-      }
-    }
-    return null;
-  }
-
-  /**
    * Get the minimum and maximum order indexes of attachments linked to a resource for a given
    * type.
    * @param session the current JCR session.
@@ -786,21 +763,6 @@ public class DocumentRepository {
   public List<SimpleDocument> listAllDocumentsByComponentId(Session session, String instanceId,
       String language) throws RepositoryException {
     NodeIterator iter = selectAllDocumentsByComponentId(session, instanceId);
-    return converter.convertNodeIterator(iter, language);
-  }
-
-  /**
-   * Search all the documents in an instance with the specified owner.
-   * @param session the current JCR session.
-   * @param instanceId the component id containing the documents.
-   * @param owner the id of the user owning the document.
-   * @param language the language in which the documents are required.
-   * @return an ordered list of the documents.
-   * @throws RepositoryException if an error occurs
-   */
-  public List<SimpleDocument> listComponentDocumentsByOwner(Session session, String instanceId,
-      String owner, String language) throws RepositoryException {
-    NodeIterator iter = selectDocumentsByOwnerIdAndComponentId(session, instanceId, owner);
     return converter.convertNodeIterator(iter, language);
   }
 
@@ -1020,26 +982,6 @@ public class DocumentRepository {
    */
   NodeIterator selectWarningDocuments(Session session, Date alertDate) throws RepositoryException {
     return getNodeIteratorByDateProperty(session, SLV_PROPERTY_ALERT_DATE, alertDate);
-  }
-
-  /**
-   * Search all the documents in an instance with the specified owner.
-   * @param session the current JCR session.
-   * @param instanceId the component id containing the documents.
-   * @param owner the id of the user owning the documents.
-   * @return an ordered list of the documents.
-   * @throws RepositoryException if an error occurs with the JCR
-   */
-  NodeIterator selectDocumentsByOwnerIdAndComponentId(Session session, String instanceId,
-      String owner) throws RepositoryException {
-    QueryManager manager = session.getWorkspace().getQueryManager();
-    QueryObjectModelFactory factory = manager.getQOMFactory();
-    Selector source = factory.selector(SLV_SIMPLE_DOCUMENT, SIMPLE_DOCUMENT_ALIAS);
-    ChildNode childNodeConstraint = factory.childNode(SIMPLE_DOCUMENT_ALIAS,
-        session.getRootNode().getPath() + instanceId + '/' +
-            DocumentType.attachment.getFolderName());
-    return getNodeIteratorByProperty(factory, source, childNodeConstraint, SLV_PROPERTY_OWNER,
-        session.getValueFactory().createValue(owner));
   }
 
   /**
