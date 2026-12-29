@@ -33,10 +33,6 @@ import java.util.List;
  */
 public interface SPUserRepository extends EntityRepository<SPUser>, WithSaveAndFlush<SPUser> {
 
-  List<SPUser> findByFirstname(String firstName);
-
-  List<SPUser> findByLastname(String lastName);
-
   List<SPUser> findByPhone(String phone);
 
   List<SPUser> findByHomephone(String homephone);

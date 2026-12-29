@@ -37,10 +37,6 @@ import java.util.Set;
  */
 @Entity
 @Table(name = "domainsp_user")
-@NamedQuery(name = "SPUser.findByFirstname",
-    query = "SELECT s FROM SPUser s WHERE lower(s.firstname) like lower(:firstname)")
-@NamedQuery(name = "SPUser.findByLastname",
-    query = "SELECT s FROM SPUser s WHERE lower(s.lastname) like lower(:lastname)")
 @NamedQuery(name = "SPUser.findByPhone",
     query = "SELECT s FROM SPUser s WHERE lower(s.phone) like lower(:phone)")
 @NamedQuery(name = "SPUser.findByHomephone",
