@@ -48,11 +48,14 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import javax.jcr.Node;
 import javax.jcr.RepositoryException;
+import javax.jcr.Value;
 import javax.jcr.nodetype.NodeType;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.silverpeas.core.jcr.util.SilverpeasProperty.*;
 
 /**
  *
@@ -1383,5 +1386,283 @@ class HistorizedAttachmentServiceIT extends JcrIntegrationIT {
 
   protected File getDocumentNamed(final String name) {
     return FileUtils.getFile(MavenBuild.getTestResourcesDirectory().toFile(), name);
+  }
+
+  @Test
+  void aTechnicalChangeAddsAVersionWithoutChangingTheVersionNumber() {
+    HistorisedDocument document = createVersionedDocument("node80", "test.odp",
+        MimeTypes.MIME_TYPE_OO_PRESENTATION);
+
+    instance.switchAllowingDownloadForReaders(document.getPk(), false);
+    assertTechnicalVersionOf(reload(document), document, 1);
+    instance.switchEnableDisplayAsContent(document.getPk(), false);
+    assertTechnicalVersionOf(reload(document), document, 2);
+    instance.switchEnableEditSimultaneously(document.getPk(), false);
+    assertTechnicalVersionOf(reload(document), document, 3);
+  }
+
+  @Test
+  void theHistoryAndTheNumberingOfTheVersions() {
+    HistorisedDocument created = createVersionedDocument("node81", "test.pdf",
+        MimeTypes.PDF_MIME_TYPE);
+    int major = created.getMajorVersion();
+    int minor = created.getMinorVersion();
+    int functionalChanges = 0;
+    int changes = 0;
+    boolean downloadAllowed = true;
+    for (int i = 1; i <= 12; i++) {
+      if (i % 3 == 0) {
+        boolean publicVersion = i % 6 == 0;
+        newVersion(created, publicVersion);
+        functionalChanges++;
+        major = publicVersion ? major + 1 : major;
+        minor = publicVersion ? 0 : minor + 1;
+      } else {
+        // a switch to the current value changes nothing, then no version is created
+        downloadAllowed = !downloadAllowed;
+        instance.switchAllowingDownloadForReaders(created.getPk(), downloadAllowed);
+      }
+      changes++;
+    }
+
+    HistorisedDocument document = reload(created);
+    assertThat(document.getMajorVersion(), is(major));
+    assertThat(document.getMinorVersion(), is(minor));
+    assertThat(document.getVersionIndex(), is(created.getVersionIndex() + changes));
+    assertThat(document.getHistory(), hasSize(created.getHistory().size() + changes));
+    assertThat(document.getFunctionalHistory(),
+        hasSize(created.getFunctionalHistory().size() + functionalChanges));
+    assertThat(document.getPreviousVersion(), is(document.getHistory().get(0)));
+    String masterId = document.getVersionMaster().getId();
+    String versionPath = "/jcr:system/jcr:versionStorage/" + masterId.substring(0, 2) + "/" +
+        masterId.substring(2, 4) + "/" + masterId.substring(4, 6) + "/" + masterId +
+        "/%s/jcr:frozenNode";
+    int expectedIndex = document.getVersionIndex();
+    for (SimpleDocumentVersion version : document.getHistory()) {
+      expectedIndex--;
+      assertThat(version.getVersionMaster(), sameInstance(document.getVersionMaster()));
+      assertThat(version.getVersionIndex(), is(expectedIndex));
+      assertThat(version.getRepositoryPath(), is(String.format(versionPath, "1." + expectedIndex)));
+      assertThat(version.getFullJcrPath(), is(document.getFullJcrPath()));
+    }
+    SimpleDocument lastPublicVersion = document.getLastPublicVersion();
+    assertThat(lastPublicVersion, notNullValue());
+    assertThat(lastPublicVersion.isPublic(), is(true));
+    assertThat(lastPublicVersion.getMajorVersion(), is(major));
+  }
+
+  @Test
+  void moveAReservedVersionedDocumentWithItsHistory() {
+    HistorisedDocument document = createVersionedDocument("node82", "test.pdf",
+        MimeTypes.PDF_MIME_TYPE);
+    newVersion(document, false);
+    newVersion(document, true);
+    HistorisedDocument source = reload(document);
+    instance.lock(source.getId(), "26", "fr");
+    source = reload(document);
+
+    SimpleDocumentPK movedPk =
+        instance.moveDocument(source, new ResourceReference("node36", "kmelia38"));
+
+    HistorisedDocument moved = (HistorisedDocument) instance.searchDocumentById(movedPk, "fr");
+    assertThat(moved.getInstanceId(), is("kmelia38"));
+    assertThat(moved.getForeignId(), is("node36"));
+    assertThat(moved.getRepositoryPath(), startsWith("/kmelia38/attachments/"));
+    assertThat(moved.getVersionMaster().getId(), is(source.getVersionMaster().getId()));
+    assertThat(moved.getOldSilverpeasId(), is(source.getOldSilverpeasId()));
+    assertThat(moved.getMajorVersion(), is(source.getMajorVersion()));
+    assertThat(moved.getMinorVersion(), is(source.getMinorVersion()));
+    assertThat(moved.getHistory(), hasSize(source.getHistory().size()));
+    assertThat(moved.getFunctionalHistory(), hasSize(source.getFunctionalHistory().size()));
+    assertThat(moved.getEditedBy(), is("26"));
+    assertThat(moved.getHistory().stream().map(SimpleDocumentVersion::getInstanceId).toList(),
+        everyItem(is("kmelia38")));
+  }
+
+  @Test
+  void copyAVersionedDocumentWithItsHistory() {
+    HistorisedDocument document = createVersionedDocument("node83", "test.pdf",
+        MimeTypes.PDF_MIME_TYPE);
+    newVersion(document, false);
+    newVersion(document, true);
+    newVersion(document, false);
+    HistorisedDocument source = reload(document);
+
+    SimpleDocumentPK copyPk =
+        instance.copyDocument(source, new ResourceReference("node36", "kmelia38"));
+
+    HistorisedDocument copy = (HistorisedDocument) instance.searchDocumentById(copyPk, "fr");
+    assertThat(copy.getInstanceId(), is("kmelia38"));
+    assertThat(copy.getVersionMaster().getId(), is(not(source.getVersionMaster().getId())));
+    assertThat(copy.getOldSilverpeasId(), is(not(source.getOldSilverpeasId())));
+    assertThat(copy.getMajorVersion(), is(source.getMajorVersion()));
+    assertThat(copy.getMinorVersion(), is(source.getMinorVersion()));
+    assertThat(copy.getFunctionalHistory(), hasSize(source.getFunctionalHistory().size()));
+    assertThat(copy.getFunctionalHistory().stream().map(SimpleDocument::getVersion).toList(),
+        is(source.getFunctionalHistory().stream().map(SimpleDocument::getVersion).toList()));
+    HistorisedDocument original = reload(source);
+    assertThat(original.getInstanceId(), is(instanceId));
+    assertThat(original.getHistory(), hasSize(source.getHistory().size()));
+  }
+
+  @Test
+  void theCopyOfAReservedVersionedDocumentIsNotReserved() {
+    HistorisedDocument document = createVersionedDocument("node84", "test.pdf",
+        MimeTypes.PDF_MIME_TYPE);
+    instance.lock(document.getId(), "26", "fr");
+    HistorisedDocument reserved = reload(document);
+    assertThat(reserved.getEditedBy(), is("26"));
+
+    SimpleDocumentPK copyPk =
+        instance.copyDocument(reserved, new ResourceReference("node36", "kmelia38"));
+
+    SimpleDocument copy = instance.searchDocumentById(copyPk, "fr");
+    assertThat(copy.getEditedBy(), nullValue());
+    assertThat(copy.getTitle(), is(document.getTitle()));
+    assertThat(copy.getMajorVersion(), is(document.getMajorVersion()));
+    assertThat(copy.getMinorVersion(), is(document.getMinorVersion()));
+    assertThat(reload(document).getEditedBy(), is("26"));
+  }
+
+  @Test
+  void changeTheVersionStateOfAVersionedDocument() {
+    HistorisedDocument document = createVersionedDocument("node85", "test.pdf",
+        MimeTypes.PDF_MIME_TYPE);
+    newVersion(document, true);
+
+    SimpleDocumentPK pk = instance.changeVersionState(document.getPk(), "To simple document");
+
+    SimpleDocument simple = instance.searchDocumentById(pk, "fr");
+    assertThat(simple, not(instanceOf(HistorisedDocument.class)));
+    assertThat(simple.isVersioned(), is(false));
+    assertThat(simple.getMajorVersion(), is(0));
+    assertThat(simple.getMinorVersion(), is(0));
+    assertThat(simple.getComment(), is("To simple document"));
+  }
+
+  @Test
+  void aSimpleDocumentInTwoLanguagesBecomesVersionedInEachOfThem() {
+    SimpleAttachment french = attachmentOf("fr", "test.pdf", MimeTypes.PDF_MIME_TYPE);
+    SimpleDocument simple = instance.createAttachment(
+        new SimpleDocument(new SimpleDocumentPK("-1", instanceId), "node86", 0, false, french),
+        new ByteArrayInputStream("Ceci est un test".getBytes(Charsets.UTF_8)));
+    simple.setLanguage("en");
+    instance.updateAttachment(simple,
+        new ByteArrayInputStream("This is a test".getBytes(Charsets.UTF_8)), false, false);
+
+    SimpleDocumentPK pk = instance.changeVersionState(simple.getPk(), "To versioned document");
+
+    for (String language : List.of("fr", "en")) {
+      SimpleDocument versioned = instance.searchDocumentById(pk, language);
+      assertThat(versioned, instanceOf(HistorisedDocument.class));
+      assertThat(versioned.getLanguage(), is(language));
+      assertThat(versioned.getMajorVersion(), is(1));
+      assertThat(versioned.getMinorVersion(), is(0));
+    }
+    ByteArrayOutputStream content = new ByteArrayOutputStream();
+    instance.getBinaryContent(content, pk, "en");
+    assertThat(content.toString(Charsets.UTF_8), is("This is a test"));
+  }
+
+  /**
+   * A document marked as versioned but never checked in, as some imported documents, has no
+   * history yet: it is read as any versioned document.
+   */
+  @Test
+  void readAVersionedDocumentNeverCheckedIn() throws Exception {
+    SimpleDocumentPK pk;
+    try (JCRSession session = JCRSession.openSystemSession()) {
+      pk = createVersionedDocumentNeverCheckedIn(session);
+    }
+
+    SimpleDocument document = instance.searchDocumentById(pk, "fr");
+
+    assertThat(document, instanceOf(HistorisedDocument.class));
+    assertThat(document.getTitle(), is("Mon document de test"));
+    assertThat(document.getFilename(), is("test.pdf"));
+    assertThat(((HistorisedDocument) document).getHistory(), empty());
+  }
+
+  private SimpleDocumentPK createVersionedDocumentNeverCheckedIn(JCRSession session)
+      throws Exception {
+    Node documents = session.getNode("/" + instanceId + "/attachments");
+    SimpleAttachment attachment = attachmentOf("fr", "test.pdf", MimeTypes.PDF_MIME_TYPE);
+    SimpleDocument document = new HistorisedDocument(new SimpleDocumentPK("-1", instanceId),
+        "node87", 0, attachment);
+    document.setCloneId("-1");
+    Node node = documents.addNode(document.computeNodeName(), SLV_SIMPLE_DOCUMENT);
+    document.setId(node.getIdentifier());
+    documentRepository.storeContent(document,
+        new ByteArrayInputStream("Ceci est un test".getBytes(Charsets.UTF_8)));
+    Calendar creationDate = Calendar.getInstance();
+    creationDate.setTime(attachment.getCreationDate());
+    Value date = session.getValueFactory().createValue(creationDate);
+    node.setProperty(SLV_PROPERTY_FOREIGN_KEY, document.getForeignId());
+    node.setProperty(SLV_PROPERTY_VERSIONED, true);
+    node.setProperty(SLV_PROPERTY_ORDER, 0);
+    node.setProperty(SLV_PROPERTY_OLD_ID, document.getOldSilverpeasId());
+    node.setProperty(SLV_PROPERTY_INSTANCEID, document.getInstanceId());
+    node.setProperty(SLV_PROPERTY_OWNER, attachment.getCreatedBy());
+    node.setProperty(SLV_PROPERTY_COMMENT, "");
+    node.setProperty(SLV_PROPERTY_STATUS, "0");
+    node.setProperty(SLV_PROPERTY_CLONE, document.getCloneId());
+    node.addMixin(NodeType.MIX_VERSIONABLE);
+    Node file = node.addNode(attachment.getNodeName(), SLV_SIMPLE_ATTACHMENT);
+    file.setProperty(SLV_PROPERTY_CREATION_DATE, date);
+    file.setProperty(JCR_LAST_MODIFIED, date);
+    file.setProperty(SLV_PROPERTY_CREATOR, attachment.getCreatedBy());
+    file.setProperty(JCR_LAST_MODIFIED_BY, attachment.getCreatedBy());
+    file.setProperty(SLV_PROPERTY_NAME, attachment.getFilename());
+    file.setProperty(JCR_TITLE, attachment.getTitle());
+    file.setProperty(JCR_LANGUAGE, attachment.getLanguage());
+    file.setProperty(JCR_MIMETYPE, attachment.getContentType());
+    file.setProperty(SLV_PROPERTY_SIZE, attachment.getSize());
+    session.save();
+    return document.getPk();
+  }
+
+  private HistorisedDocument createVersionedDocument(String foreignId, String fileName,
+      String contentType) {
+    SimpleDocument document = new HistorisedDocument(new SimpleDocumentPK("-1", instanceId),
+        foreignId, 0, attachmentOf("fr", fileName, contentType));
+    document.setPublicDocument(false);
+    return reload(instance.createAttachment(document,
+        new ByteArrayInputStream("Ceci est un test".getBytes(Charsets.UTF_8))));
+  }
+
+  private static SimpleAttachment attachmentOf(String language, String fileName,
+      String contentType) {
+    return SimpleAttachment.builder(language)
+        .setFilename(fileName)
+        .setTitle("Mon document de test")
+        .setSize("Ceci est un test".getBytes(Charsets.UTF_8).length)
+        .setContentType(contentType)
+        .setCreationData("10", new Date())
+        .build();
+  }
+
+  private void newVersion(SimpleDocument document, boolean publicVersion) {
+    instance.lock(document.getId(), "10", "fr");
+    SimpleDocument reserved = reload(document);
+    instance.updateAttachment(reserved, false, false);
+    UnlockContext context = new UnlockContext(document.getId(), "10", "fr");
+    if (!publicVersion) {
+      context.addOption(UnlockOption.PRIVATE_VERSION);
+    }
+    instance.unlock(context);
+  }
+
+  private HistorisedDocument reload(SimpleDocument document) {
+    return (HistorisedDocument) instance.searchDocumentById(
+        new SimpleDocumentPK(document.getId(), document.getInstanceId()), "fr");
+  }
+
+  private static void assertTechnicalVersionOf(HistorisedDocument document,
+      HistorisedDocument before, int nbTechnicalChanges) {
+    assertThat(document.getVersionIndex(), is(before.getVersionIndex() + nbTechnicalChanges));
+    assertThat(document.getHistory(), hasSize(before.getHistory().size() + nbTechnicalChanges));
+    assertThat(document.getFunctionalHistory(), hasSize(before.getFunctionalHistory().size()));
+    assertThat(document.getMajorVersion(), is(before.getMajorVersion()));
+    assertThat(document.getMinorVersion(), is(before.getMinorVersion()));
   }
 }
