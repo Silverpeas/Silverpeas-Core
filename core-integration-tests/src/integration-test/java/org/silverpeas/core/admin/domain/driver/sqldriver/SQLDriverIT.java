@@ -23,35 +23,24 @@
  */
 package org.silverpeas.core.admin.domain.driver.sqldriver;
 
-import com.ninja_squad.dbsetup.Operations;
-import com.ninja_squad.dbsetup.operation.Operation;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.domain.model.Domain;
 import org.silverpeas.core.admin.domain.repository.SQLDomainRepository;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
-import org.silverpeas.core.test.LibCoreWarBuilder;
-import org.silverpeas.core.test.integration.DataSetTest;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.file.FileRepositoryManager;
 import org.silverpeas.kernel.bundle.ResourceLocator;
-import org.silverpeas.kernel.util.SystemWrapper;
 
-import jakarta.inject.Inject;
-import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
 
-import static org.apache.commons.io.FileUtils.deleteQuietly;
-import static org.apache.commons.io.FileUtils.getFile;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -60,46 +49,30 @@ import static org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery.select;
 
 /**
  * Integration tests of the {@link SQLDriver} on the storage of a SQL domain created by
- * Silverpeas, that is to say with integrity constraints between its tables.
+ * Silverpeas, that is to say with integrity constraints between its tables. The tables of the
+ * domain are dropped with the restoration of the common data set.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class SQLDriverIT extends DataSetTest {
+@IntegrationTest
+@ModifiesData
+class SQLDriverIT {
 
   private static final String DOMAIN_NAME = "4TestDrv";
   private static final String USER_TABLE = "Domain" + DOMAIN_NAME + "_User";
   private static final String GROUP_TABLE = "Domain" + DOMAIN_NAME + "_Group";
   private static final String GROUP_USER_TABLE = "Domain" + DOMAIN_NAME + "_Group_User_Rel";
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
-
   @Inject
   private SQLDomainRepository repository;
 
-  private File silverpeasHome;
+  private Path domainProperties;
   private SQLDriver driver;
 
-  @Override
-  protected Operation getDbSetupInitializations() {
-    return Operations.sql("DROP TABLE IF EXISTS " + GROUP_USER_TABLE,
-        "DROP TABLE IF EXISTS " + GROUP_TABLE, "DROP TABLE IF EXISTS " + USER_TABLE);
-  }
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return LibCoreWarBuilder.onFullWarForTestClass(SQLDriverIT.class)
-        .build();
-  }
-
-  @Before
-  public void createDomainStorage() throws Exception {
-    silverpeasHome = getFile(mavenTargetDirectoryRule.getBuildDirFile(), "SILVERPEAS_HOME");
-    SystemWrapper.getInstance().getenv().put("SILVERPEAS_HOME", silverpeasHome.getPath());
-
-    File domainProperties = new File(FileRepositoryManager.getDomainPropertiesPath(DOMAIN_NAME));
-    Files.createDirectories(domainProperties.getParentFile().toPath());
-    Files.writeString(domainProperties.toPath(), String.join("\n",
+  @BeforeEach
+  void createDomainStorage() throws Exception {
+    domainProperties = Path.of(FileRepositoryManager.getDomainPropertiesPath(DOMAIN_NAME));
+    Files.createDirectories(domainProperties.getParent());
+    Files.writeString(domainProperties, String.join("\n",
         "property.Number = 0",
         "database.SQLUserTableName = " + USER_TABLE,
         "database.SQLGroupTableName = " + GROUP_TABLE,
@@ -117,30 +90,26 @@ public class SQLDriverIT extends DataSetTest {
         ResourceLocator.getSettingBundle("org.silverpeas.domains.domain" + DOMAIN_NAME));
   }
 
-  @After
-  public void unsetSilverpeasHome() {
-    deleteQuietly(new File(FileRepositoryManager.getDomainPropertiesPath(DOMAIN_NAME)));
-    deleteQuietly(silverpeasHome);
+  @AfterEach
+  void deleteDomainProperties() throws Exception {
+    Files.deleteIfExists(domainProperties);
   }
 
   @Test
-  public void deleteAGroupDeletesAlsoItsSubgroupsAndTheirMemberships() throws Exception {
-    execute(insertInto(USER_TABLE).withInsertParam("id", 1).withInsertParam("login", "fnaudin")
-        );
-    execute(insertInto(GROUP_TABLE).withInsertParam("id", 1).withInsertParam("name", "Tontons")
-        );
+  void deleteAGroupDeletesAlsoItsSubgroupsAndTheirMemberships() throws Exception {
+    execute(insertInto(USER_TABLE).withInsertParam("id", 1).withInsertParam("login", "fnaudin"));
+    execute(insertInto(GROUP_TABLE).withInsertParam("id", 1).withInsertParam("name", "Tontons"));
     execute(insertInto(GROUP_TABLE).withInsertParam("id", 2).withInsertParam("superGroupId", 1)
         .withInsertParam("name", "Flingueurs"));
     execute(insertInto(GROUP_TABLE).withInsertParam("id", 3).withInsertParam("superGroupId", 2)
         .withInsertParam("name", "Volfoni"));
-    execute(insertInto(GROUP_TABLE).withInsertParam("id", 4).withInsertParam("name", "Barbouzes")
-        );
-    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 1).withInsertParam("userId", 1)
-        );
-    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 3).withInsertParam("userId", 1)
-        );
-    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 4).withInsertParam("userId", 1)
-        );
+    execute(insertInto(GROUP_TABLE).withInsertParam("id", 4).withInsertParam("name", "Barbouzes"));
+    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 1)
+        .withInsertParam("userId", 1));
+    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 3)
+        .withInsertParam("userId", 1));
+    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 4)
+        .withInsertParam("userId", 1));
 
     Transaction.performInOne(() -> {
       driver.deleteGroup("1");
@@ -153,13 +122,11 @@ public class SQLDriverIT extends DataSetTest {
   }
 
   @Test
-  public void deleteAUserDeletesAlsoItsMemberships() throws Exception {
-    execute(insertInto(USER_TABLE).withInsertParam("id", 1).withInsertParam("login", "fnaudin")
-        );
-    execute(insertInto(GROUP_TABLE).withInsertParam("id", 1).withInsertParam("name", "Tontons")
-        );
-    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 1).withInsertParam("userId", 1)
-        );
+  void deleteAUserDeletesAlsoItsMemberships() throws Exception {
+    execute(insertInto(USER_TABLE).withInsertParam("id", 1).withInsertParam("login", "fnaudin"));
+    execute(insertInto(GROUP_TABLE).withInsertParam("id", 1).withInsertParam("name", "Tontons"));
+    execute(insertInto(GROUP_USER_TABLE).withInsertParam("groupId", 1)
+        .withInsertParam("userId", 1));
 
     Transaction.performInOne(() -> {
       driver.deleteUser("1");

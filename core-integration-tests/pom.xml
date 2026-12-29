@@ -281,7 +281,7 @@
                   <includeScope>test</includeScope>
                   <includeArtifactIds>
                     silverpeas-core-test,silverpeas-core-web-test,silverpeas-kernel-test,DbSetup,dbunit,hamcrest,hamcrest-date,awaitility,
-                    commons-lang3
+                    commons-lang3,opendj-server,json-resource-servlet,json-resource,forgerock-util,json-fluent,je
                   </includeArtifactIds>
                   <outputDirectory>${it.war.libs}</outputDirectory>
                 </configuration>
