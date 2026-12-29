@@ -25,6 +25,7 @@ package org.silverpeas.core.contribution.attachment;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
+import org.silverpeas.core.document.text.PdfOcrCache;
 import org.silverpeas.core.ActionType;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.admin.component.ComponentInstanceDeletion;
@@ -102,6 +103,8 @@ public class SimpleDocumentService
   private static final String COMMENT_TYPE = "Comment";
   private static final String NODE_TYPE = "Node";
 
+  @Inject
+  private PdfOcrCache pdfOcrCache;
   @Inject
   private WebdavRepository webdavRepository;
   @Inject
@@ -490,6 +493,7 @@ public class SimpleDocumentService
         fileToDelete = new File(finalDocument.getAttachmentPath()).getParentFile();
       }
       FileUtils.deleteQuietly(fileToDelete);
+      pdfOcrCache.invalidate(fileToDelete.toPath());
       FileUtil.deleteEmptyDir(fileToDelete.getParentFile());
     } catch (RepositoryException | IOException ex) {
       throw new AttachmentException(ex);

@@ -61,4 +61,8 @@ public interface Parser {
    * file.
    */
   Context getContext(String path, String encoding, String mimeType);
+
+  default Context getIndexingContext(String path, String encoding, String mimeType, String key) {
+    return getContext(path, encoding, mimeType);
+  }
 }
