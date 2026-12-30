@@ -24,19 +24,19 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 -->
-<persistence xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-             xmlns="https://jakarta.ee/xml/ns/persistence"
-             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
-             version="3.0">
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_2.xsd"
+             version="3.2">
   <persistence-unit name="silverpeas" transaction-type="JTA">
     <jta-data-source>java:/datasources/silverpeas</jta-data-source>
     <shared-cache-mode>NONE</shared-cache-mode>
     <!-- @JAR_FILES@ -->
     <properties>
-      <!-- JPA 3.1 properties for database schema generation -->
+      <!-- JPA 3.2 properties for database schema generation -->
       <!--
-      <property name="javax.persistence.schema-generation.scripts.action" value="create"/>
-      <property name="javax.persistence.schema-generation.scripts.create-target"
+      <property name="jakarta.persistence.schema-generation.scripts.action" value="create"/>
+      <property name="jakarta.persistence.schema-generation.scripts.create-target"
                 value="silverpeas-schema.ddl"/>
       -->
       <!-- Properties for Hibernate (default provider for JBoss AS, must be installed on GlassFish) -->
