@@ -23,28 +23,25 @@
  */
 package org.silverpeas.core.sharing.services;
 
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.backgroundprocess.BackgroundProcessTask;
 import org.silverpeas.core.persistence.Transaction;
 import org.silverpeas.core.sharing.model.DownloadDetail;
+import org.silverpeas.core.sharing.model.NodeTicket;
+import org.silverpeas.core.sharing.model.PublicationTicket;
 import org.silverpeas.core.sharing.model.SimpleFileTicket;
 import org.silverpeas.core.sharing.model.Ticket;
-import org.silverpeas.core.sharing.test.WarBuilder4Sharing;
-import org.silverpeas.core.test.integration.rule.DbUnitLoadingRule;
+import org.silverpeas.core.sharing.model.VersionFileTicket;
 import org.silverpeas.core.thread.task.RequestTaskManager;
 import org.silverpeas.core.util.CollectionUtil;
 
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
@@ -58,8 +55,9 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author ehugonnet
  */
-@RunWith(Arquillian.class)
-public class JpaSharingTicketServiceIT {
+@IntegrationTest
+@ModifiesData("sharing-dataset.sql")
+class JpaSharingTicketServiceIT {
 
   @Inject
   private SharingTicketService service;
@@ -69,41 +67,29 @@ public class JpaSharingTicketServiceIT {
 
   private static UserDetail creator;
 
-  @Rule
-  public DbUnitLoadingRule dbUnitLoadingRule =
-      new DbUnitLoadingRule("create-database.sql", "sharing_dataset.xml");
 
-  @Before
-  public void generalSetUp() {
+  @BeforeEach
+  void generalSetUp() {
     creator = new UserDetail();
     creator.setId("0");
   }
 
-  @After
-  public void clean() {
+  @AfterEach
+  void clean() {
     await().pollInterval(1, TimeUnit.SECONDS)
         .until(() -> requestTaskManager.isTaskNotRunning(BackgroundProcessTask.class));
   }
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4Sharing.onWarForTestClass(JpaSharingTicketServiceIT.class)
-        .testFocusedOn(w -> w.addPackages(true, "org.silverpeas.core.sharing"))
-        .build();
-  }
-
 
   /**
    * Test of getTicketsByUser method, of class JpaSharingTicketService.
    */
   @Test
-  @Transactional
-  public void getTicketsByUser() {
+  void getTicketsByUser() {
     String userId = "0";
     List<Ticket> result = service.getTicketsByUser(userId, null, null);
     assertThat(result, is(notNullValue()));
-    assertThat(result, hasSize(2));
-    userId = "10";
+    assertThat(result, hasSize(4));
+    userId = "3";
     result = service.getTicketsByUser(userId, null, null);
     assertThat(result, is(notNullValue()));
     assertThat(result, hasSize(1));
@@ -117,8 +103,7 @@ public class JpaSharingTicketServiceIT {
    * Test of deleteTicketsByFile method, of class JpaSharingTicketService.
    */
   @Test
-  @Transactional
-  public void deleteTicketsForSharedObject() {
+  void deleteTicketsForSharedObject() {
     String key = "965e985d-c711-47b3-a467-62779505965e";
     Ticket expResult = SimpleFileTicket.builder()
           .setToken(key)
@@ -146,18 +131,35 @@ public class JpaSharingTicketServiceIT {
    * Test of getTicket method, of class JpaSharingTicketService.
    */
   @Test
-  public void getTicket() {
+  void getTicket() {
     Pair<Ticket, List<DownloadDetail>> expResult = createExpectedTicketWithOneDownload();
     Ticket result = service.getTicket(expResult.getLeft().getToken());
     assertEquals(result, expResult);
+  }
+
+  @Test
+  void getAPublicationTicket() {
+    assertThat(service.getTicket("965e985d-c711-47b3-a467-6277950123456"),
+        instanceOf(PublicationTicket.class));
+  }
+
+  @Test
+  void getAVersionedFileTicket() {
+    assertThat(service.getTicket("965e985d-c711-47b3-a467-6277950654321"),
+        instanceOf(VersionFileTicket.class));
+  }
+
+  @Test
+  void getANodeTicket() {
+    assertThat(service.getTicket("2da7a83a-9c05-4692-8e46-a9c1234a9da7"),
+        instanceOf(NodeTicket.class));
   }
 
   /**
    * Test of createTicket method, of class JpaSharingTicketService.
    */
   @Test
-  @Transactional
-  public void createTicket() {
+  void createTicket() {
     Ticket ticket = SimpleFileTicket.builder()
           .setSharedObjectId(5)
           .setComponentId("kmelia2")
@@ -177,8 +179,7 @@ public class JpaSharingTicketServiceIT {
    * Test of addDownload method, of class JpaSharingTicketService.
    */
   @Test
-  @Transactional
-  public void addDownload() {
+  void addDownload() {
     Pair<Ticket, List<DownloadDetail>> expResult = createExpectedTicketWithOneDownload();
     Ticket result = service.getTicket(expResult.getLeft().getToken());
     assertEquals(result, expResult);
@@ -195,8 +196,7 @@ public class JpaSharingTicketServiceIT {
    * Test of updateTicket method, of class JpaSharingTicketService.
    */
   @Test
-  @Transactional
-  public void updateTicket() {
+  void updateTicket() {
     String key = "965e985d-c711-47b3-a467-62779505965e";
     final Ticket result = Transaction.performInOne(() -> {
       Ticket expResult = SimpleFileTicket.builder()
@@ -228,8 +228,7 @@ public class JpaSharingTicketServiceIT {
    * Test of deleteTicket method, of class JpaSharingTicketService.
    */
   @Test
-  @Transactional
-  public void deleteTicket() {
+  void deleteTicket() {
     Transaction.performInOne(() -> {
       String key = "965e985d-c711-47b3-a467-62779505965e";
       Ticket expResult = SimpleFileTicket.builder()
@@ -265,7 +264,7 @@ public class JpaSharingTicketServiceIT {
     existingTicket.setNbAccess(1);
     DownloadDetail downloadDetail =
         new DownloadDetail(existingTicket, new Date(1330972518889L), "127.0.0.1");
-    downloadDetail.setId(1L);
+    downloadDetail.setId(1000L);
     return Pair.of(existingTicket, CollectionUtil.asList(downloadDetail));
   }
 
