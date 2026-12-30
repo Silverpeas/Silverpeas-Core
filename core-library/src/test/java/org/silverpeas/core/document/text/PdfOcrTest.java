@@ -379,7 +379,7 @@ public class PdfOcrTest {
       doc.save(file.toFile());
     }
     var config = settings(true);
-    when(config.getInteger("pdf.ocr.maxPages", 20)).thenReturn(2);
+    when(config.getInteger("pdf.ocr.maxPages", 20)).thenReturn(1);
     assertFalse(read(config, file).contains("Coralline"));
     when(config.getBoolean("pdf.ocr.embeddedImages.enabled", false)).thenReturn(true);
     var result = read(config, file);

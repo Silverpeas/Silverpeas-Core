@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.apache.pdfbox.Loader;
@@ -227,20 +228,15 @@ public class DocumentTextExtractionService {
 
   private void processPages(PDDocument pdf, TesseractEngine engine, PdfPages text, Budget budget) {
     String key = budget.key();
-    long deadline = budget.deadline();
     for (int page : text.scans) {
-      if (engine.unavailable) {
+      if (engine.unavailable || !budget.active()) {
         return;
-      }
-      if (deadline - System.nanoTime() <= 0 || Thread.currentThread().isInterrupted()) {
-        SilverLogger.getLogger(this).warn("PDF {0}: OCR timeout or interruption", key);
-        break;
       }
       try {
         text.addOcr(page, recognizePage(engine, pdf, page));
       } catch (Exception e) {
         text.failed = true;
-        if (deadline - System.nanoTime() <= 0) {
+        if (budget.deadline() - System.nanoTime() <= 0) {
           SilverLogger.getLogger(this).warn("PDF {0}: OCR timeout on page {1}", key, page + 1);
           break;
         }
@@ -255,34 +251,56 @@ public class DocumentTextExtractionService {
 
   private void processImages(PDDocument pdf, TesseractEngine engine, PdfPages text, Budget budget) {
     var renderer = new EmbeddedImageRenderer(pdf);
-    int available = maxPages - text.scans.size();
-    var transcriptions = new HashMap<String, String>();
+    var images = new ImageTranscriptions(maxPages - text.scans.size());
     for (int page : text.nativePages) {
-      if (engine.unavailable || !budget.active()) {
+      if (text.truncated || engine.unavailable || !budget.active()) {
         return;
       }
+      images.processPage(pdf, renderer, page, engine, text, budget);
+    }
+  }
+
+  private static final class ImageTranscriptions {
+    private final Map<String, String> transcriptions = new HashMap<>();
+    private int remainingPages;
+    private int lastPage = -1;
+
+    private ImageTranscriptions(int remainingPages) {
+      this.remainingPages = remainingPages;
+    }
+
+    private boolean reservePage(int page) {
+      if (page == lastPage) {
+        return true;
+      }
+      if (remainingPages == 0) {
+        return false;
+      }
+      remainingPages--;
+      lastPage = page;
+      return true;
+    }
+
+    private void processPage(PDDocument pdf, EmbeddedImageRenderer renderer, int page,
+        TesseractEngine engine, PdfPages text, Budget budget) {
       try {
         var box = pdf.getPage(page).getCropBox();
         float scale = Math.min(3f, 4500f / Math.max(box.getWidth(), box.getHeight()));
-        var images = renderer.images(page, scale);
-        boolean counted = false;
-        for (var image : images) {
+        for (var image : renderer.images(page, scale)) {
           if (engine.unavailable || !budget.active()) {
             return;
           }
           String id = renderer.fingerprint(image);
-          if (transcriptions.containsKey(id)) {
-            text.addOcr(page, transcriptions.get(id));
-            continue;
+          String recognized = transcriptions.get(id);
+          if (recognized == null) {
+            if (!reservePage(page)) {
+              text.truncated = true;
+              SilverLogger.getLogger(this).warn("PDF {0}: OCR page limit reached", budget.key());
+              return;
+            }
+            recognized = engine.read(image);
+            transcriptions.put(id, recognized);
           }
-          if (!counted && available-- <= 0) {
-            text.truncated = true;
-            SilverLogger.getLogger(this).warn("PDF {0}: OCR page limit reached", budget.key());
-            return;
-          }
-          counted = true;
-          String recognized = engine.read(image);
-          transcriptions.put(id, recognized);
           text.addOcr(page, recognized);
         }
       } catch (Exception e) {

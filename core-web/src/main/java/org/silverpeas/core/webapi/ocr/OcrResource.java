@@ -180,10 +180,11 @@ public class OcrResource extends RESTWebService {
         byte[] buffer = new byte[8192];
         int n;
         while ((n = input.read(buffer)) != -1) {
-          if ((remaining -= n) < 0) {
+          if (n > remaining) {
             throw new WebApplicationException(413);
           }
           output.write(buffer, 0, n);
+          remaining -= n;
         }
       }
       try (var source = Files.newInputStream(tmp)) {
@@ -206,8 +207,7 @@ public class OcrResource extends RESTWebService {
       if (page != null && page > result.pages().size()) {
         throw new NotFoundException();
       }
-      String content = plain ? (page == null ? result.content() : result.pages().get(page - 1).text())
-          : json(filename, result, page);
+      String content = plain ? plainText(result, page) : json(filename, result, page);
       return Response.ok(content, plain ? "text/plain;charset=UTF-8" : MediaType.APPLICATION_JSON)
           .header("Cache-Control", "private, no-store")
           .header("X-Extraction-Complete", result.complete()).build();
@@ -215,6 +215,10 @@ public class OcrResource extends RESTWebService {
       SilverLogger.getLogger(this).warn("Cannot extract PDF text", e);
       throw new ServiceUnavailableException();
     }
+  }
+
+  private static String plainText(DocumentText result, Integer page) {
+    return page == null ? result.content() : result.pages().get(page - 1).text();
   }
 
   static String json(String filename, DocumentText result, Integer number) {

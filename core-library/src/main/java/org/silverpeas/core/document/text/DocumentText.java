@@ -30,16 +30,16 @@ import java.util.regex.Pattern;
 
 /** Ordered pages in the persistent pages-v2 format. */
 public record DocumentText(List<Page> pages, boolean complete, String content) {
-  private static final Pattern HEADER = Pattern.compile("(?m)^--- PAGE ([0-9]+) ---\\n\\n\\[Texte natif]\\n");
+  private static final Pattern HEADER = Pattern.compile("(?m)^--- PAGE (\\d+) ---\\n\\n\\[Texte natif]\\n");
   private static final String OCR = "\n\n[Texte OCR]\n";
 
   private static final String ESCAPED = "--- ESCAPED ---\n";
   private static final Pattern RESERVED = Pattern.compile(
-      "(?m)^(?=\\\\|--- PAGE [0-9]+ ---$|\\[Texte (?:natif|OCR)\\]$)");
+      "(?m)^(?=\\\\|--- PAGE \\d+ ---$|\\[Texte (?:natif|OCR)\\]$)");
   private static final Pattern PREFIX = Pattern.compile("(?m)^\\\\");
 
   private static final Pattern LABEL = Pattern.compile(
-      "(?m)^(?:--- PAGE ([0-9]+) ---|\\[Texte (natif|OCR)\\])$");
+      "(?m)^(?:--- PAGE (\\d+) ---|\\[Texte (natif|OCR)\\])$");
 
   // A legacy file may have a valid checksum but contain unescaped document labels.
   static boolean hasOrderedSections(String content) {

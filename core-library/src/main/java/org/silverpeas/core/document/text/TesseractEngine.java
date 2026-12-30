@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import org.apache.tika.config.TikaTaskTimeout;
+import org.apache.tika.exception.TikaConfigException;
 import org.apache.tika.io.TemporaryResources;
 import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
@@ -52,7 +53,7 @@ final class TesseractEngine {
     this.budget = budget;
   }
 
-  private TesseractOCRParser initialize() throws Exception {
+  private TesseractOCRParser initialize() throws TikaConfigException {
     var engine = new TesseractOCRParser();
     engine.setTesseractPath(pageData.binary);
     engine.setTessdataPath(pageData.models);
@@ -67,7 +68,7 @@ final class TesseractEngine {
     try {
       engine.initialize(Map.of());
       return engine;
-    } catch (org.apache.tika.exception.TikaConfigException e) {
+    } catch (TikaConfigException e) {
       SilverLogger.getLogger(this).warn("PDF {0}: check Tesseract models for {1}", budget.key(),
           engine.getLanguage());
       return null;

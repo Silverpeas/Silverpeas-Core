@@ -112,6 +112,9 @@ class OcrResourceTest {
       assertTrue(json.contains("BAMAS"));
       assertFalse(json.contains("first"));
     }
+    try (var response = resource.text("4", "fr", null)) {
+      assertEquals("full", response.getEntity());
+    }
     try (var response = resource.text("4", "fr", 2)) {
       assertEquals("native\n\nBAMAS", response.getEntity());
     }
@@ -135,6 +138,20 @@ class OcrResourceTest {
       assertThrows(NotSupportedException.class, () -> resource.upload(input("hello")));
       var error = assertThrows(WebApplicationException.class,
           () -> resource.upload(input("%PDF-123456")));
+      assertEquals(413, error.getResponse().getStatus());
+    }
+  }
+
+  @Test
+  void uploadLimitAppliesAcrossBufferReads() throws Exception {
+    String pdf = "%PDF-" + "0".repeat(8192);
+    when(service.extract(any())).thenReturn(new DocumentText(List.of(), true, ""));
+    try (var limits = mockStatic(FileRepositoryManager.class)) {
+      limits.when(FileRepositoryManager::getUploadMaximumFileSize).thenReturn((long) pdf.length());
+      try (var response = resource.upload(input(pdf))) {
+        assertEquals(200, response.getStatus());
+      }
+      var error = assertThrows(WebApplicationException.class, () -> resource.upload(input(pdf + "0")));
       assertEquals(413, error.getResponse().getStatus());
     }
   }
