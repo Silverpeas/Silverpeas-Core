@@ -23,38 +23,19 @@
  */
 package org.silverpeas.core.workflow.api;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.BasicWarBuilder;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.test.integration.IntegrationTest;
 
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.hamcrest.MatcherAssert.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * @author ebonnet
+ * Integration test on the access to the workflow engine.
  */
-@RunWith(Arquillian.class)
-public class WorkflowIT {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return BasicWarBuilder.onWarForTestClass(WorkflowIT.class)
-        .addMavenDependenciesWithPersistence("org.silverpeas.core:silverpeas-core")
-        .addAsResource("org/silverpeas/util/logging")
-        .addMavenDependencies("org.silverpeas.core.services:silverpeas-core-personalorganizer")
-        .addAsResource(
-            "org/silverpeas/jobStartPagePeas/settings/jobStartPagePeasSettings.properties")
-        .testFocusedOn(war -> war.addPackages(true, "org.silverpeas.core.workflow"))
-        .build();
-  }
-
+@IntegrationTest
+class WorkflowIT {
 
   @Test
-  public void testGetWorkflowEngine() {
-    WorkflowEngine wfEngine = Workflow.getWorkflowEngine();
-    assertThat(wfEngine, notNullValue());
+  void getTheWorkflowEngine() {
+    assertNotNull(Workflow.getWorkflowEngine());
   }
 }
