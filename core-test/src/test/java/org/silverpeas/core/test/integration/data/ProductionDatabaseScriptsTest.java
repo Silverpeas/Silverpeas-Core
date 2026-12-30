@@ -33,6 +33,7 @@ import java.util.Map;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -54,7 +55,17 @@ class ProductionDatabaseScriptsTest {
         "zeta/002/create_table.sql",
         "alpha/001/create_table.sql",
         "alpha/001/create_constraint.sql",
-        "beta/003/create_table.sql"));
+        "beta/003/create_table.sql",
+        "delta/001/create_table.sql"));
+  }
+
+  @Test
+  void aModuleWithoutOrderComesAfterTheOrderedOnes() {
+    // as at the installation of Silverpeas, which runs them last: the modules of the components
+    // have no order
+    ProductionDatabaseScripts scripts = ProductionDatabaseScripts.from(migrations(), VARIABLES);
+
+    assertThat(paths(scripts.getSchemaScripts()).getLast(), is("delta/001/create_table.sql"));
   }
 
   @Test

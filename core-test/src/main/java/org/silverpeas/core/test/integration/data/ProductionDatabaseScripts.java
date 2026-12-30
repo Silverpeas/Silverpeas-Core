@@ -50,7 +50,7 @@ import java.util.stream.Stream;
  * Silverpeas. They are read from the migration descriptors of the modules of Silverpeas
  * ({@code modules/*.xml}, whatever their name, as with the migration tool of Silverpeas): for
  * each module, the scripts of its current version, found in {@code db/h2/<module>/<version>/}.
- * The modules are taken by their order, then by their name.
+ * The modules are taken by their order, then by their name; the modules without order come last.
  * <p>
  * The scripts are split into the ones creating the schema (tables, constraints, indexes) and the
  * ones initializing the reference data ({@code init*.sql}): the latter have to be loaded again
@@ -62,6 +62,7 @@ import java.util.stream.Stream;
  */
 public final class ProductionDatabaseScripts {
 
+  private static final int UNORDERED = Integer.MAX_VALUE;
   private static final String MIGRATION_NS = "http://silverpeas.org/xml/ns/migration";
   private static final String DATABASE = "h2";
   private static final Pattern VARIABLE = Pattern.compile("\\$\\{([A-Z_]+)}");
@@ -167,12 +168,20 @@ public final class ProductionDatabaseScripts {
           .mapToObj(i -> (Element) scripts.item(i))
           .map(script -> sqlScriptName(descriptor, script))
           .toList();
-      return new Module(migration.getAttribute("module"),
-          Integer.parseInt(migration.getAttribute("order")), current.getAttribute("version"),
-          names);
+      return new Module(migration.getAttribute("module"), orderOf(migration),
+          current.getAttribute("version"), names);
     } catch (SAXException | IOException e) {
       throw new IllegalStateException("Invalid migration descriptor " + descriptor, e);
     }
+  }
+
+  /**
+   * The order of a module among the others. As at the installation of Silverpeas, a module
+   * without order, as the ones of the components, comes after all the ordered modules.
+   */
+  private static int orderOf(Element migration) {
+    String order = migration.getAttribute("order");
+    return order.isBlank() ? UNORDERED : Integer.parseInt(order);
   }
 
   private static String sqlScriptName(Path descriptor, Element script) {

@@ -1,0 +1,1 @@
+CREATE TABLE delta (id INT NOT NULL);
