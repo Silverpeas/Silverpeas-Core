@@ -26,16 +26,23 @@ package org.silverpeas.core.test.integration.web;
 
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
+import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
+import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.cache.service.CacheAccessorProvider;
+import org.silverpeas.core.security.session.SessionManagementProvider;
 import org.silverpeas.core.test.integration.TestExecution;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Extension providing a client of the REST web services of Silverpeas deployed with the
@@ -43,6 +50,11 @@ import java.net.URI;
  * <p>
  * The URI of a web resource is relative to the root of the REST web services; it can carry a
  * query.
+ * </p>
+ * <p>
+ * A session can also be opened in Silverpeas for a user: it is then bound to the thread of the
+ * test, as the session of a user browsing the Silverpeas portal is bound to the thread of its
+ * HTTP requests, and it is closed after the test.
  * </p>
  *
  * @author mmoquillon
@@ -55,6 +67,9 @@ public class WebClient implements BeforeEachCallback, AfterEachCallback {
   private static final URI SERVICES_ROOT =
       URI.create("http://localhost:8080/silverpeas-integration-tests/services/");
 
+  private static final String SESSION_KEY_HEADER = "X-Silverpeas-Session";
+
+  private final List<String> openedSessions = new ArrayList<>();
   private Client client;
 
   @Override
@@ -66,6 +81,11 @@ public class WebClient implements BeforeEachCallback, AfterEachCallback {
 
   @Override
   public void afterEach(ExtensionContext context) {
+    if (!openedSessions.isEmpty()) {
+      openedSessions.forEach(SessionManagementProvider.getSessionManagement()::closeSession);
+      openedSessions.clear();
+      CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
+    }
     if (client != null) {
       client.close();
       client = null;
@@ -85,5 +105,33 @@ public class WebClient implements BeforeEachCallback, AfterEachCallback {
     URI resource = UriBuilder.fromUri(SERVICES_ROOT.resolve(uri)).build();
     WebTarget target = client.target(resource);
     return authentication.setInto(target.request(mediaType));
+  }
+
+  /**
+   * Opens a session in Silverpeas for the specified user, authenticated by its login and password
+   * against the authentication web service, and binds it to the thread of the test: the session
+   * is then the current one of the code invoked by the test. The session is closed after the
+   * test.
+   * @param user the user for whom a session has to be opened.
+   * @param password the password of the user.
+   * @return the authentication to use in the requests sent within the opened session.
+   */
+  public Authentication openSessionOf(User user, String password) {
+    Authentication credentials = Authentication.basic(user.getLogin(), user.getDomainId(),
+        password);
+    try (Response response = request("authentication", MediaType.APPLICATION_JSON_TYPE,
+        credentials).post(Entity.json("{}"))) {
+      if (response.getStatus() != Response.Status.OK.getStatusCode()) {
+        throw new IllegalStateException(
+            "Authentication of " + user.getLogin() + " failed: HTTP " + response.getStatus());
+      }
+      String sessionKey = response.getHeaderString(SESSION_KEY_HEADER);
+      openedSessions.add(sessionKey);
+      CacheAccessorProvider.getSessionCacheAccessor()
+          .setCurrentSessionCache(SessionManagementProvider.getSessionManagement()
+              .getSessionInfo(sessionKey)
+              .getCache());
+      return Authentication.session(sessionKey);
+    }
   }
 }
