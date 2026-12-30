@@ -1,3 +1,12 @@
+/*
+ * Connection statistics of five users in three groups, from January to June 2011. The test using
+ * them empties the database before: the users and the groups are the only ones.
+ */
+
+INSERT INTO st_accesslevel (id, name)
+VALUES ('U', 'User'),
+       ('A', 'Administrator');
+
 /* The group of users */
 INSERT INTO st_group (id, domainId, specificId, superGroupId, name, description, synchroRule, state, stateSaveDate)
 VALUES (1, 0, 'A', NULL, 'Simpsons', '', '', 'VALID', '2012-01-01 00:00:00.000');
@@ -26,7 +35,7 @@ VALUES (3, 0, '3', 'Maggie', 'Simpson', 'maggie.simpson@silverpeas.org', 'maggie
 
 INSERT INTO st_user (id, domainId, specificId, firstName, lastName, email, login, loginMail,
                      accessLevel, loginQuestion, loginAnswer, state, stateSaveDate)
-VALUES (4, 0, '2', 'Homer', 'Simpson', 'homer.simpson@silverpeas.org', 'homer.simpson', '', 'U',
+VALUES (4, 0, '4', 'Homer', 'Simpson', 'homer.simpson@silverpeas.org', 'homer.simpson', '', 'U',
         '', '', 'VALID', '2012-01-01 00:00:00.000');
 
 INSERT INTO st_user (id, domainId, specificId, firstName, lastName, email, login, loginMail,

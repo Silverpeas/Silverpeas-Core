@@ -23,16 +23,13 @@
  */
 package org.silverpeas.web.silverstatistics.control;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.web.test.WarBuilder4WarCore;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
+import org.silverpeas.core.persistence.Transaction;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 
+import java.time.Year;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
@@ -43,38 +40,17 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author ehugonnet
  */
-@RunWith(Arquillian.class)
-public class SilverStatisticsPeasDAOConnexionIT {
+@IntegrationTest
+@ModifiesData(value = "connection-statistics-dataset.sql", emptyDatabase = true)
+class SilverStatisticsPeasDAOConnexionIT {
 
-  private static final String dateBegin = "2010-12-01";
-  private static final String dateEnd = "2011-07-01";
+  private static final String DATE_BEGIN = "2010-12-01";
+  private static final String DATE_END = "2011-07-01";
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom("create-database.sql")
-      .loadInitialDataSetFrom("test-stats-connections-dataset.sql");
-
-  @Before
-  public void generalSetUp() {
-  }
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4WarCore.onWarForTestClass(SilverStatisticsPeasDAOConnexionIT.class)
-        .testFocusedOn(warBuilder ->
-            warBuilder.addPackages(true, "org.silverpeas.web.silverstatistics")).build();
-  }
-
-  public SilverStatisticsPeasDAOConnexionIT() {
-  }
-
-  /**
-   * Test of getStatsConnexionAllAll method, of class SilverStatisticsPeasDAOConnexion. Aggregate
-   * the Number of connections and the total durations for a period.
-   */
   @Test
-  public void testGetStatsConnexionAllAll() throws Exception {
+  void testGetStatsConnexionAllAll() throws Exception {
     Collection<String[]> result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllAll(dateBegin, dateEnd);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllAll(DATE_BEGIN, DATE_END);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(1));
     String[] aggregate = result.iterator().next();
@@ -87,8 +63,8 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsUser method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsUser() throws Exception {
-    var result = SilverStatisticsPeasDAOConnexion.getStatsUser(dateBegin, dateEnd);
+  void testGetStatsUser() throws Exception {
+    var result = SilverStatisticsPeasDAOConnexion.getStatsUser(DATE_BEGIN, DATE_END);
     assertThat(result, is(notNullValue()));
     List<String> dates = result.getFirst();
     assertThat(dates, is(notNullValue()));
@@ -105,8 +81,8 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsConnexion method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsConnexion() throws Exception {
-    var result = SilverStatisticsPeasDAOConnexion.getStatsConnexion(dateBegin, dateEnd);
+  void testGetStatsConnexion() throws Exception {
+    var result = SilverStatisticsPeasDAOConnexion.getStatsConnexion(DATE_BEGIN, DATE_END);
     assertThat(result, is(notNullValue()));
     List<String> dates = result.getFirst();
     assertThat(dates, is(notNullValue()));
@@ -123,10 +99,10 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsUserConnexion method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsUserConnexion() throws Exception {
+  void testGetStatsUserConnexion() throws Exception {
     String idUser = "2";
     var result =
-        SilverStatisticsPeasDAOConnexion.getStatsUserConnexion(dateBegin, dateEnd, idUser);
+        SilverStatisticsPeasDAOConnexion.getStatsUserConnexion(DATE_BEGIN, DATE_END, idUser);
     assertThat(result, is(notNullValue()));
     var dates = result.getFirst();
     assertThat(dates, is(notNullValue()));
@@ -143,10 +119,10 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsConnexionAllGroup method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsConnexionAllGroup() throws Exception {
+  void testGetStatsConnexionAllGroup() throws Exception {
     int idGroup = 2;
     Collection<String[]> result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllGroup(dateBegin, dateEnd, idGroup);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllGroup(DATE_BEGIN, DATE_END, idGroup);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(1));
     String[] aggregate = result.iterator().next();
@@ -159,10 +135,10 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsGroupConnexion method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsGroupConnexion() throws Exception {
+  void testGetStatsGroupConnexion() throws Exception {
     String idGroup = "2";
     var result =
-        SilverStatisticsPeasDAOConnexion.getStatsGroupConnexion(dateBegin, dateEnd, idGroup);
+        SilverStatisticsPeasDAOConnexion.getStatsGroupConnexion(DATE_BEGIN, DATE_END, idGroup);
     assertThat(result, is(notNullValue()));
     List<String> dates = result.getFirst();
     assertThat(dates, is(notNullValue()));
@@ -175,7 +151,7 @@ public class SilverStatisticsPeasDAOConnexionIT {
     assertThat(counts, contains(0L, 110L, 67L, 149L, 58L, 64L, 97L, 0L));
 
     idGroup = "1";
-    result = SilverStatisticsPeasDAOConnexion.getStatsGroupConnexion(dateBegin, dateEnd, idGroup);
+    result = SilverStatisticsPeasDAOConnexion.getStatsGroupConnexion(DATE_BEGIN, DATE_END, idGroup);
     assertThat(result, is(notNullValue()));
     dates = result.getFirst();
     assertThat(dates, is(notNullValue()));
@@ -192,9 +168,9 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsConnexionGroupAll method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsConnexionGroupAll() throws Exception {
+  void testGetStatsConnexionGroupAll() throws Exception {
     Collection<String[]> result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionGroupAll(dateBegin, dateEnd);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionGroupAll(DATE_BEGIN, DATE_END);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(3));
     for (String[] aggregate : result) {
@@ -202,15 +178,10 @@ public class SilverStatisticsPeasDAOConnexionIT {
       assertThat(aggregate.length, is(4));
       int id = Integer.parseInt(aggregate[3]);
       switch (id) {
-        case 1:
-          assertThat(aggregate, arrayContaining("Simpsons", "1265", "6397404", "1"));
-          break;
-        case 2:
-          assertThat(aggregate, arrayContaining("Children", "545", "8236353", "2"));
-          break;
-        case 3:
-          assertThat(aggregate, arrayContaining("Parents", "720", "5005423", "3"));
-          break;
+        case 1 -> assertThat(aggregate, arrayContaining("Simpsons", "1265", "6397404", "1"));
+        case 2 -> assertThat(aggregate, arrayContaining("Children", "545", "8236353", "2"));
+        case 3 -> assertThat(aggregate, arrayContaining("Parents", "720", "5005423", "3"));
+        default -> throw new AssertionError("Unexpected id " + id);
       }
     }
   }
@@ -219,10 +190,10 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsConnexionGroupUser method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsConnexionGroupUser() throws Exception {
+  void testGetStatsConnexionGroupUser() throws Exception {
     int groupId = 3;
     Collection<String[]> result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllGroup(dateBegin, dateEnd, groupId);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllGroup(DATE_BEGIN, DATE_END, groupId);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(1));
     Iterator<String[]> iter = result.iterator();
@@ -233,7 +204,7 @@ public class SilverStatisticsPeasDAOConnexionIT {
 
     groupId = 1;
     result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllGroup(dateBegin, dateEnd, groupId);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionAllGroup(DATE_BEGIN, DATE_END, groupId);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(1));
     aggregate = result.iterator().next();
@@ -246,9 +217,9 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsConnexionUserAll method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsConnexionUserAll() throws Exception {
+  void testGetStatsConnexionUserAll() throws Exception {
     Collection<String[]> result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionUserAll(dateBegin, dateEnd);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionUserAll(DATE_BEGIN, DATE_END);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(5));
     for (String[] aggregate : result) {
@@ -256,21 +227,12 @@ public class SilverStatisticsPeasDAOConnexionIT {
       assertThat(aggregate.length, is(4));
       int id = Integer.parseInt(aggregate[3]);
       switch (id) {
-        case 1:
-          assertThat(aggregate, arrayContaining("Simpson", "105", "8517612", "1"));
-          break;
-        case 2:
-          assertThat(aggregate, arrayContaining("Simpson", "147", "7008283", "2"));
-          break;
-        case 3:
-          assertThat(aggregate, arrayContaining("Simpson", "293", "8751691", "3"));
-          break;
-        case 4:
-          assertThat(aggregate, arrayContaining("Simpson", "371", "4888906", "4"));
-          break;
-        case 5:
-          assertThat(aggregate, arrayContaining("Simpson", "349", "5129284", "5"));
-          break;
+        case 1 -> assertThat(aggregate, arrayContaining("Simpson", "105", "8517612", "1"));
+        case 2 -> assertThat(aggregate, arrayContaining("Simpson", "147", "7008283", "2"));
+        case 3 -> assertThat(aggregate, arrayContaining("Simpson", "293", "8751691", "3"));
+        case 4 -> assertThat(aggregate, arrayContaining("Simpson", "371", "4888906", "4"));
+        case 5 -> assertThat(aggregate, arrayContaining("Simpson", "349", "5129284", "5"));
+        default -> throw new AssertionError("Unexpected id " + id);
       }
     }
   }
@@ -279,10 +241,10 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsConnexionUserUser method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsConnexionUser() throws Exception {
+  void testGetStatsConnexionUser() throws Exception {
     int idUser = 2;
     Collection<String[]> result =
-        SilverStatisticsPeasDAOConnexion.getStatsConnexionUser(dateBegin, dateEnd, idUser);
+        SilverStatisticsPeasDAOConnexion.getStatsConnexionUser(DATE_BEGIN, DATE_END, idUser);
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(1));
     for (String[] aggregate : result) {
@@ -296,7 +258,7 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getYears method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetYears() throws Exception {
+  void testGetYears() throws Exception {
     Collection<String> result = SilverStatisticsPeasDAOConnexion.getYears();
     assertThat(result, is(notNullValue()));
     assertThat(result.size(), is(1));
@@ -307,11 +269,11 @@ public class SilverStatisticsPeasDAOConnexionIT {
    * Test of getStatsUserFq method, of class SilverStatisticsPeasDAOConnexion.
    */
   @Test
-  public void testGetStatsUserFq() throws Exception {
+  void testGetStatsUserFq() throws Exception {
     int min = 50;
     int max = 100;
    var result =
-        SilverStatisticsPeasDAOConnexion.getStatsUserFq(dateBegin, dateEnd, min, max);
+        SilverStatisticsPeasDAOConnexion.getStatsUserFq(DATE_BEGIN, DATE_END, min, max);
     assertThat(result, is(notNullValue()));
     var dates = result.getFirst();
     assertThat(dates, is(notNullValue()));
@@ -324,4 +286,13 @@ public class SilverStatisticsPeasDAOConnexionIT {
     assertThat(counts, contains(0L, 2L, 1L, 1L, 1L, 1L, 1L, 0L));
   }
 
+
+  @Test
+  void testGetYearsWithoutAnyConnection() throws Exception {
+    Transaction.performInOne(() -> JdbcSqlQuery.deleteFrom("sb_stat_connectioncumul").execute());
+    Collection<String> result = SilverStatisticsPeasDAOConnexion.getYears();
+    assertThat(result, is(notNullValue()));
+    assertThat(result.size(), is(1));
+    assertThat(result, hasItem(String.valueOf(Year.now().getValue())));
+  }
 }
