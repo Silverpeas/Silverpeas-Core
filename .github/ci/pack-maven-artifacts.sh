@@ -52,4 +52,4 @@ if (( ${#directories[@]} == 0 )); then
   exit 1
 fi
 tar -czf "$archive" --exclude='*-sources.jar' --exclude='*-javadoc.jar' "${directories[@]}"
-echo "${#directories[@]} Silverpeas artifacts of version $version $* packed into $archive"
+echo "${#directories[@]} Silverpeas artifacts of version $version${*:+ $*} packed into $archive"

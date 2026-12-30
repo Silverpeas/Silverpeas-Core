@@ -66,6 +66,24 @@ test('the version of an archived artifact is the one of its directory', () => {
   assert.equal(result.stdout, '2.1-feature15669\n');
 });
 
+test('the version of an artifact whose path is also the one of a group is the one of its POM', () => {
+  archiveArtifacts(
+    'org/silverpeas/core/silverpeas-core/7.0-feature15669/silverpeas-core-7.0-feature15669.jar',
+    'org/silverpeas/core/silverpeas-core/7.0-feature15669/silverpeas-core-7.0-feature15669.pom',
+    'org/silverpeas/core/7.0-feature15669/core-7.0-feature15669.pom');
+  const result = archivedVersion('org/silverpeas/core');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '7.0-feature15669\n');
+});
+
+test('the artifacts of a group sharing the path of an artifact are not taken for it', () => {
+  archiveArtifacts(
+    'org/silverpeas/core/silverpeas-core/7.0-feature15669/silverpeas-core-7.0-feature15669.pom');
+  const result = archivedVersion('org/silverpeas/core');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
+});
+
 test('nothing is printed for an artifact that is not in the archive', () => {
   archiveArtifacts('org/silverpeas/core/core/7.0-feature15669/core-7.0-feature15669.pom');
   const result = archivedVersion('org/silverpeas/silverpeas-project');

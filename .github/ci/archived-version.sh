@@ -24,7 +24,9 @@
 
 # Prints the version of the given artifact in an archive of Silverpeas artifacts published by the
 # build of an upstream pull request (see pack-maven-artifacts.sh), nothing when the archive doesn't
-# exist or doesn't contain that artifact.
+# exist or doesn't contain that artifact. The version is the one of the POM of the artifact, as the
+# path of an artifact can also be the one of a group (org/silverpeas/core is the path of the root
+# POM org.silverpeas:core and of the group org.silverpeas.core).
 #
 # Usage: archived-version.sh <archive> <artifact path>
 # The artifact path is the one of the artifact in a Maven repository, without the version
@@ -34,8 +36,9 @@ set -euo pipefail
 
 archive=$1
 artifact=${2%/}
+name=${artifact##*/}
 
 [[ -f $archive ]] || exit 0
 # the listing is fully read before matching it, as an early end of the reading would fail the pipe
 listing=$(tar -tzf "$archive")
-sed -n "s|^$artifact/\([^/]*\)/.*$|\1|p" <<< "$listing" | sort -u | sed -n 1p
+sed -n "s|^$artifact/\([^/]*\)/$name-\1\.pom$|\1|p" <<< "$listing" | sort -u | sed -n 1p
