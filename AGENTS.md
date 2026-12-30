@@ -219,9 +219,10 @@ profile): always reduce them with `jq` to the fields given below, never read the
 ### Integration tests
 
 All the integration tests of Silverpeas Core are gathered in the `core-integration-tests` module,
-which comes last in the build. They are **JUnit 5** tests, deployed **once** in WildFly with the
-whole code of the WAR: the jars of all the modules and the classes of `core-war`, published as a
-jar with the classifier `classes`. The rules above about JUnit 4 and the `WarBuilder*` classes
+which comes last in the build. They are in its `src/test/` directory, compiled and run only with
+the `integration-test` profile (`-Dcontext=ci`). They are **JUnit 5** tests, deployed **once** in
+WildFly with the whole code of the WAR: the jars of all the modules and the classes of `core-war`,
+published as a jar with the classifier `classes`. The rules above about JUnit 4 and the `WarBuilder*` classes
 apply to the other Silverpeas projects only. The devcontainer ships WildFly 39.0.1 for them.
 
 - Run the suite with `mvn verify -pl core-integration-tests -Dcontext=ci` against a running

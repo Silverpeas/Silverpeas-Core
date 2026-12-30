@@ -49,6 +49,8 @@
     <it.war.libs>${project.build.directory}/it-war-libs</it.war.libs>
     <maven.install.skip>true</maven.install.skip>
     <maven.deploy.skip>true</maven.deploy.skip>
+    <!-- the tests, in src/test, are compiled and run only with the integration-test profile -->
+    <maven.test.skip>true</maven.test.skip>
   </properties>
 
   <dependencies>
@@ -244,6 +246,9 @@
           <value>ci</value>
         </property>
       </activation>
+      <properties>
+        <maven.test.skip>false</maven.test.skip>
+      </properties>
       <dependencies>
         <dependency>
           <groupId>org.wildfly.arquillian</groupId>
