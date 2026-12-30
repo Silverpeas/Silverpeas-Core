@@ -144,6 +144,12 @@
       <artifactId>silverpeas-core-chat</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-war</artifactId>
+      <version>${project.version}</version>
+      <classifier>classes</classifier>
+    </dependency>
     <!-- for the scripts creating the database, unpacked at the build -->
     <dependency>
       <groupId>org.silverpeas.core</groupId>

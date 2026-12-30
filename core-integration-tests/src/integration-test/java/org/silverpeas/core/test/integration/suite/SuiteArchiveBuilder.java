@@ -30,6 +30,7 @@ import org.jboss.shrinkwrap.api.ShrinkWrap;
 import org.jboss.shrinkwrap.api.asset.EmptyAsset;
 import org.jboss.shrinkwrap.api.asset.StringAsset;
 import org.jboss.shrinkwrap.api.importer.ExplodedImporter;
+import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
 
 import java.io.File;
@@ -49,7 +50,8 @@ import java.util.stream.Stream;
  * <ul>
  *   <li>the libraries gathered by Maven in the {@code it-war-libs} directory of the build: the
  *   code under test, its runtime dependencies and the test tooling used within the container,
- *   except the libraries provided by WildFly;</li>
+ *   except the libraries provided by WildFly; among them, the classes of core-war, without their
+ *   persistence.xml which defines the same persistence unit as the one of the archive;</li>
  *   <li>the compiled integration tests and their resources, except those used only on the client
  *   side;</li>
  *   <li>the content of the {@code war} resource directory (web.xml, manifest, ...);</li>
@@ -85,6 +87,8 @@ final class SuiteArchiveBuilder {
    * provider of RESTEasy is packaged with Silverpeas, as in core-war.
    */
   private static final List<String> LIBS_NOT_PROVIDED_BY_WILDFLY = List.of("resteasy-html");
+  private static final String WAR_CLASSES_LIB = "silverpeas-core-war-";
+  private static final String PERSISTENCE_DESCRIPTOR = "META-INF/persistence.xml";
 
   private final Path testClassesDirectory;
   private final Path librariesDirectory;
@@ -120,7 +124,9 @@ final class SuiteArchiveBuilder {
   WebArchive build() {
     List<File> libraries = getLibraries();
     WebArchive war = ShrinkWrap.create(WebArchive.class, ARCHIVE_NAME)
-        .addAsLibraries(libraries.toArray(File[]::new))
+        .addAsLibraries(libraries.stream()
+            .filter(f -> !f.getName().startsWith(WAR_CLASSES_LIB))
+            .toArray(File[]::new))
         .addAsWebInfResource(EmptyAsset.INSTANCE, "beans.xml")
         .addAsResource(new StringAsset(persistenceDescriptor(libraries)),
             "META-INF/persistence.xml")
@@ -131,6 +137,10 @@ final class SuiteArchiveBuilder {
         .addAsResource(
             new StringAsset("org.silverpeas.core.test.integration.TestResourcesLocation"),
             "META-INF/services/org.silverpeas.kernel.SilverpeasResourcesLocation");
+    libraries.stream()
+        .filter(f -> f.getName().startsWith(WAR_CLASSES_LIB))
+        .map(SuiteArchiveBuilder::withoutPersistenceDescriptor)
+        .forEach(war::addAsLibrary);
     war.merge(importDirectory(testClassesDirectory), "/WEB-INF/classes",
         inContainerTestFile());
     war.merge(importDirectory(testClassesDirectory.resolve(WAR_DIRECTORY)));
@@ -151,6 +161,12 @@ final class SuiteArchiveBuilder {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
+  }
+
+  private static JavaArchive withoutPersistenceDescriptor(File library) {
+    JavaArchive archive = ShrinkWrap.createFromZipFile(JavaArchive.class, library);
+    archive.delete(PERSISTENCE_DESCRIPTOR);
+    return archive;
   }
 
   private static GenericArchive importDirectory(Path directory) {
