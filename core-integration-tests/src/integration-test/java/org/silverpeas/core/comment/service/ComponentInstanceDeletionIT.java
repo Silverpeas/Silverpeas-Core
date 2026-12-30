@@ -23,70 +23,58 @@
  */
 package org.silverpeas.core.comment.service;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.comment.model.Comment;
-import org.silverpeas.core.comment.test.WarBuilder4Comment;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
+import org.silverpeas.core.util.ServiceProvider;
 
-import jakarta.inject.Inject;
 import java.util.List;
 
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Integration tests on the deletion of all comments belonging to a component instance.
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class ComponentInstanceDeletionIT {
-
-  private static final String TABLE_CREATION_SCRIPT = "/org/silverpeas/core/comment/create-database.sql";
-  private static final String DATASET_SCRIPT = "/org/silverpeas/core/comment/comment-dataset.sql";
+@IntegrationTest
+@ModifiesData("comment-dataset.sql")
+class ComponentInstanceDeletionIT {
 
   private static final String COMPONENT_INSTANCE_ID = "instanceId10";
 
-  @Inject
-  public DefaultCommentService service;
+  private DefaultCommentService service;
 
-  @Rule
-  public DbSetupRule dbSetupRule =
-      DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT).loadInitialDataSetFrom(DATASET_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4Comment
-        .onWarForTestClass(ComponentInstanceDeletionIT.class)
-        .build();
+  @BeforeEach
+  void getTheService() {
+    service = ServiceProvider.getService(DefaultCommentService.class);
   }
 
   @Test
-  public void allCommentsShouldBeDeletedWithAnExistingComponentInstance() {
+  void allCommentsShouldBeDeletedWithAnExistingComponentInstance() {
     List<Comment> commentsToDelete = getAllCommentsFor(COMPONENT_INSTANCE_ID);
     List<Comment> otherComments = getAllCommentsFor("instanceId20");
-    assertThat(commentsToDelete.isEmpty(), is(false));
-    assertThat(otherComments.isEmpty(), is(false));
+    assertFalse(commentsToDelete.isEmpty());
+    assertFalse(otherComments.isEmpty());
 
     service.delete(COMPONENT_INSTANCE_ID);
 
-    commentsToDelete = getAllCommentsFor(COMPONENT_INSTANCE_ID);
-    List<Comment> otherCommentsAfter = getAllCommentsFor("instanceId20");
-    assertThat(commentsToDelete.isEmpty(), is(true));
-    assertThat(otherCommentsAfter.size(), is(otherComments.size()));
+    assertTrue(getAllCommentsFor(COMPONENT_INSTANCE_ID).isEmpty());
+    assertEquals(otherComments.size(), getAllCommentsFor("instanceId20").size());
   }
 
   @Test
-  public void nothingIsDoneForANonExistingComponentInstance() {
-    List<Comment> comments = getAllCommentsFor("toto");
-    assertThat(comments.isEmpty(), is(true));
+  void nothingIsDoneForANonExistingComponentInstance() {
+    int commentsCount = getAllCommentsFor(COMPONENT_INSTANCE_ID).size();
+    int otherCommentsCount = getAllCommentsFor("instanceId20").size();
+    assertTrue(getAllCommentsFor("toto").isEmpty());
 
     service.delete("toto");
+
+    assertEquals(commentsCount, getAllCommentsFor(COMPONENT_INSTANCE_ID).size());
+    assertEquals(otherCommentsCount, getAllCommentsFor("instanceId20").size());
   }
 
   private List<Comment> getAllCommentsFor(String instanceId) {

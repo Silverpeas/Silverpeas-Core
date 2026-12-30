@@ -25,49 +25,39 @@ package org.silverpeas.core.comment.service;
 
 import jakarta.transaction.Status;
 import jakarta.transaction.UserTransaction;
-import javax.naming.InitialContext;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.comment.model.Comment;
 import org.silverpeas.core.comment.test.AfterSuccessfulCommentUpdateListener;
 import org.silverpeas.core.comment.test.CommentBuilder;
-import org.silverpeas.core.comment.test.WarBuilder4Comment;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import org.silverpeas.core.util.ServiceProvider;
 
-import static org.junit.Assert.*;
+import javax.naming.InitialContext;
 
-/** Verifies that AFTER_SUCCESS consumers observe only committed updates. */
-@RunWith(Arquillian.class)
-public class CommentUpdateNotificationIT {
+import static org.junit.jupiter.api.Assertions.*;
 
-  @Rule
-  public DbSetupRule database = DbSetupRule
-      .createTablesFrom("/org/silverpeas/core/comment/create-database.sql")
-      .loadInitialDataSetFrom("/org/silverpeas/core/comment/comment-dataset.sql");
+/**
+ * Integration tests on the notification of the update of a comment once the transaction is
+ * committed.
+ */
+@IntegrationTest
+@ModifiesData("comment-dataset.sql")
+class CommentUpdateNotificationIT {
 
   private CommentService service;
   private AfterSuccessfulCommentUpdateListener listener;
 
-  @Deployment
-  public static Archive<?> deployment() {
-    return WarBuilder4Comment.onWarForTestClass(CommentUpdateNotificationIT.class).build();
-  }
-
-  @Before
-  public void prepareServices() {
+  @BeforeEach
+  void prepareServices() {
     service = ServiceProvider.getService(CommentService.class);
     listener = ServiceProvider.getService(AfterSuccessfulCommentUpdateListener.class);
     listener.reset();
   }
 
   @Test
-  public void committedUpdateDeliversBothStatesOnce() throws Exception {
+  void committedUpdateDeliversBothStatesOnce() throws Exception {
     Comment comment = existingComment();
     String previousMessage = comment.getMessage();
     comment.setMessage("Committed update");
@@ -92,7 +82,7 @@ public class CommentUpdateNotificationIT {
   }
 
   @Test
-  public void rolledBackUpdateIsNotDelivered() throws Exception {
+  void rolledBackUpdateIsNotDelivered() throws Exception {
     Comment comment = existingComment();
     String previousMessage = comment.getMessage();
     comment.setMessage("Rolled back update");
@@ -111,6 +101,6 @@ public class CommentUpdateNotificationIT {
 
   private Comment existingComment() {
     return service.getAllCommentsOnResource("RtypeTest", CommentBuilder.getResourceReference())
-        .get(0);
+        .getFirst();
   }
 }
