@@ -7,9 +7,16 @@
 # same development (same key in their title) are then rerun so that they install these artifacts
 # in their local Maven repository and are built against them.
 #
-# The rerun of the dependent builds requires the secret SILVERPEAS_CI_TOKEN: a token with the
-# actions:write permission on the dependent repositories. It isn't available to the pull requests
-# coming from a fork, whose dependent builds have then to be rerun by hand.
+# If Silverpeas-Project, the parent POM, has an open pull request about the same development, the
+# project is built with the parent POM published by the build of that pull request (with the BOMs
+# of the dependencies it is built against). While this build is running, or if it has failed
+# before publishing it, this one fails: the build of Silverpeas-Project reruns it once it is
+# published. The artifacts of the parent POM are then published with those of the project.
+#
+# The secret SILVERPEAS_CI_TOKEN is a token with the actions:read permission on Silverpeas-Project,
+# to fetch its artifacts (the token of the workflow is used otherwise), and the actions:write
+# permission on the dependent repositories, to rerun their builds. It isn't available to the pull
+# requests coming from a fork, whose dependent builds have then to be rerun by hand.
 #
 # The code is then analysed by SonarCloud, the pull request failing if its quality gate isn't
 # passed. The analysis requires the secret SONAR_TOKEN, a token of the SonarCloud organization
@@ -31,7 +38,41 @@ defaults:
     shell: bash
 
 jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    outputs:
+      parent-version: ${{ steps.parent.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
+
+      - name: Get the parent POM of the upstream pull request
+        id: parent
+        env:
+          GH_TOKEN: ${{ secrets.SILVERPEAS_CI_TOKEN || github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          key=$(node .github/ci/pr-version.cjs key "$TITLE")
+          if [[ -n $key ]]; then
+            .github/ci/fetch-upstream.sh "$key" pr-build.yml upstream Silverpeas/Silverpeas-Project
+          fi
+          version=$(.github/ci/archived-version.sh upstream/maven-artifacts.tar.gz \
+            org/silverpeas/silverpeas-project)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version of the parent POM: '${version:-unchanged}'"
+
+      - name: Pass the artifacts of the parent POM to the build
+        if: steps.parent.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-maven-artifacts
+          path: upstream/maven-artifacts.tar.gz
+          retention-days: 1
+          compression-level: 0
+
   build:
+    needs: upstream
     runs-on: ubuntu-latest
     timeout-minutes: 360
     container:
@@ -43,6 +84,7 @@ jobs:
       MAVEN_ARGS: --batch-mode --no-transfer-progress --settings /home/silverbuild/.m2/settings.xml
       # Maven takes the home directory of the user (root) from the system, not from HOME
       MAVEN_LOCAL_REPOSITORY: /root/.m2/repository
+      PARENT_VERSION: ${{ needs.upstream.outputs.parent-version }}
     outputs:
       key: ${{ steps.version.outputs.key }}
       published: ${{ steps.publish.outcome == 'success' }}
@@ -64,6 +106,20 @@ jobs:
           path: ${{ env.MAVEN_LOCAL_REPOSITORY }}
           key: ${{ steps.cache-key.outputs.key }}
           restore-keys: maven-
+
+      - name: Get the artifacts of the parent POM
+        if: env.PARENT_VERSION != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-maven-artifacts
+          path: ${{ runner.temp }}/upstream
+
+      - name: Install the artifacts of the parent POM
+        if: env.PARENT_VERSION != ''
+        run: |
+          mkdir -p "$MAVEN_LOCAL_REPOSITORY"
+          tar -xzf "$RUNNER_TEMP/upstream/maven-artifacts.tar.gz" -C "$MAVEN_LOCAL_REPOSITORY"
+          sed -i "/<parent>/,/<\/parent>/ s|<version>[^<]*</version>|<version>$PARENT_VERSION</version>|" pom.xml
 
       - name: Compute the version of the artifacts
         id: version
@@ -109,7 +165,9 @@ jobs:
         if: steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: .github/ci/pack-maven-artifacts.sh "$VERSION" maven-artifacts.tar.gz
+        run: |
+          .github/ci/pack-maven-artifacts.sh "$VERSION" maven-artifacts.tar.gz \
+            ${PARENT_VERSION:+"$PARENT_VERSION"}
 
       - name: Publish the artifacts for the dependent projects
         id: publish
@@ -141,7 +199,9 @@ jobs:
         if: always() && steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: find "$MAVEN_LOCAL_REPOSITORY/org/silverpeas" -type d -name "$VERSION" -prune -exec rm -rf {} +
+        run: |
+          find "$MAVEN_LOCAL_REPOSITORY/org/silverpeas" -type d \
+            \( -name "$VERSION" -o -name "${PARENT_VERSION:-$VERSION}" \) -prune -exec rm -rf {} +
 
   rerun-downstream:
     needs: build
