@@ -29,7 +29,9 @@ import org.silverpeas.core.admin.component.PersonalComponentRegistry;
 import org.silverpeas.core.admin.component.WAComponentRegistry;
 import org.silverpeas.core.initialization.Initialization;
 import org.silverpeas.core.initialization.SilverpeasServiceInitialization;
+import org.silverpeas.core.process.annotation.AbstractDummyHandledFileConverter;
 import org.silverpeas.core.subscription.service.AbstractResourceSubscriptionService;
+import org.silverpeas.core.webapi.viewer.RegisteredResourceViewProvider;
 
 import java.util.function.Predicate;
 
@@ -40,7 +42,11 @@ import java.util.function.Predicate;
  * <ul>
  *   <li>the registries of the applications and of the personal components, loaded from the
  *   descriptors in {@code SILVERPEAS_HOME/xmlcomponents};</li>
- *   <li>the subscription services, by which the subscribers to a resource are found.</li>
+ *   <li>the subscription services, by which the subscribers to a resource are found;</li>
+ *   <li>the providers of the resources to view, by which the viewer web services find the
+ *   documents to view;</li>
+ *   <li>the converters of the documents into the dummy files with which the creation, the copy
+ *   or the move of attachments is simulated before being done.</li>
  * </ul>
  *
  * @author mmoquillon
@@ -49,7 +55,9 @@ public class SilverpeasInitializations implements ServletContextListener {
 
   private static final Predicate<Initialization> REQUIRED_BY_TESTS =
       i -> i instanceof WAComponentRegistry || i instanceof PersonalComponentRegistry ||
-          i instanceof AbstractResourceSubscriptionService;
+          i instanceof AbstractResourceSubscriptionService ||
+          i instanceof RegisteredResourceViewProvider ||
+          i instanceof AbstractDummyHandledFileConverter;
 
   @Override
   public void contextInitialized(ServletContextEvent event) {

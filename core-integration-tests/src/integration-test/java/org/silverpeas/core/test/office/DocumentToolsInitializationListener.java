@@ -29,23 +29,27 @@ import jakarta.servlet.ServletContextListener;
 import org.silverpeas.core.initialization.Initialization;
 import org.silverpeas.core.initialization.SilverpeasServiceInitialization;
 
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * In order to initialize the services around the office document, this listener MUST be defined
- * into the web.xml of the archive built of an integration test with arquillian + Wildfly.
+ * Initializes, once for the whole suite, the services wrapping the external tools used to convert
+ * and to render documents: the office suite, ImageMagick, pdf2swf and pdf2json. They are released
+ * when the suite is undeployed. The tests must not release them themselves, as they are shared by
+ * all the tests of the suite.
  * <p>
- * At server starting, when the context of the integration is initialized, each implementation of
- * {@link Initialization} interface that the class name contains the keyword "OfficeService" is
- * performed.
+ * This listener is declared in the web.xml of the archive deployed for the integration tests.
  * </p>
- *
- * @author silveryocha
  */
-public class OfficeServiceInitializationListener implements ServletContextListener {
+public class DocumentToolsInitializationListener implements ServletContextListener {
 
-  private static final Predicate<Initialization> FILTER =
-      i -> i.getClass().getSimpleName().contains("OfficeService");
+  private static final Set<String> DOCUMENT_TOOLS =
+      Set.of("Im4javaManager", "SwfToolManager", "JsonPdfToolManager");
+
+  private static final Predicate<Initialization> FILTER = i -> {
+    String name = i.getClass().getSimpleName();
+    return name.contains("OfficeService") || DOCUMENT_TOOLS.stream().anyMatch(name::startsWith);
+  };
 
   @Override
   public void contextInitialized(final ServletContextEvent sce) {

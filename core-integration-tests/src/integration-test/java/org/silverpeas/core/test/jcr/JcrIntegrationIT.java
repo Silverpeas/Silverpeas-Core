@@ -27,12 +27,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.silverpeas.core.cache.service.CacheAccessorProvider;
-import org.silverpeas.core.contribution.attachment.process.SimpleDocumentDummyHandledFileConverter;
 import org.silverpeas.core.contribution.attachment.repository.JcrContext;
 import org.silverpeas.core.contribution.attachment.util.AttachmentSettings;
 import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.data.ModifiesData;
-import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.kernel.test.extension.SettingBundleStub;
 
 /**
@@ -58,7 +56,6 @@ public abstract class JcrIntegrationIT {
   @BeforeEach
   void setup() throws Exception {
     CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
-    ServiceProvider.getService(SimpleDocumentDummyHandledFileConverter.class).init();
     // created in the container: the settings of the attachments require CDI
     attachmentSettings = new SettingBundleStub(AttachmentSettings.class, "settings");
     attachmentSettings.beforeEach(null);

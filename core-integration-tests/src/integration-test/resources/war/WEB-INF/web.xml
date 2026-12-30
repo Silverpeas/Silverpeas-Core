@@ -42,7 +42,7 @@
     <listener-class>org.silverpeas.core.test.integration.SilverpeasInitializations</listener-class>
   </listener>
   <listener>
-    <listener-class>org.silverpeas.core.test.office.OfficeServiceInitializationListener</listener-class>
+    <listener-class>org.silverpeas.core.test.office.DocumentToolsInitializationListener</listener-class>
   </listener>
   <!-- stops the LDAP server embedded for the tests on the LDAP domains, if started -->
   <listener>

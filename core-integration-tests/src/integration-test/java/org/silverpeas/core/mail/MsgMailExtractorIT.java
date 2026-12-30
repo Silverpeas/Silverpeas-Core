@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.converter.DocumentFormatConverterProvider;
 import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.MavenBuild;
-import org.silverpeas.core.test.office.OfficeServiceInitializationListener;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.kernel.util.StringUtil;
 
