@@ -99,6 +99,7 @@ public class JavascriptPluginInclusion {
   private static final String STYLESHEET_PATH = getApplicationURL() + "/util/styleSheets/";
   private static final String FP_VIEWER_BASE = getApplicationURL() + "/media/jsp/fp";
   private static final String PDF_VIEWER_BASE = getApplicationURL() + "/media/jsp/pdf";
+  private static final String YUI_PATH_PART = "/util/yui/";
   private static final String JQUERY_PATH = JAVASCRIPT_PATH + "jquery/";
   private static final String JQUERY_CSS_PATH = STYLESHEET_PATH + "jquery/";
   static final String JQUERY_JS = "jquery-3.7.1.min.js";
@@ -798,6 +799,21 @@ public class JavascriptPluginInclusion {
   }
 
   /**
+   * Includes the scripts of the YUI menu, in the order of their dependencies. The operation menu of
+   * the pages is built with them. They have to be evaluated only once in a page: a second evaluation
+   * redefines the classes of YUI and then no more item can be added to a menu already created.
+   * @param xhtml the container of the HTML elements to which the scripts are added.
+   * @return the container itself.
+   */
+  static ElementContainer includeYuiMenu(final ElementContainer xhtml) {
+    final String yuiPath = getApplicationURL() + YUI_PATH_PART;
+    xhtml.addElement(script(yuiPath + "yahoo-dom-event/yahoo-dom-event.js"));
+    xhtml.addElement(script(yuiPath + "container/container_core-min.js"));
+    xhtml.addElement(script(yuiPath + "menu/menu-min.js"));
+    return xhtml;
+  }
+
+  /**
    * Includes the scripts of the operation menu of the attached files (a YUI menu whose state is
    * kept in a cookie). The attachment pane includes them itself, but when it is inserted by
    * AngularJS into a page, jQuery would fetch them synchronously if they weren't already in the
@@ -806,7 +822,7 @@ public class JavascriptPluginInclusion {
    * @return the container itself.
    */
   public static ElementContainer includeAttachmentOperationMenu(final ElementContainer xhtml) {
-    final String yuiPath = getApplicationURL() + "/util/yui/";
+    final String yuiPath = getApplicationURL() + YUI_PATH_PART;
     xhtml.addElement(script(yuiPath + "yahoo-dom-event/yahoo-dom-event.js"));
     xhtml.addElement(script(yuiPath + "container/container_core-min.js"));
     xhtml.addElement(script(yuiPath + "animation/animation-min.js"));
@@ -1114,10 +1130,9 @@ public class JavascriptPluginInclusion {
     if (chatSettings.isScreencastEnabled()) {
       xhtml.addElement(script(chatDir + "converse-plugins/screencast.min.js"));
     }
-    final Element link = link(converseDir + "converse.min.css");
-    if (link instanceof link) {
-      ((link) link).setMedia("screen");
-      xhtml.addElement(link);
+    if (link(converseDir + "converse.min.css") instanceof link css) {
+      css.setMedia("screen");
+      xhtml.addElement(css);
     }
     xhtml.addElement(script(chatDir + "js/silverpeas-converse.js"));
     xhtml.addElement(link(chatDir + "css/silverchat.css"));

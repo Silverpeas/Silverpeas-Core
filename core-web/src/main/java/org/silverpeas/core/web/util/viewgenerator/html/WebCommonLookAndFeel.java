@@ -47,7 +47,6 @@ import jakarta.servlet.http.HttpSession;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import static java.util.Collections.emptyList;
 import static java.util.Optional.ofNullable;
@@ -64,6 +63,7 @@ class WebCommonLookAndFeel {
   public static final String LOOK_CONTEXT_MANAGER_CALLBACK_ONLY_ATTR = "lookContextManagerCallbackOnly";
   public static final String NO_LOOK_CONTEXT_MANAGER_CALLBACK_ATTR = "noLookContextManagerCallback";
 
+  private static final String JAVASCRIPT_PATH_PART = "/util/javaScript/";
   private static final String SILVERPEAS_JS = "silverpeas.js";
   private static final String STANDARD_CSS = "/util/styleSheets/silverpeas-main.css";
   private static final String STR_NEW_LINE = "\n";
@@ -176,13 +176,13 @@ class WebCommonLookAndFeel {
     // append specific CSS of current component*
     specificComponentCSS.ifPresent(code::append);
     code.append(includePolyfills(new ElementContainer())).append(STR_NEW_LINE);
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/mousetrap.min.js"));
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/mousetrap-global-bind.min.js"));
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/mousetrap-pause.min.js"));
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART + "mousetrap.min.js"));
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART + "mousetrap-global-bind.min.js"));
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART + "mousetrap-pause.min.js"));
 
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/" +
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART +
         GraphicElementFactory.MOMENT_JS));
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/" +
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART +
         GraphicElementFactory.MOMENT_TIMEZONE_JS));
 
     // append javascript
@@ -201,10 +201,10 @@ class WebCommonLookAndFeel {
     code.append(addGlobalJSVariable(controller))
         .append("</script>\n");
 
-    code.append(getJavaScriptTagWithVersion(contextPath + "/util/javaScript/" + SILVERPEAS_JS));
+    code.append(getJavaScriptTagWithVersion(contextPath + JAVASCRIPT_PATH_PART + SILVERPEAS_JS));
     code.append(includeJQuery(new ElementContainer())).append(STR_NEW_LINE);
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/silverpeas-i18n.js"));
-    code.append(getJavaScriptTag(contextPath + "/util/javaScript/jquery/jquery.cookie.js"));
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART + "silverpeas-i18n.js"));
+    code.append(getJavaScriptTag(contextPath + JAVASCRIPT_PATH_PART + "jquery/jquery.cookie.js"));
 
     code.append(includeChat(new ElementContainer())).append(STR_NEW_LINE);
 
@@ -268,7 +268,7 @@ class WebCommonLookAndFeel {
     if (StringUtil.isDefined(spaceId)) {
       spacePathIds = OrganizationController.get().getPathToSpace(spaceId).stream()
           .map(SpaceInstLight::getId)
-          .collect(Collectors.toList());
+          .toList();
       final SilverpeasLook silverpeasLook = getSilverpeasLook();
       look = defaultStringIfNotDefined(silverpeasLook.getSpaceLook(spaceId), defaultLook);
       css = ofNullable(silverpeasLook.getCSSOfSpace(spaceId)).map(JavascriptPluginInclusion::normalizeWebResourceUrl).orElse(null);
@@ -422,9 +422,7 @@ class WebCommonLookAndFeel {
     code.append("    visibility:hidden;\n");
     code.append("    }\n");
     code.append("</style>\n");
-    code.append(getJavaScriptTag(contextPath + "/util/yui/yahoo-dom-event/yahoo-dom-event.js"));
-    code.append(getJavaScriptTag(contextPath + "/util/yui/container/container_core-min.js"));
-    code.append(getJavaScriptTag(contextPath + "/util/yui/menu/menu-min.js"));
+    code.append(includeYuiMenu(new ElementContainer())).append(STR_NEW_LINE);
     return code.toString();
   }
 

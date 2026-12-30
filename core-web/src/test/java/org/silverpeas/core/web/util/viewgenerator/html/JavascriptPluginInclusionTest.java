@@ -135,6 +135,36 @@ class JavascriptPluginInclusionTest {
         "/util/yui/menu/assets/menu"));
   }
 
+  @Test
+  void includeYuiMenuLoadsItsScriptsInTheOrderOfTheirDependencies() {
+    generalSettings.put("web.resource.js.get.minified.enabled", "false");
+
+    String html = JavascriptPluginInclusion.includeYuiMenu(new ElementContainer()).toString();
+
+    assertThat(html, stringContainsInOrder("/util/yui/yahoo-dom-event/yahoo-dom-event",
+        "/util/yui/container/container_core-min", "/util/yui/menu/menu-min"));
+  }
+
+  /**
+   * The header of the pages includes the YUI menu to build their operation menu. The attachment
+   * plugin, included later in the page, mustn't include it again: its classes would be redefined
+   * and, according to the speed of the browser, the operation menu of Kmelia couldn't be filled.
+   */
+  @Test
+  void includeAttachmentOperationMenuDoesNotLoadAgainTheYuiMenuOfThePageHeader() {
+    generalSettings.put("web.resource.js.get.minified.enabled", "false");
+
+    JavascriptPluginInclusion.includeYuiMenu(new ElementContainer());
+    String html =
+        JavascriptPluginInclusion.includeAttachmentOperationMenu(new ElementContainer()).toString();
+
+    assertThat(html, not(containsString("yahoo-dom-event")));
+    assertThat(html, not(containsString("container_core-min")));
+    assertThat(html, not(containsString("menu-min")));
+    assertThat(html, containsString("/util/yui/animation/animation-min"));
+    assertThat(html, containsString("/util/javaScript/jquery/jquery.cookie"));
+  }
+
   /**
    * Flot and its plugins are bundled as patched official sources (minified by the build) so that
    * they don't use the jQuery API deprecated or removed by jQuery 3 and 4.
