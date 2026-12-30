@@ -26,6 +26,7 @@ package org.silverpeas.core.contribution.attachment.repository;
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import org.apache.commons.io.FileUtils;
+import org.silverpeas.core.document.text.PdfOcrCache;
 import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.annotation.Repository;
 import org.silverpeas.core.i18n.I18n;
@@ -77,6 +78,8 @@ public class DocumentRepository {
 
   private static final String SIMPLE_DOCUMENT_ALIAS = "SimpleDocuments";
 
+  @Inject
+  private PdfOcrCache pdfOcrCache;
   @Inject
   private I18n i18n;
 
@@ -1284,6 +1287,7 @@ public class DocumentRepository {
       String[] children = parentFile.list();
       if (parentFile.isDirectory() && children != null && children.length > 0) {
         FileUtils.deleteQuietly(parentFile);
+        pdfOcrCache.invalidate(parentFile.toPath());
         FileUtils.forceMkdir(parentFile);
       }
     }
@@ -1326,6 +1330,7 @@ public class DocumentRepository {
     if (documentDirectory.exists() && documentDirectory.isDirectory()) {
       FileUtils.deleteQuietly(documentDirectory);
     }
+    pdfOcrCache.invalidate(documentDirectory.toPath());
   }
 
   public void copyMultilangContent(SimpleDocument origin, SimpleDocument copy) throws IOException {
@@ -1373,6 +1378,7 @@ public class DocumentRepository {
     }
     if (!source.equals(target)) {
       FileUtils.moveDirectory(source, target);
+      pdfOcrCache.move(source.toPath(), target.toPath());
       FileUtil.deleteEmptyDir(source.getParentFile());
     }
   }
@@ -1388,6 +1394,7 @@ public class DocumentRepository {
     }
     if (!source.equals(target)) {
       FileUtils.moveDirectory(source, target);
+      pdfOcrCache.move(source.toPath(), target.toPath());
       FileUtil.deleteEmptyDir(source.getParentFile());
     }
   }

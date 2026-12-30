@@ -24,13 +24,14 @@
 package org.silverpeas.core.index.indexing.parser.tika;
 
 import org.apache.tika.Tika;
+import org.silverpeas.core.document.text.DocumentTextExtractionService;
 import org.silverpeas.core.annotation.Bean;
 import org.silverpeas.kernel.annotation.Technical;
 import org.silverpeas.core.index.indexing.parser.DefaultParser;
 import org.silverpeas.core.index.indexing.parser.Parser;
 import org.silverpeas.kernel.util.StringUtil;
 
-import jakarta.annotation.PostConstruct;
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.io.File;
 import java.io.IOException;
@@ -49,20 +50,30 @@ import static org.silverpeas.core.index.indexing.IndexingLogger.indexingLogger;
 @DefaultParser
 public class TikaParser implements Parser {
 
-  private Tika tika;
+  private final Tika tika = new Tika();
+  private final DocumentTextExtractionService extraction;
 
-  @PostConstruct
-  void initTika() {
-    tika = new Tika();
+  @Inject
+  public TikaParser(DocumentTextExtractionService extraction) {
+    this.extraction = extraction;
   }
 
   @Override
   public Context getContext(String path, String encoding, String mimeType) {
+    return getIndexingContext(path, encoding, mimeType, null);
+  }
+
+  @Override
+  public Context getIndexingContext(String path, String encoding, String mimeType, String key) {
     final org.apache.tika.metadata.Metadata metadata = new org.apache.tika.metadata.Metadata();
     if (StringUtil.isDefined(mimeType)) {
       metadata.set(CONTENT_TYPE, mimeType);
     }
     try {
+      if ("application/pdf".equalsIgnoreCase(String.valueOf(mimeType).split(";", 2)[0].trim())) {
+        Reader reader = extraction.read(new File(path), metadata, key);
+        return new Context(reader, new TikaMetadata(metadata));
+      }
       // open a reader that can be passed into the parsing context for further treatment(s)
       Reader reader = tika.parse(new File(path), metadata);
       return new Context(reader, new TikaMetadata(metadata));

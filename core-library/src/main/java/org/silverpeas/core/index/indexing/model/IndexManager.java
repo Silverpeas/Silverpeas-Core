@@ -289,12 +289,12 @@ public class IndexManager {
    * @param file a file description
    * @return the optional {@link Reader} specific of the file described by the file description
    */
-  private Optional<Reader> getReader(FileDescription file) {
+  private Optional<Reader> getReader(FileDescription file, String key) {
     final String filePath = file.getPath();
     return ofNullable(file.getFormat())
         .map(f -> hasMimetypeToBeIgnored(filePath, f) ? null : f)
         .flatMap(parserManager::getParser)
-        .map(p -> p.getContext(filePath, file.getEncoding(), file.getFormat()))
+        .map(p -> p.getIndexingContext(filePath, file.getEncoding(), file.getFormat(), key))
         .filter(c -> c.getMetadata().getValue("Content-Type")
             .map(t -> hasMimetypeToBeIgnored(filePath, t))
             .filter(Boolean.TRUE::equals)
@@ -627,7 +627,7 @@ public class IndexManager {
       return;
     }
     try {
-      getReader(fileDescription).ifPresent(r -> {
+      getReader(fileDescription, doc.get(KEY)).ifPresent(r -> {
         final Field field = new Field(getFieldName(CONTENT, fileDescription.getLang()), r,
             TextField.TYPE_NOT_STORED);
         doc.add(field);

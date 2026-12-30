@@ -331,7 +331,12 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <skipTests>false</skipTests>
-          <argLine>-Xmx512m</argLine>
+          <!-- Let TestSystemWrapper resolve test descriptors, even on a Silverpeas server.
+               ResourceBundle reads the default locale at JVM startup. -->
+          <excludedEnvironmentVariables>
+            <excludedEnvironmentVariable>SILVERPEAS_HOME</excludedEnvironmentVariable>
+          </excludedEnvironmentVariables>
+          <argLine>-Xmx512m -Duser.language=fr -Duser.country=FR</argLine>
           <systemProperties>
             <property>
               <name>java.awt.headless</name>
