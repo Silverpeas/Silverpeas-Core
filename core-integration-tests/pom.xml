@@ -44,6 +44,8 @@
   <properties>
     <!-- where the libraries of the WAR deployed for the integration tests are gathered -->
     <it.war.libs>${project.build.directory}/it-war-libs</it.war.libs>
+    <!-- where the dependency plugin marks the artifacts it has unpacked -->
+    <it.markers>${project.build.directory}/dependency-markers</it.markers>
     <maven.install.skip>true</maven.install.skip>
     <maven.deploy.skip>true</maven.deploy.skip>
     <!-- the tests, in src/test, are compiled and run only with the integration-test profile -->
@@ -303,6 +305,10 @@
                   <goal>unpack-dependencies</goal>
                 </goals>
                 <configuration>
+                  <!-- its own markers of the unpacked artifacts: the configurations are unpacked
+                       by two executions, and the markers of the first one would make the second
+                       one skip the releases (as the versions built by the CI) -->
+                  <markersDirectory>${it.markers}/unpack-database-scripts</markersDirectory>
                   <includeScope>test</includeScope>
                   <includeArtifactIds>silverpeas-core-configuration</includeArtifactIds>
                   <includes>migrations/modules/**,migrations/db/h2/**</includes>
@@ -320,6 +326,10 @@
                   <goal>unpack-dependencies</goal>
                 </goals>
                 <configuration>
+                  <!-- its own markers of the unpacked artifacts: the configurations are unpacked
+                       by two executions, and the markers of the first one would make the second
+                       one skip the releases (as the versions built by the CI) -->
+                  <markersDirectory>${it.markers}/unpack-production-configuration</markersDirectory>
                   <includeScope>test</includeScope>
                   <includeArtifactIds>silverpeas-core-configuration</includeArtifactIds>
                   <includes>properties/**,resources/StringTemplates/**</includes>
