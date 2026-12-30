@@ -34,7 +34,6 @@ import org.silverpeas.core.contribution.attachment.model.SimpleDocumentPK;
 import org.silverpeas.core.io.media.image.option.DimensionOption;
 import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.MavenBuild;
-import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.ImageUtil;
 import org.silverpeas.core.util.file.FileRepositoryManager;
 import org.silverpeas.core.viewer.model.Preview;
@@ -65,9 +64,6 @@ import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
  */
 @IntegrationTest
 public abstract class AbstractViewerIT {
-
-  public static final String CONVERSION_DURATION_FILE_NAME = "CONVERSION_DURATION";
-  public static final String DOCUMENT_VIEW_FILE_NAME = "DOCUMENT_VIEW";
 
   private static final String DOC_ID = "doc-id";
   private static final String DOC_TYPE = "doc-type";
@@ -148,24 +144,8 @@ public abstract class AbstractViewerIT {
     return false;
   }
 
-  void saveInTemporaryPath(String simpleFileName, String value) throws Exception {
-    FileUtils.writeStringToFile(new File(getTemporaryPath(), simpleFileName), value,
-        Charsets.UTF_8);
-  }
 
-  String readAndRemoveFromTemporaryPath(String simpleFileName) throws Exception {
-    File fileToReadAndRemove = new File(getTemporaryPath(), simpleFileName);
-    try {
-      return FileUtils.readFileToString(fileToReadAndRemove, Charsets.UTF_8);
-    } finally {
-      FileUtils.deleteQuietly(fileToReadAndRemove);
-    }
-  }
 
-  @SuppressWarnings("SameParameterValue")
-  Long readAndRemoveFromTemporaryPathAsLong(String simpleFileName) throws Exception {
-    return Long.valueOf(readAndRemoveFromTemporaryPath(simpleFileName));
-  }
 
   ViewerContext createViewerContext(final String originalFileName, final File originalSourceFile) {
     return new ViewerContext(DOC_ID, DOC_TYPE, originalFileName, originalSourceFile, LANG);

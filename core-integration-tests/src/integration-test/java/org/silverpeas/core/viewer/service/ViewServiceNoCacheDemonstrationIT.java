@@ -23,23 +23,25 @@
  */
 package org.silverpeas.core.viewer.service;
 
-import org.apache.commons.lang3.time.DurationFormatUtils;
-import org.junit.jupiter.api.AfterEach;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.silverpeas.kernel.SilverpeasRuntimeException;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
-import org.silverpeas.core.util.SerializationUtil;
 import org.silverpeas.core.viewer.model.DocumentView;
 
-import jakarta.inject.Inject;
+import java.io.File;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Logger;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
+/**
+ * Demonstrates the viewer without its cache: a document viewed twice is converted twice, each
+ * view having its own generated files. The demonstration relies on the generated files and not
+ * on the conversion durations, which depend on the load of the machine and on the conversion
+ * tools, started once for all the tests.
+ */
 class ViewServiceNoCacheDemonstrationIT extends AbstractViewerIT {
 
   @Inject
@@ -51,67 +53,25 @@ class ViewServiceNoCacheDemonstrationIT extends AbstractViewerIT {
   }
 
   @Test
-  void demonstrateCache() throws Exception {
-    firstStep();
-    secondStep();
-  }
-
-  @Test
-  void firstStep() {
-    final Thread thread = new Thread(() -> {
-      try {
-        if (canPerformViewConversionTest()) {
-          SimpleDocument document = getSimpleDocumentNamed("file.odt");
-          long start = System.currentTimeMillis();
-          DocumentView documentView = viewService.getDocumentView(ViewerContext.from(document));
-          assertDocumentView(documentView, 1);
-          long end = System.currentTimeMillis();
-          long conversionDuration = end - start;
-          Logger.getAnonymousLogger().info("Conversion duration without cache in " +
-              DurationFormatUtils.formatDurationHMS(conversionDuration));
-          assertThat(conversionDuration, greaterThan(250L));
-          saveInTemporaryPath(CONVERSION_DURATION_FILE_NAME, String.valueOf(conversionDuration));
-          saveInTemporaryPath(DOCUMENT_VIEW_FILE_NAME,
-              SerializationUtil.serializeAsString(documentView));
-        }
-      } catch (Exception e) {
-        throw new SilverpeasRuntimeException(e);
-      }
-    });
-    thread.start();
-    try {
-      thread.join(60000);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-    }
-  }
-
-  private void secondStep() throws Exception {
+  void demonstrateNoCache() {
     if (canPerformViewConversionTest()) {
-      readAndRemoveFromTemporaryPathAsLong(CONVERSION_DURATION_FILE_NAME);
-      DocumentView documentViewFromBefore = SerializationUtil
-          .deserializeFromString(readAndRemoveFromTemporaryPath(DOCUMENT_VIEW_FILE_NAME));
-      awaitUntil(1001, TimeUnit.MILLISECONDS);
       SimpleDocument document = getSimpleDocumentNamed("file.odt");
-      long start = System.currentTimeMillis();
-      final DocumentView view = viewService.getDocumentView(ViewerContext.from(document));
-      assertDocumentView(view, 2);
-      long end = System.currentTimeMillis();
-      long fromCacheDuration = end - start;
-      Logger.getAnonymousLogger().info("(Again) Conversion duration without cache in " +
-          DurationFormatUtils.formatDurationHMS(fromCacheDuration));
-      assertThat(fromCacheDuration, greaterThan(250L));
+      DocumentView firstView = viewService.getDocumentView(ViewerContext.from(document));
+      assertDocumentView(firstView, 1);
 
-      assertThat(view, not(sameInstance(documentViewFromBefore)));
+      // the files generated again are then more recent
+      awaitUntil(1001, TimeUnit.MILLISECONDS);
+      DocumentView secondView = viewService.getDocumentView(ViewerContext.from(document));
+      assertDocumentView(secondView, 2);
 
-      assertThat(view.getPhysicalFile().getParentFile().getName(),
-          not(is(documentViewFromBefore.getPhysicalFile().getParentFile().getName())));
-
-      assertThat(view.getPhysicalFile().getParentFile().lastModified(),
-          greaterThan(documentViewFromBefore.getPhysicalFile().getParentFile().lastModified()));
-
-      assertThat(view.getPhysicalFile().lastModified(),
-          greaterThan(documentViewFromBefore.getPhysicalFile().lastModified()));
+      File firstFile = firstView.getPhysicalFile();
+      File secondFile = secondView.getPhysicalFile();
+      assertThat(secondView, not(sameInstance(firstView)));
+      assertThat(secondFile.getParentFile().getName(),
+          not(is(firstFile.getParentFile().getName())));
+      assertThat(secondFile.getParentFile().lastModified(),
+          greaterThan(firstFile.getParentFile().lastModified()));
+      assertThat(secondFile.lastModified(), greaterThan(firstFile.lastModified()));
     }
   }
 
