@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     container:
-      image: silverpeas/silverbuild:latest
+      image: silverpeas/silverbuild:7.0-jee11
       # the workspace mounted by the runner isn't writable by the silverbuild user of the image
       options: --user root
     env:
