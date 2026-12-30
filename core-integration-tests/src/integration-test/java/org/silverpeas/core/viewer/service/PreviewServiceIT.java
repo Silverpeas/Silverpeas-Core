@@ -23,9 +23,9 @@
  */
 package org.silverpeas.core.viewer.service;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.io.media.image.option.DimensionOption;
 import org.silverpeas.core.viewer.model.Preview;
 
@@ -34,151 +34,139 @@ import jakarta.inject.Inject;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-public class PreviewServiceWithoutSwfRenderIT extends AbstractViewerIT {
+class PreviewServiceIT extends AbstractViewerIT {
 
   @Inject
   private PreviewService previewService;
 
-  @Before
-  public void setup() {
-    clearTemporaryPath();
-    boolean isOk = getTemporaryPath().mkdirs();
-    assertThat(isOk, is(true));
-  }
-
-  @After
-  public void tearDown() {
-    clearTemporaryPath();
-  }
-
   @Test
-  public void previewOdtFile() {
+  void previewOdtFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.odt", getDocumentNamed("file.odt")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewOdtFileFromSimpleDocument() {
+  void previewOdtFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.odt")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewDocFile() {
+  void previewDocFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.doc", getDocumentNamed("file.doc")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewDocFileFromSimpleDocument() {
+  void previewDocFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.doc")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewDocxFile() {
+  void previewDocxFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.docx", getDocumentNamed("file.docx")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewDocxFileFromSimpleDocument() {
+  void previewDocxFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.docx")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewDocxFileWithSpecialChars() {
+  void previewDocxFileWithSpecialChars() {
     final Preview preview = previewService
         .getPreview(createViewerContext("file ' - '' .docx", getDocumentNamed("file ' - '' .docx")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewDocxFileWithSpecialCharsFromSimpleDocument() {
+  void previewDocxFileWithSpecialCharsFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file ' - '' .docx")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewOdpFile() {
+  void previewOdpFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.odp", getDocumentNamed("file.odp")));
     assertPptDocumentPreview(preview);
   }
 
   @Test
-  public void previewOdpFileFromSimpleDocument() {
+  void previewOdpFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.odp")));
     assertPptDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewPptFile() {
+  void previewPptFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.ppt", getDocumentNamed("file.ppt")));
     assertPptDocumentPreview(preview);
   }
 
   @Test
-  public void previewPptFileFromSimpleDocument() {
+  void previewPptFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.ppt")));
     assertPptDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewPptxFile() {
+  void previewPptxFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.pptx", getDocumentNamed("file.pptx")));
     assertPptDocumentPreview(preview);
   }
 
   @Test
-  public void previewPptxFileFromSimpleDocument() {
+  void previewPptxFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.pptx")));
     assertPptDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewOdsFile() {
+  void previewOdsFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.ods", getDocumentNamed("file.ods")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewOdsFileFromSimpleDocument() {
+  void previewOdsFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.ods")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewXlsFile() {
+  void previewXlsFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.xls", getDocumentNamed("file.xls")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewXlsFileFromSimpleDocument() {
+  void previewXlsFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.xls")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewXlsxFile() {
+  void previewXlsxFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.xlsx", getDocumentNamed("file.xlsx")));
     assertThat(preview, notNullValue());
@@ -186,7 +174,7 @@ public class PreviewServiceWithoutSwfRenderIT extends AbstractViewerIT {
   }
 
   @Test
-  public void previewXlsxFileFromSimpleDocument() {
+  void previewXlsxFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.xlsx")));
     assertThat(preview, notNullValue());
@@ -194,35 +182,35 @@ public class PreviewServiceWithoutSwfRenderIT extends AbstractViewerIT {
   }
 
   @Test
-  public void previewJpgFile() {
+  void previewJpgFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.jpg", getDocumentNamed("file.jpg")));
     assertImageDocumentPreview(preview);
   }
 
   @Test
-  public void previewJpgFileFromSimpleDocument() {
+  void previewJpgFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.jpg")));
     assertImageDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewJpgFileWithSpecialChars() {
+  void previewJpgFileWithSpecialChars() {
     final Preview preview = previewService
         .getPreview(createViewerContext("file ' - '' .jpg", getDocumentNamed("file ' - '' .jpg")));
     assertImageDocumentPreview(preview);
   }
 
   @Test
-  public void previewJpgFileWithSpecialCharsFromSimpleDocument() {
+  void previewJpgFileWithSpecialCharsFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file ' - '' .jpg")));
     assertImageDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewJpegFile() {
+  void previewJpegFile() {
     // The uppercase letter of the following file extension is not a mistake
     final Preview preview =
         previewService.getPreview(createViewerContext("file.jpEg", getDocumentNamed("file.jpEg")));
@@ -230,7 +218,7 @@ public class PreviewServiceWithoutSwfRenderIT extends AbstractViewerIT {
   }
 
   @Test
-  public void previewJpegFileFromSimpleDocument() {
+  void previewJpegFileFromSimpleDocument() {
     // The uppercase letter of the following file extension is not a mistake
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.jpEg")));
@@ -238,28 +226,28 @@ public class PreviewServiceWithoutSwfRenderIT extends AbstractViewerIT {
   }
 
   @Test
-  public void previewPdfFile() {
+  void previewPdfFile() {
     final Preview preview =
         previewService.getPreview(createViewerContext("file.pdf", getDocumentNamed("file.pdf")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewPdfFileFromSimpleDocument() {
+  void previewPdfFileFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file.pdf")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
   }
 
   @Test
-  public void previewPdfFileWithSpecialChars() {
+  void previewPdfFileWithSpecialChars() {
     final Preview preview = previewService
         .getPreview(createViewerContext("file ' - '' .pdf", getDocumentNamed("file ' - '' .pdf")));
     assertOfficeOrPdfDocumentPreview(preview);
   }
 
   @Test
-  public void previewPdfFileWithSpecialCharsFromSimpleDocument() {
+  void previewPdfFileWithSpecialCharsFromSimpleDocument() {
     final Preview preview =
         previewService.getPreview(ViewerContext.from(getSimpleDocumentNamed("file ' - '' .pdf")));
     assertOfficeOrPdfDocumentPreviewWithCacheManagement(preview);
@@ -292,10 +280,12 @@ public class PreviewServiceWithoutSwfRenderIT extends AbstractViewerIT {
   private void assertDocumentPreview(Preview preview, final boolean cacheUsed,
       final DimensionOption... dimensions) {
     assertThat(preview, notNullValue());
-    final int nbFilesAtTempRoot = cacheUsed ? 2 : 1;
+    int nbFilesAtTempRoot = cacheUsed ? 2 : 1;
+
     assertThat(getTemporaryPath().listFiles(), arrayWithSize(nbFilesAtTempRoot));
     assertThat(preview.getPhysicalFile().getParentFile().listFiles(), arrayWithSize(1));
     assertThat(preview.getPhysicalFile().getName(), startsWith("file."));
+
     assertPreviewDimensions(preview, dimensions);
   }
 }

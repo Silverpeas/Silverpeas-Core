@@ -26,49 +26,44 @@ package org.silverpeas.core.viewer.service;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.hamcrest.Matchers;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.silverpeas.core.contribution.attachment.model.SimpleAttachment;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocumentPK;
-import org.silverpeas.core.contribution.converter.openoffice.OpenOfficeService;
-import org.silverpeas.core.initialization.Initialization;
-import org.silverpeas.core.io.media.image.imagemagick.Im4javaManager;
 import org.silverpeas.core.io.media.image.option.DimensionOption;
-import org.silverpeas.core.test.integration.rule.MavenTargetDirectoryRule;
-import org.silverpeas.core.test.util.SilverProperties;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.MavenBuild;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.ImageUtil;
-import org.silverpeas.kernel.bundle.ResourceLocator;
-import org.silverpeas.core.util.ServiceProvider;
-import org.silverpeas.kernel.bundle.SettingBundle;
+import org.silverpeas.core.util.file.FileRepositoryManager;
 import org.silverpeas.core.viewer.model.Preview;
 import org.silverpeas.core.viewer.model.ViewerSettings;
-import org.silverpeas.core.viewer.test.WarBuilder4Viewer;
+import org.silverpeas.kernel.bundle.ResourceLocator;
+import org.silverpeas.kernel.bundle.SettingBundle;
 
 import java.io.File;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.fail;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
 /**
+ * Base class of the integration tests on the viewer. The tools used by the viewer to convert the
+ * documents are initialized once for the whole suite (see
+ * {@link org.silverpeas.core.test.office.DocumentToolsInitializationListener}). Before each test,
+ * the temporary directory is emptied and the viewer is set up with the settings of the tests
+ * ({@code org.silverpeas.viewer.test.viewer}, or another one given by
+ * {@link #setViewerSettings(String)}); after each test, the temporary directory is emptied again
+ * and the viewer gets back its settings.
  * @author Yohann Chastagnier
  */
-@RunWith(Arquillian.class)
+@IntegrationTest
 public abstract class AbstractViewerIT {
 
   public static final String CONVERSION_DURATION_FILE_NAME = "CONVERSION_DURATION";
@@ -77,66 +72,38 @@ public abstract class AbstractViewerIT {
   private static final String DOC_ID = "doc-id";
   private static final String DOC_TYPE = "doc-type";
   private static final String LANG = "fr";
+  private static final String VIEWER_SETTINGS_FIELD = "settings";
 
   static final DimensionOption IMG_PORTRAIT = DimensionOption.widthAndHeight(595, 842);
   static final DimensionOption IMG_LANDSCAPE = DimensionOption.widthAndHeight(612, 792);
 
-  @Rule
-  public MavenTargetDirectoryRule mavenTargetDirectoryRule = new MavenTargetDirectoryRule(this);
+  private SettingBundle originalViewerSettings;
 
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4Viewer.onWarForTestClass(AbstractViewerIT.class).build();
+  @BeforeEach
+  void prepareTheViewer() throws Exception {
+    originalViewerSettings =
+        (SettingBundle) FieldUtils.readStaticField(ViewerSettings.class, VIEWER_SETTINGS_FIELD,
+            true);
+    setViewerSettings("org.silverpeas.viewer.test.viewer");
+    clearTemporaryPath();
+    assertThat(getTemporaryPath().mkdirs(), is(true));
   }
 
-  private static File tempPath;
-  private static File resourceTestDir;
-  private static final List<Class<? extends Initialization>> services =
-      Arrays.asList(Im4javaManager.class, SwfToolManager.class, JsonPdfToolManager.class,
-          OpenOfficeService.class);
-
-  private static void init() {
-    if (tempPath == null) {
-      SilverProperties properties =
-          MavenTargetDirectoryRule.loadPropertiesForTestClass(AbstractViewerIT.class);
-      properties.load("org/silverpeas/general.properties");
-      tempPath = new File(properties.getProperty("tempPath"));
-      resourceTestDir = MavenTargetDirectoryRule.getResourceTestDirFile(properties);
-    }
+  @AfterEach
+  void restoreTheViewer() throws Exception {
+    clearTemporaryPath();
+    getTemporaryPath().mkdirs();
+    FieldUtils.writeStaticField(ViewerSettings.class, VIEWER_SETTINGS_FIELD,
+        originalViewerSettings, true);
   }
 
   protected static File getTemporaryPath() {
-    return tempPath;
+    return new File(FileRepositoryManager.getTemporaryPath());
   }
 
-  private static File getResourceTestDirFile() {
-    return resourceTestDir;
-  }
-
-  @Before
-  public void initCommonServices() throws Exception {
-    init();
-    for (Class<? extends Initialization> service : services) {
-      Initialization serviceToInitialize = ServiceProvider.getService(service);
-      serviceToInitialize.init();
-    }
-  }
-
-  @After
-  public void releaseCommonServices() throws Exception {
-    for (Class<? extends Initialization> service : services) {
-      Initialization serviceToInitialize = ServiceProvider.getService(service);
-      serviceToInitialize.release();
-    }
-  }
-
-  void setViewerSettings(final String viewerSettings) {
+  void setViewerSettings(final String viewerSettings) throws IllegalAccessException {
     SettingBundle settings = ResourceLocator.getSettingBundle(viewerSettings);
-    try {
-      FieldUtils.writeStaticField(ViewerSettings.class, "settings", settings, true);
-    } catch (IllegalAccessException e) {
-      fail(e.getMessage());
-    }
+    FieldUtils.writeStaticField(ViewerSettings.class, VIEWER_SETTINGS_FIELD, settings, true);
   }
 
   protected void clearTemporaryPath() {
@@ -145,7 +112,10 @@ public abstract class AbstractViewerIT {
   }
 
   File getDocumentNamed(final String name) {
-    return FileUtils.getFile(getResourceTestDirFile(), "org/silverpeas/viewer", name);
+    return MavenBuild.getTestResourcesDirectory()
+        .resolve("org/silverpeas/core/viewer")
+        .resolve(name)
+        .toFile();
   }
 
   protected SimpleDocument getSimpleDocumentNamed(final String name) {
@@ -202,10 +172,8 @@ public abstract class AbstractViewerIT {
   }
 
   void assertPreviewDimensions(final Preview preview, final DimensionOption... dimensions) {
-    final List<Integer> widths =
-        Stream.of(dimensions).map(DimensionOption::getWidth).collect(Collectors.toList());
-    final List<Integer> heights =
-        Stream.of(dimensions).map(DimensionOption::getHeight).collect(Collectors.toList());
+    final List<Integer> widths = Stream.of(dimensions).map(DimensionOption::getWidth).toList();
+    final List<Integer> heights = Stream.of(dimensions).map(DimensionOption::getHeight).toList();
     assertThat(widths.stream()
         .anyMatch(w -> Matchers.closeTo(w, 1.0).matches(asDouble(preview.getWidth()))), is(true));
     assertThat(heights.stream()

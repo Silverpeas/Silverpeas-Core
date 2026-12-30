@@ -23,9 +23,9 @@
  */
 package org.silverpeas.core.viewer.service;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.viewer.model.DocumentView;
 
 import jakarta.inject.Inject;
@@ -33,25 +33,13 @@ import jakarta.inject.Inject;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 
-public class ViewServiceIT extends AbstractViewerIT {
+class ViewServiceIT extends AbstractViewerIT {
 
   @Inject
   private ViewService viewService;
 
-  @Before
-  public void setup() {
-    clearTemporaryPath();
-    boolean isOk = getTemporaryPath().mkdirs();
-    assertThat(isOk, is(true));
-  }
-
-  @After
-  public void tearDown() {
-    clearTemporaryPath();
-  }
-
   @Test
-  public void viewOdtFile() {
+  void viewOdtFile() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(createViewerContext("file.pdf", getDocumentNamed("file.odt")));
@@ -60,7 +48,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewOdtFileFromSimpleDocument() {
+  void viewOdtFileFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file.odt")));
@@ -69,7 +57,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPptFile() {
+  void viewPptFile() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(createViewerContext("file.pdf", getDocumentNamed("file.ppt")));
@@ -78,7 +66,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPptFileFromSimpleDocument() {
+  void viewPptFileFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file.ppt")));
@@ -87,7 +75,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFile() {
+  void viewPdfFile() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(createViewerContext("file.pdf", getDocumentNamed("file.pdf")));
@@ -96,7 +84,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileFromSimpleDocument() {
+  void viewPdfFileFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file.pdf")));
@@ -105,7 +93,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpecialChars() {
+  void viewPdfFileWithSpecialChars() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService.getDocumentView(
           createViewerContext("file ' - '' .pdf", getDocumentNamed("file ' - '' .pdf")));
@@ -114,7 +102,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpecialCharsFromSimpleDocument() {
+  void viewPdfFileWithSpecialCharsFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file ' - '' .pdf")));
@@ -123,7 +111,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpaces() {
+  void viewPdfFileWithSpaces() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService.getDocumentView(
           createViewerContext("file with spaces.pdf", getDocumentNamed("file with spaces.pdf")));
@@ -132,7 +120,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpacesFromSimpleDocument() {
+  void viewPdfFileWithSpacesFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file with spaces.pdf")));
@@ -141,7 +129,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithQuotes() {
+  void viewPdfFileWithQuotes() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService.getDocumentView(
           createViewerContext("file_with_'_quotes_'.pdf",
@@ -151,7 +139,7 @@ public class ViewServiceIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithQuotesFromSimpleDocument() {
+  void viewPdfFileWithQuotesFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file_with_'_quotes_'.pdf")));

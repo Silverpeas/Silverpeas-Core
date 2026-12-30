@@ -24,9 +24,9 @@
 package org.silverpeas.core.viewer.service;
 
 import org.apache.commons.lang3.time.DurationFormatUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.kernel.SilverpeasRuntimeException;
 import org.silverpeas.core.contribution.attachment.model.SimpleDocument;
 import org.silverpeas.core.util.SerializationUtil;
@@ -40,40 +40,34 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
-public class ViewServiceCacheDemonstrationIT extends AbstractViewerIT {
+class ViewServiceNoCacheDemonstrationIT extends AbstractViewerIT {
 
   @Inject
   private ViewService viewService;
 
-  @Before
-  public void setup() {
-    clearTemporaryPath();
-    boolean isOk = getTemporaryPath().mkdirs();
-    assertThat(isOk, is(true));
-  }
-
-  @After
-  public void tearDown() {
-    clearTemporaryPath();
+  @BeforeEach
+  void setup() throws Exception {
+    setViewerSettings("org.silverpeas.viewer.test.viewer_without_cache");
   }
 
   @Test
-  public void demonstrateCache() throws Exception {
+  void demonstrateCache() throws Exception {
     firstStep();
     secondStep();
   }
 
-  private void firstStep() {
+  @Test
+  void firstStep() {
     final Thread thread = new Thread(() -> {
       try {
         if (canPerformViewConversionTest()) {
           SimpleDocument document = getSimpleDocumentNamed("file.odt");
           long start = System.currentTimeMillis();
           DocumentView documentView = viewService.getDocumentView(ViewerContext.from(document));
-          assertDocumentView(documentView);
+          assertDocumentView(documentView, 1);
           long end = System.currentTimeMillis();
           long conversionDuration = end - start;
-          Logger.getAnonymousLogger().info("Conversion duration + cache in " +
+          Logger.getAnonymousLogger().info("Conversion duration without cache in " +
               DurationFormatUtils.formatDurationHMS(conversionDuration));
           assertThat(conversionDuration, greaterThan(250L));
           saveInTemporaryPath(CONVERSION_DURATION_FILE_NAME, String.valueOf(conversionDuration));
@@ -94,39 +88,36 @@ public class ViewServiceCacheDemonstrationIT extends AbstractViewerIT {
 
   private void secondStep() throws Exception {
     if (canPerformViewConversionTest()) {
-      awaitUntil(1001, TimeUnit.MILLISECONDS);
-      long conversionDurationFromBefore = readAndRemoveFromTemporaryPathAsLong(
-          CONVERSION_DURATION_FILE_NAME);
-      assertThat(conversionDurationFromBefore, is(greaterThan(0L)));
-      DocumentView documentViewFromBefore = SerializationUtil.deserializeFromString(
-          readAndRemoveFromTemporaryPath(DOCUMENT_VIEW_FILE_NAME));
+      readAndRemoveFromTemporaryPathAsLong(CONVERSION_DURATION_FILE_NAME);
+      DocumentView documentViewFromBefore = SerializationUtil
+          .deserializeFromString(readAndRemoveFromTemporaryPath(DOCUMENT_VIEW_FILE_NAME));
       awaitUntil(1001, TimeUnit.MILLISECONDS);
       SimpleDocument document = getSimpleDocumentNamed("file.odt");
       long start = System.currentTimeMillis();
       final DocumentView view = viewService.getDocumentView(ViewerContext.from(document));
-      assertDocumentView(view);
+      assertDocumentView(view, 2);
       long end = System.currentTimeMillis();
       long fromCacheDuration = end - start;
-      Logger.getAnonymousLogger()
-          .info("From cache in " + DurationFormatUtils.formatDurationHMS(fromCacheDuration));
-      assertThat(fromCacheDuration, lessThan(250L));
+      Logger.getAnonymousLogger().info("(Again) Conversion duration without cache in " +
+          DurationFormatUtils.formatDurationHMS(fromCacheDuration));
+      assertThat(fromCacheDuration, greaterThan(250L));
 
       assertThat(view, not(sameInstance(documentViewFromBefore)));
 
       assertThat(view.getPhysicalFile().getParentFile().getName(),
-          is(documentViewFromBefore.getPhysicalFile().getParentFile().getName()));
+          not(is(documentViewFromBefore.getPhysicalFile().getParentFile().getName())));
 
       assertThat(view.getPhysicalFile().getParentFile().lastModified(),
-          is(documentViewFromBefore.getPhysicalFile().getParentFile().lastModified()));
+          greaterThan(documentViewFromBefore.getPhysicalFile().getParentFile().lastModified()));
 
       assertThat(view.getPhysicalFile().lastModified(),
-          is(documentViewFromBefore.getPhysicalFile().lastModified()));
+          greaterThan(documentViewFromBefore.getPhysicalFile().lastModified()));
     }
   }
 
-  private void assertDocumentView(DocumentView view) {
+  private void assertDocumentView(DocumentView view, final int nbAttemptedFiles) {
     assertThat(view, notNullValue());
-    assertThat(getTemporaryPath().listFiles(), arrayWithSize(2));
+    assertThat(getTemporaryPath().listFiles(), arrayWithSize(nbAttemptedFiles));
     assertThat(view.getPhysicalFile().getParentFile().listFiles(), arrayWithSize(1));
     assertThat(view.getPhysicalFile().getName(), endsWith("file.swf"));
     assertThat(view.getWidth(), is("595"));

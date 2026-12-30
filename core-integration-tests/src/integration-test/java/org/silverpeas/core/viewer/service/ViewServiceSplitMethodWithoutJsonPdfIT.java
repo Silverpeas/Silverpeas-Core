@@ -23,19 +23,18 @@
  */
 package org.silverpeas.core.viewer.service;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.apache.commons.lang3.reflect.FieldUtils;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.viewer.model.DocumentView;
 
 import jakarta.inject.Inject;
-import java.io.File;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.fail;
 
-public class ViewServiceSplitMethodIT extends AbstractViewerIT {
+class ViewServiceSplitMethodWithoutJsonPdfIT extends AbstractViewerIT {
 
   @Inject
   private ViewService viewService;
@@ -43,22 +42,22 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   @Inject
   private JsonPdfToolManager jsonPdfToolManager;
 
-  @Before
-  public void setup() {
-    clearTemporaryPath();
-    boolean isOk = getTemporaryPath().mkdirs();
-    assertThat(isOk, is(true));
+  private boolean jsonPdfActivated;
 
-    setViewerSettings("org.silverpeas.viewer.viewer_with_split");
+  @BeforeEach
+  void setup() throws Exception {
+    setViewerSettings("org.silverpeas.viewer.test.viewer_with_split");
+    jsonPdfActivated = jsonPdfToolManager.isActivated();
+    FieldUtils.writeField(jsonPdfToolManager, "isActivated", false, true);
   }
 
-  @After
-  public void tearDown() {
-    clearTemporaryPath();
+  @AfterEach
+  void restoreJsonPdf() throws Exception {
+    FieldUtils.writeField(jsonPdfToolManager, "isActivated", jsonPdfActivated, true);
   }
 
   @Test
-  public void viewOdtFile() {
+  void viewOdtFileView() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(createViewerContext("file.pdf", getDocumentNamed("file.odt")));
@@ -67,7 +66,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewOdtFileFromSimpleDocument() {
+  void viewOdtFileFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file.odt")));
@@ -76,7 +75,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPptFile() {
+  void viewPptFile() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(createViewerContext("file.pdf", getDocumentNamed("file.ppt")));
@@ -85,7 +84,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPptFileFromSimpleDocument() {
+  void viewPptFileFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file.ppt")));
@@ -94,7 +93,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFile() {
+  void viewPdfFile() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(createViewerContext("file.pdf", getDocumentNamed("file.pdf")));
@@ -103,7 +102,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileFromSimpleDocument() {
+  void viewPdfFileFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view =
           viewService.getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file.pdf")));
@@ -112,7 +111,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpecialChars() {
+  void viewPdfFileWithSpecialChars() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService.getDocumentView(
           createViewerContext("file ' - '' .pdf", getDocumentNamed("file ' - '' .pdf")));
@@ -121,7 +120,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpecialCharsFromSimpleDocument() {
+  void viewPdfFileWithSpecialCharsFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file ' - '' .pdf")));
@@ -130,7 +129,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpaces() {
+  void viewPdfFileWithSpaces() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService.getDocumentView(
           createViewerContext("file with spaces.pdf", getDocumentNamed("file with spaces.pdf")));
@@ -139,7 +138,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithSpacesFromSimpleDocument() {
+  void viewPdfFileWithSpacesFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file with spaces.pdf")));
@@ -148,7 +147,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithQuotes() {
+  void viewPdfFileWithQuotes() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService.getDocumentView(
           createViewerContext("file_with_'_quotes_'.pdf",
@@ -158,7 +157,7 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
   }
 
   @Test
-  public void viewPdfFileWithQuotesFromSimpleDocument() {
+  void viewPdfFileWithQuotesFromSimpleDocument() {
     if (canPerformViewConversionTest()) {
       final DocumentView view = viewService
           .getDocumentView(ViewerContext.from(getSimpleDocumentNamed("file_with_'_quotes_'.pdf")));
@@ -182,34 +181,16 @@ public class ViewServiceSplitMethodIT extends AbstractViewerIT {
     assertDocumentView(view, 595, 842, true);
   }
 
-  @SuppressWarnings("ConstantConditions")
   private void assertDocumentView(DocumentView view, int width, int height,
       final boolean cacheUsed) {
-    boolean jsonProcess = jsonPdfToolManager.isActivated();
     assertThat(view, notNullValue());
     int nbFilesAtTempRoot = cacheUsed ? 2 : 1;
     assertThat(getTemporaryPath().listFiles(), arrayWithSize(nbFilesAtTempRoot));
-    assertThat(view.getPhysicalFile().getName(), endsWith("page.swf"));
+    assertThat(view.getPhysicalFile().getParentFile().listFiles(), arrayWithSize(1));
+    assertThat(view.getPhysicalFile().getName(), endsWith("file.swf"));
     assertThat(view.getWidth(), is(String.valueOf(width)));
     assertThat(view.getHeight(), is(String.valueOf(height)));
-    assertThat(view.isDocumentSplit(), is(true));
-    assertThat(view.areSearchDataComputed(), is(jsonProcess));
-
-    // Files
-    int nbPages = view.getNbPages();
-    File[] files = view.getPhysicalFile().getParentFile().listFiles();
-    int expectedNbTotalFiles = jsonProcess ? (nbPages + 1 + ((nbPages - 1) / 10)) : nbPages;
-    assertThat(files.length, is(expectedNbTotalFiles));
-
-    for (File file : files) {
-      if (file.getName().startsWith("page.swf")) {
-        assertThat(jsonProcess, is(true));
-        assertThat(file.getName().replaceFirst("page[.]swf_[0-9]+[.]js", ""), is(emptyString()));
-      } else if (file.getName().startsWith("page-")) {
-        assertThat(file.getName().replaceFirst("page-[0-9]+.swf", ""), is(emptyString()));
-      } else {
-        fail("File '" + file.getPath() + "' is not expected");
-      }
-    }
+    assertThat(view.isDocumentSplit(), is(false));
+    assertThat(view.areSearchDataComputed(), is(false));
   }
 }

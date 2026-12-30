@@ -24,9 +24,9 @@
 package org.silverpeas.core.viewer.service;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.viewer.model.DocumentView;
 
 import jakarta.annotation.Resource;
@@ -37,11 +37,12 @@ import java.util.List;
 import java.util.concurrent.ConcurrentMap;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.silverpeas.core.test.util.TestRuntime.awaitUntil;
 
-public class ViewServiceConcurrencyDemonstrationIT extends AbstractViewerIT {
+class ViewServiceConcurrencyDemonstrationIT extends AbstractViewerIT {
 
   @Inject
   private ViewService viewService;
@@ -49,21 +50,9 @@ public class ViewServiceConcurrencyDemonstrationIT extends AbstractViewerIT {
   @Resource
   private ManagedThreadFactory managedThreadFactory;
 
-  @Before
-  public void setup() {
-    clearTemporaryPath();
-    boolean isOk = getTemporaryPath().mkdirs();
-    assertThat(isOk, is(true));
-  }
-
-  @After
-  public void tearDown() {
-    clearTemporaryPath();
-  }
-
   @SuppressWarnings("rawtypes")
   @Test
-  public void demonstrateConcurrencyManagement() throws Exception {
+  void demonstrateConcurrencyManagement() throws Exception {
     if (canPerformViewConversionTest()) {
       final List<Throwable> throwables = new ArrayList<>();
 
@@ -97,11 +86,13 @@ public class ViewServiceConcurrencyDemonstrationIT extends AbstractViewerIT {
 
       SubThreadManager.addAndStart(managedThreadFactory.newThread(() -> {
         try {
-          awaitUntil(500, MILLISECONDS);
-
-          // Technical verification
-          assertThat("At this level, the cache has 2 elements", serviceCache.size(), is(2));
-          assertThat(getTemporaryPath().listFiles(), arrayWithSize(2));
+          // Technical verification: while the conversion is running, the cache has 2 elements
+          // and the temporary directory 2 files. The office suite being already started, the
+          // conversion can end quickly: the state is then polled instead of being checked
+          // after a fixed delay.
+          await().atMost(500, MILLISECONDS)
+              .pollInterval(5, MILLISECONDS)
+              .until(() -> serviceCache.size() == 2 && getTemporaryPath().listFiles().length == 2);
 
         } catch (Throwable e) {
           throwables.add(e);
@@ -158,7 +149,7 @@ public class ViewServiceConcurrencyDemonstrationIT extends AbstractViewerIT {
 
   @SuppressWarnings("rawtypes")
   @Test
-  public void demonstrateConcurrencyManagementWithTwoDifferentConversionsAtSameTime()
+  void demonstrateConcurrencyManagementWithTwoDifferentConversionsAtSameTime()
       throws Exception {
     if (canPerformViewConversionTest()) {
       final List<Throwable> throwables = new ArrayList<>();
@@ -211,7 +202,7 @@ public class ViewServiceConcurrencyDemonstrationIT extends AbstractViewerIT {
 
   @SuppressWarnings("rawtypes")
   @Test
-  public void demonstrateConcurrencyManagementWithThreeDifferentConversionsAtSameTime()
+  void demonstrateConcurrencyManagementWithThreeDifferentConversionsAtSameTime()
       throws Exception {
     if (canPerformViewConversionTest()) {
       final List<Throwable> throwables = new ArrayList<>();
