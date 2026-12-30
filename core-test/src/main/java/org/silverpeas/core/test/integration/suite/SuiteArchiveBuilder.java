@@ -32,11 +32,11 @@ import org.jboss.shrinkwrap.api.asset.StringAsset;
 import org.jboss.shrinkwrap.api.importer.ExplodedImporter;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.jboss.shrinkwrap.api.spec.WebArchive;
+import org.silverpeas.core.test.integration.MavenBuild;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -50,8 +50,10 @@ import java.util.stream.Stream;
  * <ul>
  *   <li>the libraries gathered by Maven in the {@code it-war-libs} directory of the build: the
  *   code under test, its runtime dependencies and the test tooling used within the container,
- *   except the libraries provided by WildFly; among them, the classes of core-war, without their
- *   persistence.xml which defines the same persistence unit as the one of the archive;</li>
+ *   except the libraries provided by WildFly; among them, the classes of the WARs (core-war,
+ *   the WARs of the components, ...), published by Maven as jars with the {@code classes}
+ *   classifier, without their persistence.xml which defines the same persistence unit as the one
+ *   of the archive;</li>
  *   <li>the compiled integration tests and their resources, except those used only on the client
  *   side;</li>
  *   <li>the content of the {@code war} resource directory (web.xml, manifest, ...);</li>
@@ -66,7 +68,6 @@ final class SuiteArchiveBuilder {
   private static final String ARCHIVE_NAME = "silverpeas-integration-tests.war";
   private static final String LIBS_DIRECTORY = "it-war-libs";
   private static final String WAR_DIRECTORY = "war";
-  private static final String CLIENT_PACKAGE_PATH = "/org/silverpeas/core/test/integration/suite/";
   private static final Set<String> CLIENT_RESOURCES = Set.of("/arquillian.xml",
       "/META-INF/services/org.jboss.arquillian.core.spi.LoadableExtension");
   /**
@@ -87,7 +88,7 @@ final class SuiteArchiveBuilder {
    * provider of RESTEasy is packaged with Silverpeas, as in core-war.
    */
   private static final List<String> LIBS_NOT_PROVIDED_BY_WILDFLY = List.of("resteasy-html");
-  private static final String WAR_CLASSES_LIB = "silverpeas-core-war-";
+  private static final String WAR_CLASSES_LIB_SUFFIX = "-classes.jar";
   private static final String PERSISTENCE_DESCRIPTOR = "META-INF/persistence.xml";
 
   private final Path testClassesDirectory;
@@ -105,16 +106,10 @@ final class SuiteArchiveBuilder {
    * @return a builder of the archive of the integration tests.
    */
   static SuiteArchiveBuilder fromMavenBuild() {
-    try {
-      Path testClasses = Path.of(SuiteArchiveBuilder.class.getProtectionDomain()
-          .getCodeSource()
-          .getLocation()
-          .toURI());
-      return new SuiteArchiveBuilder(testClasses, testClasses.resolveSibling(LIBS_DIRECTORY));
-    } catch (URISyntaxException e) {
-      throw new IllegalStateException(e);
-    }
+    return new SuiteArchiveBuilder(MavenBuild.getTestResourcesDirectory(),
+        MavenBuild.getBuildDirectory().resolve(LIBS_DIRECTORY));
   }
+
 
   /**
    * Builds the archive.
@@ -125,7 +120,7 @@ final class SuiteArchiveBuilder {
     List<File> libraries = getLibraries();
     WebArchive war = ShrinkWrap.create(WebArchive.class, ARCHIVE_NAME)
         .addAsLibraries(libraries.stream()
-            .filter(f -> !f.getName().startsWith(WAR_CLASSES_LIB))
+            .filter(f -> !isWarClasses(f))
             .toArray(File[]::new))
         .addAsWebInfResource(EmptyAsset.INSTANCE, "beans.xml")
         .addAsResource(new StringAsset(persistenceDescriptor(libraries)),
@@ -138,7 +133,7 @@ final class SuiteArchiveBuilder {
             new StringAsset("org.silverpeas.core.test.integration.TestResourcesLocation"),
             "META-INF/services/org.silverpeas.kernel.SilverpeasResourcesLocation");
     libraries.stream()
-        .filter(f -> f.getName().startsWith(WAR_CLASSES_LIB))
+        .filter(SuiteArchiveBuilder::isWarClasses)
         .map(SuiteArchiveBuilder::withoutPersistenceDescriptor)
         .forEach(war::addAsLibrary);
     war.merge(importDirectory(testClassesDirectory), "/WEB-INF/classes",
@@ -176,6 +171,10 @@ final class SuiteArchiveBuilder {
         .as(GenericArchive.class);
   }
 
+  private static boolean isWarClasses(File library) {
+    return library.getName().endsWith(WAR_CLASSES_LIB_SUFFIX);
+  }
+
   private static boolean isNotProvidedByWildFly(String library) {
     return LIBS_NOT_PROVIDED_BY_WILDFLY.stream().anyMatch(library::startsWith) ||
         LIBS_PROVIDED_BY_WILDFLY.stream().noneMatch(library::startsWith);
@@ -183,7 +182,6 @@ final class SuiteArchiveBuilder {
 
   private static Filter<ArchivePath> inContainerTestFile() {
     Predicate<String> clientSide = path -> CLIENT_RESOURCES.contains(path) ||
-        path.startsWith(CLIENT_PACKAGE_PATH) ||
         path.startsWith("/" + WAR_DIRECTORY + "/");
     Predicate<String> silverpeasHome = path -> SILVERPEAS_HOME_DIRECTORIES.stream()
         .anyMatch(path::startsWith);

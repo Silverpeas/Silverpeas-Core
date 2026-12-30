@@ -30,16 +30,19 @@ import org.junit.platform.commons.support.AnnotationSupport;
 import org.silverpeas.core.test.integration.TestExecution;
 
 import java.util.Optional;
+import java.util.ServiceLoader;
 
 /**
  * JUnit extension managing the data of the integration tests. Within the container:
  * <ul>
  *   <li>the common data set is loaded once, before the first test of the deployment, then the
- *   schedulers are started and the content repositories are emptied;</li>
+ *   schedulers are started;</li>
  *   <li>the data sets of a test annotated with {@link ModifiesData} are loaded before it, and the
- *   state of Silverpeas is restored after it: the scheduled jobs are removed, the common data set
- *   is reloaded, the content repositories are emptied and the caches are cleared.</li>
+ *   state of Silverpeas is restored after it: the scheduled jobs are removed and the common data
+ *   set is reloaded.</li>
  * </ul>
+ * Each time the data are changed, the states of Silverpeas derived from them are reset (see
+ * {@link DataDependentState}).
  * The extension does nothing on the client side, where the tests are only relayed to the
  * container.
  *
@@ -52,16 +55,15 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
     if (TestExecution.isInContainer(context)) {
       if (TestDatabase.loadCommonDataSetIfNeeded()) {
         Schedulers.start();
-        ContentRepositories.clear();
-        SilverpeasCaches.clear();
+        resetDataDependentStates();
       }
       getDataModification(context).ifPresent(m -> {
         if (m.emptyDatabase()) {
           TestDatabase.empty();
         }
         TestDatabase.load(context.getRequiredTestClass(), m.value());
-        // the data set can change data the caches got from the common data set
-        SilverpeasCaches.clear();
+        // the data set can change data got from the common data set
+        resetDataDependentStates();
       });
     }
   }
@@ -74,9 +76,12 @@ public class TestDataExtension implements BeforeEachCallback, AfterEachCallback 
     if (TestExecution.isInContainer(context) && getDataModification(context).isPresent()) {
       Schedulers.clear();
       TestDatabase.restoreCommonDataSet();
-      ContentRepositories.clear();
-      SilverpeasCaches.clear();
+      resetDataDependentStates();
     }
+  }
+
+  private static void resetDataDependentStates() {
+    ServiceLoader.load(DataDependentState.class).forEach(DataDependentState::reset);
   }
 
   private static Optional<ModifiesData> getDataModification(ExtensionContext context) {

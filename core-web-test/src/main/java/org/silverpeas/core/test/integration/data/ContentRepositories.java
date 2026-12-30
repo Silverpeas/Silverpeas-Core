@@ -42,16 +42,14 @@ import java.io.File;
  *
  * @author mmoquillon
  */
-public final class ContentRepositories {
-
-  private ContentRepositories() {
-  }
+public final class ContentRepositories implements DataDependentState {
 
   /**
    * Empties the JCR repository, the upload directory of the component instances and the index
    * directory.
    */
-  public static void clear() {
+  @Override
+  public void reset() {
     clearJcrRepository();
     FileUtils.deleteQuietly(new File(FileRepositoryManager.getAbsolutePath("")));
     FileUtils.deleteQuietly(new File(IndexFileManager.getIndexUpLoadPath()));

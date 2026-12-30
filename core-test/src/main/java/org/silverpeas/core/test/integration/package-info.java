@@ -28,6 +28,23 @@
  * its dependencies. For doing, the tested component and all of the dependencies are deployed into a running
  * JEE server. In opposite to the unit tests, the dependencies aren't mocked. Nevertheless, some transitive dependencies
  * can be stubbed (and not mocked) in order to keep the integration test simple.
+ * <p>
+ * The integration tests of a Silverpeas project are gathered into a dedicated module and run with
+ * JUnit 5 within a single deployment for all of them: each test class is annotated with
+ * {@link org.silverpeas.core.test.integration.IntegrationTest} and shares the common data set
+ * described by {@link org.silverpeas.core.test.integration.data.CommonDataSet}; a test writing
+ * data is annotated with {@link org.silverpeas.core.test.integration.data.ModifiesData}. The
+ * archive deployed for the whole suite is built by
+ * {@link org.silverpeas.core.test.integration.suite.IntegrationTestSuite}. The tooling depending on
+ * the implementation of Silverpeas (caches, content repositories, notifications, web clients) is
+ * provided by the silverpeas-core-web-test library, in the same packages.
+ * </p>
+ * <p>
+ * The JUnit 4 tooling (the WAR builders and the rules of the
+ * {@code org.silverpeas.core.test.integration.rule} package) is kept for the integration tests of
+ * the projects not yet gathered into such a suite, each of their test classes deploying its own
+ * archive.
+ * </p>
  *
  * @author mmoquillon
  */

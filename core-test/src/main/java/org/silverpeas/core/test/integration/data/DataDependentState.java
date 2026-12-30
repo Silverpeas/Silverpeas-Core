@@ -21,34 +21,27 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+
 package org.silverpeas.core.test.integration.data;
 
-import org.silverpeas.core.admin.domain.model.DomainCache;
-import org.silverpeas.core.admin.service.Administration;
-import org.silverpeas.core.cache.service.CacheAccessorProvider;
-import org.silverpeas.core.util.ServiceProvider;
-
 /**
- * The caches of Silverpeas that keep persistent data in memory. They have to be cleared once the
- * data in the database are changed behind the back of Silverpeas, as when the common data set of
- * the integration tests is loaded or restored.
+ * A state of Silverpeas derived from the data in the database, and not refreshed when these data
+ * are changed behind the back of Silverpeas, as when the integration tests load their data set or
+ * restore the common one: caches, content repositories, and so on. Such a state is then reset by
+ * the {@link TestDataExtension} each time the data are changed.
+ * <p>
+ * The implementations are found with the {@link java.util.ServiceLoader} mechanism: they are
+ * declared in a {@code META-INF/services/org.silverpeas.core.test.integration.data.DataDependentState}
+ * file of the archive deployed for the integration tests. They are reset in the order of their
+ * declaration.
+ * </p>
  *
  * @author mmoquillon
  */
-public final class SilverpeasCaches {
-
-  private SilverpeasCaches() {
-  }
+public interface DataDependentState {
 
   /**
-   * Clears the application cache and the cache of the current thread, and reloads the cache of
-   * the administration (users, groups, spaces, component instances, ...) from the database.
+   * Resets this state, so that it is computed again from the data in the database.
    */
-  public static void clear() {
-    CacheAccessorProvider.getApplicationCacheAccessor().getCache().clear();
-    CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
-    ServiceProvider.getService(Administration.class).reloadCache();
-    // not cleared by the reloading of the administration cache
-    ServiceProvider.getService(DomainCache.class).clearCache();
-  }
+  void reset();
 }
