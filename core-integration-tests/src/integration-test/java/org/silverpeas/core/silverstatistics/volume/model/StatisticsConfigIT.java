@@ -23,14 +23,10 @@
  */
 package org.silverpeas.core.silverstatistics.volume.model;
 
+import org.silverpeas.core.test.integration.IntegrationTest;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.silverpeas.core.silverstatistics.test.WarBuilder4Statistics;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.bundle.SettingBundle;
 
@@ -44,22 +40,13 @@ import static org.hamcrest.Matchers.*;
 /**
  * @author ehugonnet
  */
-@RunWith(Arquillian.class)
-public class StatisticsConfigIT {
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4Statistics.onWarForTestClass(StatisticsConfigIT.class)
-        .testFocusedOn(war -> {
-          war.addPackages(true, "org.silverpeas.core.silverstatistics");
-          war.addAsResource("org/silverpeas/silverstatistics/SilverStatisticsTest.properties");
-        }).build();
-  }
+@IntegrationTest
+class StatisticsConfigIT {
 
   private StatisticsConfig instance;
 
-  @Before
-  public void initialiseConfig() throws Exception {
+  @BeforeEach
+  void initialiseConfig() throws Exception {
     instance = new StatisticsConfig();
     SettingBundle settings = ResourceLocator.getSettingBundle(
         "org.silverpeas.silverstatistics.SilverStatisticsTest");
@@ -70,7 +57,7 @@ public class StatisticsConfigIT {
    * Test of getAllKeys method, of class StatisticsConfig.
    */
   @Test
-  public void testGetAllKeys() throws Exception {
+  void testGetAllKeys() throws Exception {
     StatType typeOfStats = StatType.Connexion;
     Collection<String> keys = instance.getAllKeys(typeOfStats);
     assertThat(keys, notNullValue());
@@ -82,7 +69,7 @@ public class StatisticsConfigIT {
    * Test of getKeyType method, of class StatisticsConfig.
    */
   @Test
-  public void testGetKeyType() throws Exception {
+  void testGetKeyType() throws Exception {
     String result = instance.getKeyType(StatType.Connexion, "userId");
     assertThat(StatDataType.INTEGER.name(), is(result));
     result = instance.getKeyType(StatType.Connexion, "dateStat");
@@ -93,7 +80,7 @@ public class StatisticsConfigIT {
    * Test of getTableName method, of class StatisticsConfig.
    */
   @Test
-  public void testGetTableName() throws Exception {
+  void testGetTableName() throws Exception {
     String result = instance.getTableName(StatType.Connexion);
     assertThat("SB_Stat_Connection", is(result));
     result = instance.getTableName(StatType.Volume);
@@ -104,7 +91,7 @@ public class StatisticsConfigIT {
    * Test of getModeCumul method, of class StatisticsConfig.
    */
   @Test
-  public void testGetModeCumul() throws Exception {
+  void testGetModeCumul() throws Exception {
     StatType typeOfStats = StatType.Connexion;
     StatisticMode result = instance.getModeCumul(typeOfStats);
     assertThat(StatisticMode.Add, is(result));
@@ -117,7 +104,7 @@ public class StatisticsConfigIT {
    * Test of isRun method, of class StatisticsConfig.
    */
   @Test
-  public void testIsRun() throws Exception {
+  void testIsRun() throws Exception {
     boolean result = instance.isRun(StatType.Connexion);
     assertThat(result, is(true));
     result = instance.isRun(StatType.Access);
@@ -128,7 +115,7 @@ public class StatisticsConfigIT {
    * Test of isAsynchron method, of class StatisticsConfig.
    */
   @Test
-  public void testIsAsynchron() throws Exception {
+  void testIsAsynchron() throws Exception {
     boolean result = instance.isAsynchron(StatType.Connexion);
     assertThat(result, is(true));
     result = instance.isAsynchron(StatType.Volume);
@@ -139,7 +126,7 @@ public class StatisticsConfigIT {
    * Test of getNumberOfStatsType method, of class StatisticsConfig.
    */
   @Test
-  public void testGetNumberOfStatsType() {
+  void testGetNumberOfStatsType() {
     int expResult = 4;
     int result = instance.getNumberOfStatsType();
     assertThat(expResult, is(result));
@@ -149,7 +136,7 @@ public class StatisticsConfigIT {
    * Test of isExist method, of class StatisticsConfig.
    */
   @Test
-  public void testIsExist() {
+  void testIsExist() {
     StatType idFamilyStats = StatType.Connexion;
     boolean result = instance.isExist(idFamilyStats);
     assertThat(result, is(true));
@@ -162,7 +149,7 @@ public class StatisticsConfigIT {
    * Test of getNumberOfKeys method, of class StatisticsConfig.
    */
   @Test
-  public void testGetNumberOfKeys() {
+  void testGetNumberOfKeys() {
     StatType idFamilyStats = StatType.Connexion;
     int expResult = 4;
     int result = instance.getNumberOfKeys(idFamilyStats);
@@ -177,7 +164,7 @@ public class StatisticsConfigIT {
    * Test of isCumulKey method, of class StatisticsConfig.
    */
   @Test
-  public void testIsCumulKey() {
+  void testIsCumulKey() {
     StatType typeOfStats = StatType.Connexion;
     String cumulKeyName = "countConnection";
     boolean result = instance.isCumulKey(typeOfStats, cumulKeyName);
@@ -197,7 +184,7 @@ public class StatisticsConfigIT {
    * Test of indexOfKey method, of class StatisticsConfig.
    */
   @Test
-  public void testIndexOfKey() {
+  void testIndexOfKey() {
     StatType typeOfStats = StatType.Connexion;
     String existingKeyName = "countConnection";
     int result = instance.indexOfKey(typeOfStats, existingKeyName);
@@ -211,7 +198,7 @@ public class StatisticsConfigIT {
    * Test of getAllTypes method, of class StatisticsConfig.
    */
   @Test
-  public void testGetAllTypes() throws Exception {
+  void testGetAllTypes() throws Exception {
     assertThat(instance, notNullValue());
     Collection<StatType> types = instance.getAllTypes();
     assertThat(types, notNullValue());
@@ -224,7 +211,7 @@ public class StatisticsConfigIT {
    * Test of getPurge method, of class StatisticsConfig.
    */
   @Test
-  public void testGetPurge() {
+  void testGetPurge() {
     StatType typeOfStats = StatType.Connexion;
     int expResult = 120;
     int result = instance.getPurge(typeOfStats);
@@ -239,7 +226,7 @@ public class StatisticsConfigIT {
    * Test of isValidConfigFile method, of class StatisticsConfig.
    */
   @Test
-  public void testIsValidConfigFile() {
+  void testIsValidConfigFile() {
     assertThat(instance.isValidConfigFile(), is(true));
   }
 
@@ -247,7 +234,7 @@ public class StatisticsConfigIT {
    * Test of isGoodDatas method, of class StatisticsConfig.
    */
   @Test
-  public void testIsGoodDatas() {
+  void testIsGoodDatas() {
     StatType typeOfStats = StatType.Size;
     List<String> dataArray = new ArrayList<>(4);
     dataArray.add(RandomStringUtils.random(32, true, true));
