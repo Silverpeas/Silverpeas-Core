@@ -31,6 +31,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.silverpeas.core.date.Period;
 import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.data.ModifiesData;
+import org.silverpeas.core.test.integration.notification.NotificationRecorder;
 import org.silverpeas.core.test.integration.web.WebClient;
 import org.silverpeas.core.test.integration.web.WebResourceCreationTest;
 import org.silverpeas.core.workflow.api.UserManager;
@@ -48,7 +49,8 @@ import static org.silverpeas.core.webapi.workflow.ReplacementResources.*;
 /**
  * Integration tests on the creation of a replacement in a workflow instance by the
  * {@link ReplacementResource} web service: the replacement of Hetfield by Hammett in the workflow
- * instance workflow1024.
+ * instance workflow1024. The notifications of the created replacement to the concerned users are
+ * recorded instead of being delivered.
  */
 @IntegrationTest
 @ModifiesData(DATA_SET)
@@ -60,6 +62,8 @@ class ReplacementResourceCreationIT implements WebResourceCreationTest {
 
   @RegisterExtension
   final WebClient webClient = new WebClient();
+  @RegisterExtension
+  final NotificationRecorder notifications = new NotificationRecorder();
 
   @Inject
   private UserManager userManager;
@@ -80,12 +84,14 @@ class ReplacementResourceCreationIT implements WebResourceCreationTest {
   @Test
   void aUserCreateANewReplacementOfHim() {
     assertTheReplacementIsCreated();
+    assertTheUsersAreNotified(notifications, HAMMETT);
   }
 
   @Test
   void aSupervisorCreateANewReplacementOfAUser() {
     requester = MARGE;
     assertTheReplacementIsCreated();
+    assertTheUsersAreNotified(notifications, HETFIELD, HAMMETT);
   }
 
   @Test

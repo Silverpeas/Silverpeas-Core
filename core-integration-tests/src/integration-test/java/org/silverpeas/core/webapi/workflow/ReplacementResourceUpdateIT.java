@@ -26,11 +26,13 @@ package org.silverpeas.core.webapi.workflow;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.reflect.FieldUtils;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.test.integration.IntegrationTest;
 import org.silverpeas.core.test.integration.data.ModifiesData;
+import org.silverpeas.core.test.integration.notification.NotificationRecorder;
 import org.silverpeas.core.test.integration.web.WebClient;
 import org.silverpeas.core.test.integration.web.WebResourceUpdateTest;
 import org.silverpeas.core.webapi.util.UserEntity;
@@ -49,7 +51,8 @@ import static org.silverpeas.core.webapi.workflow.ReplacementResources.*;
 /**
  * Integration tests on the update of a replacement in a workflow instance by the
  * {@link ReplacementResource} web service: the replacement of Homer by Hetfield in the workflow
- * instance workflow1024.
+ * instance workflow1024. The notifications of the update to the concerned users are recorded
+ * instead of being delivered, so that their asynchronous delivery doesn't outlive the test.
  */
 @IntegrationTest
 @ModifiesData(DATA_SET)
@@ -61,6 +64,8 @@ class ReplacementResourceUpdateIT implements WebResourceUpdateTest {
 
   @RegisterExtension
   final WebClient webClient = new WebClient();
+  @RegisterExtension
+  final NotificationRecorder notifications = new NotificationRecorder();
 
   @Inject
   private UserManager userManager;
@@ -75,6 +80,16 @@ class ReplacementResourceUpdateIT implements WebResourceUpdateTest {
   @Test
   void aUserChangesThePeriodInAReplacementOfHim() {
     assertThePeriodIsChanged();
+  }
+
+  @Test
+  @Disabled("""
+      Defect: ReplacementRepository.save reads the replacement before its update with
+      Transaction.performInNew, which returns the instance being updated instead of its persisted
+      state; the notifier then sees no change and notifies nobody.""")
+  void aChangeOfThePeriodIsNotifiedToTheSubstitute() {
+    assertThePeriodIsChanged();
+    assertTheUsersAreNotified(notifications, HETFIELD);
   }
 
   @Test

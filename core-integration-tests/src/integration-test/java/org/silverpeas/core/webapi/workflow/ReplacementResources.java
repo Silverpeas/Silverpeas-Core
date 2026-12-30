@@ -23,7 +23,16 @@
  */
 package org.silverpeas.core.webapi.workflow;
 
+import org.silverpeas.core.notification.user.server.NotificationData;
+import org.silverpeas.core.test.integration.notification.NotificationRecorder;
+
+import java.util.List;
 import java.util.Map;
+
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 
 import static org.silverpeas.core.test.integration.data.CommonDataSet.HAMMETT_API_TOKEN;
 import static org.silverpeas.core.test.integration.data.CommonDataSet.HOMER_API_TOKEN;
@@ -81,5 +90,26 @@ final class ReplacementResources {
   private static String withParameter(final String uri, final String name, final String value) {
     final String sep = uri.contains("?") ? "&" : "?";
     return uri + sep + name + "=" + value;
+  }
+
+  /**
+   * Asserts the specified users are notified about a replacement, within their Silvermail
+   * inbox. The notifications being sent once the transaction committed, they are awaited.
+   * @param notifications the recorder of the notifications.
+   * @param userIds the unique identifiers of the users to notify.
+   */
+  static void assertTheUsersAreNotified(final NotificationRecorder notifications,
+      final String... userIds) {
+    await().atMost(10, SECONDS)
+        .untilAsserted(() -> assertThat(silvermailReceivers(notifications),
+            containsInAnyOrder(userIds)));
+  }
+
+  private static List<String> silvermailReceivers(final NotificationRecorder notifications) {
+    return notifications.getNotifications()
+        .stream()
+        .filter(n -> "SILVERMAIL".equals(n.getTargetChannel()))
+        .map(NotificationData::getTargetReceipt)
+        .toList();
   }
 }
