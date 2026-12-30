@@ -23,27 +23,33 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-# Packs into an archive the Silverpeas artifacts of the given version found in the local Maven
+# Packs into an archive the Silverpeas artifacts of the given versions found in the local Maven
 # repository, so that the builds of the pull requests of the dependent projects can install them
 # in their own local repository. The archive keeps the layout of the repository; the sources and
 # javadoc jars are left out. The artifacts got from the upstream projects for the same pull request
 # share the version and are packed too, so a project needs only the archive of its nearest
-# upstream project.
+# upstream project. The other versions are the ones of the upstream artifacts that don't share the
+# version of the project (the parent POM, Silverpeas-Project, isn't versioned as Silverpeas).
 #
-# Usage: pack-maven-artifacts.sh <version> <archive>
+# Usage: pack-maven-artifacts.sh <version> <archive> [<other version>...]
 # The local repository is $MAVEN_LOCAL_REPOSITORY, by default $HOME/.m2/repository.
 
 set -euo pipefail
 
 version=$1
 archive=$(realpath -m "$2")
+shift 2
 repository=${MAVEN_LOCAL_REPOSITORY:-$HOME/.m2/repository}
 
 cd "$repository"
-mapfile -t directories < <(find org/silverpeas -type d -name "$version" 2>/dev/null | sort)
+names=(-name "$version")
+for other_version in "$@"; do
+  names+=(-o -name "$other_version")
+done
+mapfile -t directories < <(find org/silverpeas -type d \( "${names[@]}" \) -prune 2>/dev/null | sort)
 if (( ${#directories[@]} == 0 )); then
   echo "No Silverpeas artifact of version $version in $repository" >&2
   exit 1
 fi
 tar -czf "$archive" --exclude='*-sources.jar' --exclude='*-javadoc.jar' "${directories[@]}"
-echo "${#directories[@]} Silverpeas artifacts of version $version packed into $archive"
+echo "${#directories[@]} Silverpeas artifacts of version $version $* packed into $archive"

@@ -43,8 +43,8 @@ function install(path) {
   writeFileSync(join(repository, path), path);
 }
 
-function pack(version) {
-  return spawnSync('bash', [script, version, join(workDir, 'artifacts.tar.gz')], {
+function pack(version, ...otherVersions) {
+  return spawnSync('bash', [script, version, join(workDir, 'artifacts.tar.gz'), ...otherVersions], {
     encoding: 'utf8',
     env: { ...process.env, MAVEN_LOCAL_REPOSITORY: repository }
   });
@@ -66,6 +66,8 @@ beforeEach(() => {
   install('org/silverpeas/core/core/6.5-feature15535/core-6.5-feature15535.pom');
   install('org/silverpeas/core/silverpeas-core/6.5-SNAPSHOT/silverpeas-core-6.5-SNAPSHOT.jar');
   install('org/apache/commons/commons-lang3/6.5-feature15535/commons-lang3-6.5-feature15535.jar');
+  install('org/silverpeas/silverpeas-project/2.1-feature15535/silverpeas-project-2.1-feature15535.pom');
+  install('org/silverpeas/silverpeas-project/2.1-build261223/silverpeas-project-2.1-build261223.pom');
 });
 
 afterEach(() => rmSync(workDir, { recursive: true, force: true }));
@@ -85,4 +87,16 @@ test('packing fails when no Silverpeas artifact has the version of the pull requ
   const result = pack('6.5-bug1');
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /No Silverpeas artifact of version 6\.5-bug1/);
+});
+
+test('the Silverpeas artifacts of the other given versions are packed too', () => {
+  const result = pack('6.5-feature15535', '2.1-feature15535');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(packedFiles(), [
+    'org/silverpeas/core/core/6.5-feature15535/core-6.5-feature15535.pom',
+    'org/silverpeas/core/silverpeas-core/6.5-feature15535/silverpeas-core-6.5-feature15535-tests.jar',
+    'org/silverpeas/core/silverpeas-core/6.5-feature15535/silverpeas-core-6.5-feature15535.jar',
+    'org/silverpeas/core/silverpeas-core/6.5-feature15535/silverpeas-core-6.5-feature15535.pom',
+    'org/silverpeas/silverpeas-project/2.1-feature15535/silverpeas-project-2.1-feature15535.pom'
+  ]);
 });

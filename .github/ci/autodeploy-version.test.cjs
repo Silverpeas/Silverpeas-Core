@@ -43,8 +43,8 @@ function lastSuccessfulBuildReport(job, report) {
   writeFileSync(join(dir, 'build.yaml'), report);
 }
 
-function autodeployVersion(job) {
-  return spawnSync('bash', [script, job], {
+function autodeployVersion(...args) {
+  return spawnSync('bash', [script, ...args], {
     encoding: 'utf8',
     env: { ...process.env, JENKINS_URL: `file://${jenkins}` }
   });
@@ -75,6 +75,21 @@ test('a quoted version is unquoted', () => {
   const result = autodeployVersion('Silverpeas_Master_AutoDeploy');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, '6.5-build261217\n');
+});
+
+test('the version of another field of the report is got when asked', () => {
+  lastSuccessfulBuildReport('Silverpeas_Master_AutoDeploy',
+    "version: 7.0-build261230\nparent: '2.1-build261223'\nrelease: '7.0'\n");
+  const result = autodeployVersion('Silverpeas_Master_AutoDeploy', 'parent');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '2.1-build261223\n');
+});
+
+test('the lookup fails when the report has no such field', () => {
+  lastSuccessfulBuildReport('Silverpeas_Master_AutoDeploy', 'version: 7.0-build261230\n');
+  const result = autodeployVersion('Silverpeas_Master_AutoDeploy', 'parent');
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /No parent in the report of Silverpeas_Master_AutoDeploy/);
 });
 
 test('the lookup fails when the report has no version', () => {
