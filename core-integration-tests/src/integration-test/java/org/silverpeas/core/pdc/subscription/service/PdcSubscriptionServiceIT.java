@@ -23,33 +23,26 @@
  */
 package org.silverpeas.core.pdc.subscription.service;
 
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.data.ModifiesData;
 import jakarta.inject.Inject;
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.pdc.pdc.model.AxisValueCriterion;
 import org.silverpeas.core.pdc.subscription.PdcSubscriptionInitialization;
 import org.silverpeas.core.pdc.subscription.model.PdcSubscription;
 import org.silverpeas.core.pdc.subscription.model.PdcSubscriptionPositionCriteria;
-import org.silverpeas.core.pdc.subscription.test.WarBuilder4Pdc;
 import org.silverpeas.core.subscription.Subscription;
 import org.silverpeas.core.subscription.SubscriptionService;
 import org.silverpeas.core.subscription.constant.SubscriptionMethod;
 import org.silverpeas.core.subscription.service.GroupSubscriptionSubscriber;
 import org.silverpeas.core.subscription.service.UserSubscriptionSubscriber;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
-import static org.silverpeas.core.pdc.subscription.test.StubbedOrganizationController.GROUP_ID;
-import static org.silverpeas.core.pdc.subscription.test.StubbedOrganizationController.USER_IN_GROUP_ID;
 
 /**
  * Integration tests of the subscriptions on the PdC once they are taken in charge by the
@@ -61,13 +54,16 @@ import static org.silverpeas.core.pdc.subscription.test.StubbedOrganizationContr
  * </p>
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class PdcSubscriptionServiceIT {
+@IntegrationTest
+@ModifiesData
+class PdcSubscriptionServiceIT {
 
-  private static final String TABLE_CREATION_SCRIPT = "/create-database.sql";
   private static final String A_USER_ID = "3";
   private static final String ANOTHER_USER_ID = "5";
   private static final String A_MANAGER_ID = "1";
+  // the group Groupe 1.1 of the common data set, with Homer as single member
+  private static final String GROUP_ID = "2";
+  private static final String USER_IN_GROUP_ID = "4";
   private static final int AN_AXIS = 3;
   private static final int ANOTHER_AXIS = 8;
 
@@ -80,16 +76,8 @@ public class PdcSubscriptionServiceIT {
   @Inject
   private PdcSubscriptionInitialization initialization;
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4Pdc.onWarForTestClass(PdcSubscriptionServiceIT.class).build();
-  }
-
-  @Before
-  public void registerThePdcAsATypeOfSubscriptionResource() {
+  @BeforeEach
+  void registerThePdcAsATypeOfSubscriptionResource() {
     initialization.init();
   }
 
@@ -100,7 +88,7 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void positionCriteriaAreSavedWithTheirCriteria() {
+  void positionCriteriaAreSavedWithTheirCriteria() {
     final PdcSubscriptionPositionCriteria created = aPositionOnThePdc("Veille juridique");
 
     final Optional<PdcSubscriptionPositionCriteria> saved =
@@ -114,12 +102,12 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void noPositionCriteriaAreReturnedForAnUnknownIdentifier() {
+  void noPositionCriteriaAreReturnedForAnUnknownIdentifier() {
     assertThat(pdcSubscriptionService.getPositionCriteria("404").isPresent(), is(false));
   }
 
   @Test
-  public void updatingPositionCriteriaDoesntTouchTheSubscriptionsOnThem() {
+  void updatingPositionCriteriaDoesntTouchTheSubscriptionsOnThem() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     subscriptionService.subscribe(
         new PdcSubscription(UserSubscriptionSubscriber.from(A_USER_ID), criteria, A_USER_ID));
@@ -141,7 +129,7 @@ public class PdcSubscriptionServiceIT {
    * reading a subscription on the PdC from the data source would fail.
    */
   @Test
-  public void aSelfCreatedSubscriptionIsReadBackFromTheSubscriptionApi() {
+  void aSelfCreatedSubscriptionIsReadBackFromTheSubscriptionApi() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     subscriptionService.subscribe(
         new PdcSubscription(UserSubscriptionSubscriber.from(A_USER_ID), criteria, A_USER_ID));
@@ -159,7 +147,7 @@ public class PdcSubscriptionServiceIT {
    * criteria have to be lazily resolved.
    */
   @Test
-  public void theCriteriaOfASubscriptionReadFromTheDataSourceAreLazilyLoaded() {
+  void theCriteriaOfASubscriptionReadFromTheDataSourceAreLazilyLoaded() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     subscriptionService.subscribe(
         new PdcSubscription(UserSubscriptionSubscriber.from(A_USER_ID), criteria, A_USER_ID));
@@ -179,7 +167,7 @@ public class PdcSubscriptionServiceIT {
    * reconciliation of the forced subscribers relies on it.
    */
   @Test
-  public void aLazilyLoadedPositionEqualsTheValuedOneItRefersTo() {
+  void aLazilyLoadedPositionEqualsTheValuedOneItRefersTo() {
     final PdcSubscriptionPositionCriteria valued = aPositionOnThePdc("Veille juridique");
 
     final PdcSubscriptionPositionCriteria lazy =
@@ -190,7 +178,7 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void aSubscriptionForcedForAUserIsNotASelfCreatedOne() {
+  void aSubscriptionForcedForAUserIsNotASelfCreatedOne() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     subscriptionService.subscribe(
         new PdcSubscription(UserSubscriptionSubscriber.from(A_USER_ID), criteria,
@@ -204,7 +192,7 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void aUserOfAForcedGroupIsSubscribedThroughHisGroup() {
+  void aUserOfAForcedGroupIsSubscribedThroughHisGroup() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     subscriptionService.subscribe(
         new PdcSubscription(GroupSubscriptionSubscriber.from(GROUP_ID), criteria,
@@ -219,7 +207,7 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void deletingPositionCriteriaUnsubscribesAllOfTheirSubscribers() {
+  void deletingPositionCriteriaUnsubscribesAllOfTheirSubscribers() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     subscriptionService.subscribe(List.of(
         new PdcSubscription(UserSubscriptionSubscriber.from(A_USER_ID), criteria, A_USER_ID),
@@ -238,7 +226,7 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void deletingPositionCriteriaLeavesTheOtherOnesUntouched() {
+  void deletingPositionCriteriaLeavesTheOtherOnesUntouched() {
     final PdcSubscriptionPositionCriteria criteria = aPositionOnThePdc("Veille juridique");
     final PdcSubscriptionPositionCriteria otherCriteria = aPositionOnThePdc("Veille sociale");
     subscriptionService.subscribe(List.of(
@@ -254,7 +242,7 @@ public class PdcSubscriptionServiceIT {
   }
 
   @Test
-  public void allThePositionCriteriaAreReturnedWithTheirOwnCriteria() {
+  void allThePositionCriteriaAreReturnedWithTheirOwnCriteria() {
     aPositionOnThePdc("Veille juridique");
     aPositionOnThePdc("Veille sociale");
 

@@ -23,18 +23,12 @@
  */
 package org.silverpeas.core.pdc.subscription.service;
 
-import org.jboss.arquillian.container.test.api.Deployment;
-import org.jboss.arquillian.junit.Arquillian;
-import org.jboss.shrinkwrap.api.Archive;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.junit.jupiter.api.Test;
 import org.silverpeas.core.contribution.model.ContributionIdentifier;
-import org.silverpeas.core.pdc.subscription.test.WarBuilder4Pdc;
 import org.silverpeas.core.persistence.jdbc.sql.JdbcSqlQuery;
 import org.silverpeas.core.subscription.ContributionSubscribersProvider;
 import org.silverpeas.core.subscription.service.ResourceSubscriptionProvider;
-import org.silverpeas.core.test.integration.rule.DbSetupRule;
 import org.silverpeas.core.util.ServiceProvider;
 
 import java.util.Set;
@@ -49,28 +43,18 @@ import static org.hamcrest.Matchers.is;
  * Integration tests on the plugging of the PdC into the subscription API of Silverpeas as a
  * provider of the subscribers concerned by a contribution.
  * <p>
- * The classification of a contribution is under the responsibility of the PdC engine, which isn't
- * deployed here: these tests are only about what is done without it. The rules about the
+ * These tests are only about a contribution that isn't classified on the PdC. The rules about the
  * subscribers of a classified contribution are covered by the unit tests.
  * </p>
  * @author mmoquillon
  */
-@RunWith(Arquillian.class)
-public class PdcContributionSubscribersProviderIT {
+@IntegrationTest
+class PdcContributionSubscribersProviderIT {
 
-  private static final String TABLE_CREATION_SCRIPT = "/create-database.sql";
   private static final String COMPONENT_ID = "kmelia42";
 
-  @Rule
-  public DbSetupRule dbSetupRule = DbSetupRule.createTablesFrom(TABLE_CREATION_SCRIPT);
-
-  @Deployment
-  public static Archive<?> createTestArchive() {
-    return WarBuilder4Pdc.onWarForTestClass(PdcContributionSubscribersProviderIT.class).build();
-  }
-
   @Test
-  public void thePdcIsAProviderOfSubscribersKnownByTheSubscriptionApi() {
+  void thePdcIsAProviderOfSubscribersKnownByTheSubscriptionApi() {
     final Set<ContributionSubscribersProvider> providers =
         ServiceProvider.getAllServices(ContributionSubscribersProvider.class);
 
@@ -78,7 +62,7 @@ public class PdcContributionSubscribersProviderIT {
   }
 
   @Test
-  public void nobodyIsConcernedByAContributionThatIsNotClassified() {
+  void nobodyIsConcernedByAContributionThatIsNotClassified() {
     final ContributionIdentifier contribution =
         ContributionIdentifier.from(COMPONENT_ID, "23", "Publication");
 
@@ -90,7 +74,7 @@ public class PdcContributionSubscribersProviderIT {
    * provider of contents classified on the PdC.
    */
   @Test
-  public void lookingForTheSubscribersDoesntRegisterTheApplicationInTheContentManager()
+  void lookingForTheSubscribersDoesntRegisterTheApplicationInTheContentManager()
       throws Exception {
     final ContributionIdentifier contribution =
         ContributionIdentifier.from(COMPONENT_ID, "23", "Publication");
