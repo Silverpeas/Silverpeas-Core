@@ -69,7 +69,10 @@ rerun_last_build() {
 
 for repository in "$@"; do
   while read -r number commit; do
-    [[ -n $number ]] && rerun_last_build "$repository" "$number" "$commit"
+    # a project without any matching pull request yields a single empty line: skip it so that the
+    # loop neither builds from it nor ends on its falsy test, which would fail the whole script
+    [[ -z $number ]] && continue
+    rerun_last_build "$repository" "$number" "$commit"
   done < <(gh pr list -R "$repository" --state open --limit 500 --json number,title,headRefOid |
     node "$ci_dir/pr-version.cjs" matching "$key")
 done

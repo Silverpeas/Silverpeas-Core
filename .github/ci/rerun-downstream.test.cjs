@@ -91,3 +91,24 @@ test('the builds of the pull requests about the same development are rerun in ev
     'run rerun -R Silverpeas/Silverpeas-Looks 200'
   ]);
 });
+
+test('a project without any pull request about the same development reruns nothing and succeeds', () => {
+  gh.pullRequests('Silverpeas/Silverpeas-Components', [
+    { number: 11, title: 'Bug #42 another development', headRefOid: 'c11' }
+  ]);
+  const result = rerunDownstream('Silverpeas/Silverpeas-Components');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(actionsOnRuns(), []);
+});
+
+test('no pull request about the same development in any project reruns nothing and succeeds', () => {
+  gh.pullRequests('Silverpeas/Silverpeas-Components', [
+    { number: 11, title: 'Bug #42 another development', headRefOid: 'c11' }
+  ]);
+  gh.pullRequests('Silverpeas/Silverpeas-Looks', [
+    { number: 21, title: 'Support #7 yet another development', headRefOid: 'l21' }
+  ]);
+  const result = rerunDownstream('Silverpeas/Silverpeas-Components', 'Silverpeas/Silverpeas-Looks');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(actionsOnRuns(), []);
+});
