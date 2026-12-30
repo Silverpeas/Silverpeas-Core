@@ -1,0 +1,443 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "http://www.silverpeas.org/docs/core/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.silverpeas.core.reminder;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.backgroundprocess.BackgroundProcessLogger;
+import org.silverpeas.core.cache.service.CacheAccessorProvider;
+import org.silverpeas.core.contribution.model.ContributionIdentifier;
+import org.silverpeas.core.date.TimeUnit;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.TestDateTimes;
+import org.silverpeas.core.test.integration.data.ModifiesData;
+import org.silverpeas.kernel.logging.Level;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.concurrent.Callable;
+
+import static java.util.concurrent.TimeUnit.MINUTES;
+import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.CoreMatchers.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.instanceOf;
+
+/**
+ * Integration tests on the reminders
+ *
+ * @author mmoquillon
+ */
+@IntegrationTest
+@ModifiesData("reminder-dataset.sql")
+class ReminderIT {
+
+  private static final ReminderProcessName PROCESS_NAME = () -> "TestReminderProcess";
+
+  private static final ContributionIdentifier CONTRIBUTION_FOR_NOW =
+      ContributionIdentifier.from("contrib42", "42", EventContrib.class.getSimpleName());
+
+  private static final ContributionIdentifier CONTRIBUTION_FOR_LATER =
+      ContributionIdentifier.from("contrib42", "43", EventContrib.class.getSimpleName());
+
+  private static final String SYSTEM_USER_ID = "-1";
+  private static final String USER1_ID = "1";
+  private static final String USER2_ID = "2";
+  private static final String USER3_ID = "3";
+
+  private static final String REMINDER_ID = "Reminder#1ed074deee814b6a8035b9ced02ff56d";
+
+  @BeforeEach
+  void initSchedulers() {
+    CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
+
+    ContribService manager = ContribService.get();
+    User aUser = User.getById(USER2_ID);
+    manager.clearAll();
+    manager.addContribution(new EventContrib(CONTRIBUTION_FOR_NOW).authoredBy(aUser));
+    manager.addContribution(new EventContrib(CONTRIBUTION_FOR_LATER).authoredBy(aUser)
+        .publishAt(TestDateTimes.now().plusSeconds(45)));
+    BackgroundProcessLogger.get().setLevel(Level.DEBUG);
+  }
+
+  @Test
+  void emptyTest() {
+    // empty test to check the testing environment is working
+    assertThat(true, is(true));
+  }
+
+  @Test
+  void getAllRemindersAboutAGivenContribution() {
+    List<Reminder> reminders = Reminder.getByContribution(
+        ContributionIdentifier.from("myApp42", "42", EventContrib.class.getSimpleName()));
+    assertThat(reminders.size(), is(2));
+    assertThat(reminders.get(0).getId(), is("Reminder#1ed074deee814b6a8035b9ced02ff56d"));
+    assertThat(reminders.get(0), instanceOf(DateTimeReminder.class));
+    assertThat(reminders.get(0).getUserId(), is(USER2_ID));
+    assertThat(reminders.get(0).getContributionId().getLocalId(), is("42"));
+    assertThat(reminders.get(1).getId(), is("Reminder#1ed074deee814b6a8035b9ced02ff56e"));
+    assertThat(reminders.get(1), instanceOf(DurationReminder.class));
+    assertThat(reminders.get(1).getUserId(), is("3"));
+    assertThat(reminders.get(1).getContributionId().getLocalId(), is("42"));
+  }
+
+  @Test
+  void getAllRemindersOfAGivenUser() {
+    List<Reminder> reminders = Reminder.getByUser(User.getById(USER3_ID));
+    assertThat(reminders.size(), is(2));
+    assertThat(reminders.get(0).getId(), is("Reminder#1ed074deee814b6a8035b9ced02ff56e"));
+    assertThat(reminders.get(0), instanceOf(DurationReminder.class));
+    assertThat(reminders.get(0).getUserId(), is(USER3_ID));
+    assertThat(reminders.get(0).getContributionId().getLocalId(), is("42"));
+    assertThat(reminders.get(1).getId(), is("Reminder#1ed074deee814b6a8035b9ced02ff56f"));
+    assertThat(reminders.get(1), instanceOf(DateTimeReminder.class));
+    assertThat(reminders.get(1).getUserId(), is(USER3_ID));
+    assertThat(reminders.get(1).getContributionId().getLocalId(), is("12"));
+  }
+
+  @Test
+  void getAllRemindersOfAGivenUserAboutAGivenContribution() {
+    List<Reminder> reminders = Reminder.getByContributionAndUser(
+        ContributionIdentifier.from("myApp42", "42", EventContrib.class.getSimpleName()),
+        User.getById(USER3_ID));
+    assertThat(reminders.size(), is(1));
+    assertThat(reminders.get(0).getId(), is("Reminder#1ed074deee814b6a8035b9ced02ff56e"));
+    assertThat(reminders.get(0), instanceOf(DurationReminder.class));
+    assertThat(reminders.get(0).getUserId(), is(USER3_ID));
+    assertThat(reminders.get(0).getContributionId().getLocalId(), is("42"));
+  }
+
+  @Test
+  void getNoRemindersAboutAContributionWithoutAnyReminders() {
+    List<Reminder> reminders = Reminder.getByContribution(
+        ContributionIdentifier.from("bidule22", "22", EventContrib.class.getSimpleName()));
+    assertThat(reminders.isEmpty(), is(true));
+  }
+
+  @Test
+  void getNoRemindersOfAUserHavingSetNoReminders() {
+    List<Reminder> reminders = Reminder.getByUser(User.getById(USER1_ID));
+    assertThat(reminders.isEmpty(), is(true));
+  }
+
+  @Test
+  void getNoRemindersOfAUserAboutAContributionWithoutAnyReminders() {
+    List<Reminder> reminders = Reminder.getByContributionAndUser(
+        ContributionIdentifier.from("bidule22", "22", EventContrib.class.getSimpleName()),
+        User.getById(USER2_ID));
+    assertThat(reminders.isEmpty(), is(true));
+  }
+
+  @Test
+  void getNoRemindersOfAUserHavingSetNoRemindersAndAboutAContribution() {
+    List<Reminder> reminders = Reminder.getByContributionAndUser(
+        ContributionIdentifier.from("myApp42", "42", EventContrib.class.getSimpleName()),
+        User.getById(USER1_ID));
+    assertThat(reminders.isEmpty(), is(true));
+  }
+
+  @Test
+  void scheduleAReminderInDateTimeWillPersistIt() {
+    final String reminderText = "Remind me!";
+    final OffsetDateTime triggerDate = TestDateTimes.now().plusDays(1);
+    Reminder expectedReminder =
+        new DateTimeReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
+            .triggerAt(triggerDate)
+            .schedule();
+
+    assertThat(expectedReminder.isPersisted(), is(true));
+    assertThat(expectedReminder.isScheduled(), is(true));
+
+    Reminder reminder = Reminder.getById(expectedReminder.getId());
+    assertThat(reminder, notNullValue());
+    assertThat(reminder, instanceOf(DateTimeReminder.class));
+
+    DateTimeReminder actualReminder = (DateTimeReminder) reminder;
+    assertThat(actualReminder, notNullValue());
+    assertThat(actualReminder.getContributionId(), is(CONTRIBUTION_FOR_NOW));
+    assertThat(actualReminder.getUserId(), is(USER2_ID));
+    assertThat(actualReminder.getText(), is(reminderText));
+    assertThat(actualReminder.getDateTime(), is(triggerDate.withOffsetSameInstant(ZoneOffset.UTC)));
+  }
+
+  @Test
+  void scheduleASystemReminderInDateTimeWillPersistIt() {
+    final String reminderText = "Remind me!";
+    final OffsetDateTime triggerDate = TestDateTimes.now().plusDays(1);
+    Reminder expectedReminder =
+        new DateTimeReminder(CONTRIBUTION_FOR_NOW, PROCESS_NAME).withText(reminderText)
+            .triggerAt(triggerDate)
+            .schedule();
+
+    assertThat(expectedReminder.isPersisted(), is(true));
+    assertThat(expectedReminder.isScheduled(), is(true));
+
+    Reminder reminder = Reminder.getById(expectedReminder.getId());
+    assertThat(reminder, notNullValue());
+    assertThat(reminder, instanceOf(DateTimeReminder.class));
+
+    DateTimeReminder actualReminder = (DateTimeReminder) reminder;
+    assertThat(actualReminder, notNullValue());
+    assertThat(actualReminder.getContributionId(), is(CONTRIBUTION_FOR_NOW));
+    assertThat(actualReminder.getUserId(), is(SYSTEM_USER_ID));
+    assertThat(actualReminder.getText(), is(reminderText));
+    assertThat(actualReminder.getDateTime(), is(triggerDate.withOffsetSameInstant(ZoneOffset.UTC)));
+  }
+
+  @Test
+  void scheduleASystemReminderInDateTimeFromModelPropertyWillPersistIt() {
+    final String reminderText = "Remind me!";
+    Reminder expectedReminder =
+        new DateTimeReminder(CONTRIBUTION_FOR_LATER, PROCESS_NAME).withText(reminderText)
+            .triggerFrom("publicationDate")
+            .schedule();
+
+    assertThat(expectedReminder.isPersisted(), is(true));
+    assertThat(expectedReminder.isScheduled(), is(true));
+
+    Reminder reminder = Reminder.getById(expectedReminder.getId());
+    assertThat(reminder, notNullValue());
+    assertThat(reminder, instanceOf(DateTimeReminder.class));
+
+    EventContrib forLater = (EventContrib) ContribService.get()
+        .getContributionById(CONTRIBUTION_FOR_LATER).orElseThrow(IllegalArgumentException::new);
+
+    DateTimeReminder actualReminder = (DateTimeReminder) reminder;
+    assertThat(actualReminder, notNullValue());
+    assertThat(actualReminder.getContributionId(), is(CONTRIBUTION_FOR_LATER));
+    assertThat(actualReminder.getUserId(), is(SYSTEM_USER_ID));
+    assertThat(actualReminder.getText(), is(reminderText));
+    assertThat(actualReminder.getDateTime(),
+        is(forLater.getPublicationDate().withOffsetSameInstant(ZoneOffset.UTC)));
+  }
+
+  @Test
+  void scheduleAReminderAtADurationBeforeAGivenAttributeWillPersistIt() {
+    final String reminderText = "Remind me!";
+    Reminder expectedReminder =
+        new DurationReminder(CONTRIBUTION_FOR_LATER, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
+            .triggerBefore(30, TimeUnit.SECOND, "publicationDate")
+            .schedule();
+
+    assertThat(expectedReminder.isPersisted(), is(true));
+    assertThat(expectedReminder.isScheduled(), is(true));
+
+    Reminder reminder = Reminder.getById(expectedReminder.getId());
+    assertThat(reminder, notNullValue());
+    assertThat(reminder, instanceOf(DurationReminder.class));
+
+    DurationReminder actualReminder = (DurationReminder) reminder;
+    assertThat(actualReminder.getContributionId(), is(CONTRIBUTION_FOR_LATER));
+    assertThat(actualReminder.getUserId(), is(USER2_ID));
+    assertThat(actualReminder.getText(), is(reminderText));
+    assertThat(actualReminder.getDuration(), is(30));
+    assertThat(actualReminder.getTimeUnit(), is(TimeUnit.SECOND));
+    assertThat(actualReminder.getContributionProperty(), is("publicationDate"));
+  }
+
+  @Test
+  void scheduleAReminderAtADurationBeforeAGivenPropertyWillPersistIt() {
+    final String reminderText = "Remind me!";
+    Reminder expectedReminder =
+        new DurationReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
+            .triggerBefore(30, TimeUnit.SECOND, "nextOccurrenceSince")
+            .schedule();
+
+    assertThat(expectedReminder.isPersisted(), is(true));
+    assertThat(expectedReminder.isScheduled(), is(true));
+
+    Reminder reminder = Reminder.getById(expectedReminder.getId());
+    assertThat(reminder, notNullValue());
+    assertThat(reminder, instanceOf(DurationReminder.class));
+
+    DurationReminder actualReminder = (DurationReminder) reminder;
+    assertThat(actualReminder.getContributionId(), is(CONTRIBUTION_FOR_NOW));
+    assertThat(actualReminder.getUserId(), is(USER2_ID));
+    assertThat(actualReminder.getText(), is(reminderText));
+    assertThat(actualReminder.getDuration(), is(30));
+    assertThat(actualReminder.getTimeUnit(), is(TimeUnit.SECOND));
+    assertThat(actualReminder.getContributionProperty(), is("nextOccurrenceSince"));
+  }
+
+  @Test
+  void rescheduleAScheduledReminderShouldApplyTheChange() {
+    final String reminderText = "Remind me!";
+    final OffsetDateTime triggerDate = TestDateTimes.now().plusSeconds(5);
+    DateTimeReminder reminder = getAReminderScheduledInOneDay();
+    assertThat(reminder.isScheduled(), is(true));
+    reminder.withText(reminderText).triggerAt(triggerDate).schedule();
+
+    DateTimeReminder beforeTriggered = (DateTimeReminder) Reminder.getById(reminder.getId());
+    assertThat(beforeTriggered, notNullValue());
+    assertThat(beforeTriggered.isTriggered(), is(false));
+    assertThat(beforeTriggered.getContributionId(), is(reminder.getContributionId()));
+    assertThat(beforeTriggered.getUserId(), is(reminder.getUserId()));
+    assertThat(beforeTriggered.isSystemUser(), is(false));
+    assertThat(beforeTriggered.getText(), is(reminderText));
+    assertThat(beforeTriggered.getDateTime(),
+        is(triggerDate.withOffsetSameInstant(ZoneOffset.UTC)));
+
+    await().pollInterval(5, SECONDS).timeout(5, MINUTES).until(isTriggered(reminder));
+
+    assertThat(reminder.isScheduled(), is(false));
+
+    final DateTimeReminder afterTriggered = (DateTimeReminder) Reminder.getById(reminder.getId());
+    assertThat(afterTriggered, notNullValue());
+    assertThat(afterTriggered.isScheduled(), is(false));
+    assertThat(afterTriggered.isTriggered(), is(true));
+  }
+
+  @Test
+  void rescheduleAScheduledSystemReminderShouldRemoveItAfterTriggered() {
+    final String reminderText = "Remind me!";
+    final OffsetDateTime triggerDate = TestDateTimes.now().plusSeconds(15);
+    DateTimeReminder reminder = getASystemReminderScheduledInOneDay();
+    assertThat(reminder.isScheduled(), is(true));
+    reminder.withText(reminderText).triggerAt(triggerDate).schedule();
+
+    final DateTimeReminder beforeTriggered = (DateTimeReminder) Reminder.getById(reminder.getId());
+    assertThat(beforeTriggered, notNullValue());
+    assertThat(beforeTriggered.getContributionId(), is(reminder.getContributionId()));
+    assertThat(beforeTriggered.getUserId(), is(reminder.getUserId()));
+    assertThat(beforeTriggered.isSystemUser(), is(true));
+    assertThat(beforeTriggered.getText(), is(reminderText));
+    assertThat(beforeTriggered.getDateTime(),
+        is(triggerDate.withOffsetSameInstant(ZoneOffset.UTC)));
+
+    await().pollInterval(5, SECONDS).timeout(1, MINUTES).until(isDeleted(reminder));
+
+    assertThat(beforeTriggered.isScheduled(), is(false));
+  }
+
+  @Test
+  void basicDateTimeReminderTriggeringShouldFireItOneShot() {
+    final String reminderText = "Remind me!";
+    Reminder reminder =
+        new DateTimeReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME)
+            .withText(reminderText)
+            .triggerAt(OffsetDateTime.now().plusSeconds(15))
+            .schedule();
+    assertThat(reminder.isSchedulable(), is(true));
+    assertThat(reminder.isTriggered(), is(false));
+
+    await().pollInterval(5, SECONDS).timeout(1, MINUTES).until(isTriggered(reminder));
+
+    reminder = Reminder.getById(reminder.getId());
+    assertThat(reminder.isScheduled(), is(false));
+    assertThat(reminder.isSchedulable(), is(false));
+  }
+
+  @Test
+  void basicDurationReminderTriggeringShouldFireItOneShot() {
+    final String reminderText = "Remind me!";
+    Reminder reminder =
+        new DurationReminder(CONTRIBUTION_FOR_LATER, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
+            .triggerBefore(30, TimeUnit.SECOND, "publicationDate")
+            .schedule();
+    assertThat(reminder.isSchedulable(), is(true));
+    assertThat(reminder.isTriggered(), is(false));
+
+    await().pollInterval(5, SECONDS).timeout(1, MINUTES).until(isTriggered(reminder));
+
+    reminder = Reminder.getById(reminder.getId());
+    assertThat(reminder.isScheduled(), is(false));
+    assertThat(reminder.isSchedulable(), is(false));
+  }
+
+  @Test
+  void repeatableDurationReminderTriggeringShouldFireItSeveralTimes() {
+    final String reminderText = "Remind me!";
+    Reminder reminder =
+        new DurationReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME).withText(reminderText)
+            .triggerBefore(30, TimeUnit.SECOND, "nextOccurrenceSince")
+            .schedule();
+    assertThat(reminder.isSchedulable(), is(true));
+    assertThat(reminder.isTriggered(), is(false));
+
+    await().pollInterval(5, SECONDS).timeout(1, MINUTES).until(isTriggered(reminder));
+    assertThat(reminder.isSchedulable(), is(true));
+    assertThat(reminder.isScheduled(), is(true));
+    final DurationReminder afterFirstTrigger =
+        (DurationReminder) Reminder.getById(reminder.getId());
+    assertThat(afterFirstTrigger, notNullValue());
+    assertThat(afterFirstTrigger.isScheduled(), is(true));
+    assertThat(afterFirstTrigger.isTriggered(), is(true));
+
+    await().pollInterval(5, SECONDS).timeout(1, MINUTES).until(isTriggered(reminder));
+    assertThat(reminder.isSchedulable(), is(true));
+    assertThat(reminder.isScheduled(), is(true));
+
+    reminder = Reminder.getById(reminder.getId());
+    assertThat(reminder.computeTriggeringDate(), notNullValue());
+  }
+
+  @Test
+  void unscheduleANonYetTriggeredReminderShouldRemoveIt() {
+    Reminder reminder = getAReminderScheduledInOneDay();
+    assertThat(reminder.isTriggered(), is(false));
+    assertThat(reminder.isScheduled(), is(true));
+
+    reminder.unschedule();
+    assertThat(reminder.isScheduled(), is(false));
+    Reminder unscheduledReminder = Reminder.getById(reminder.getId());
+    assertThat(unscheduledReminder, nullValue());
+  }
+
+  @Test
+  void unscheduleAnAlreadyTriggeredReminderShouldRemoveIt() {
+    Reminder reminder = getATriggeredReminder();
+    assertThat(reminder.isTriggered(), is(true));
+    assertThat(reminder.isScheduled(), is(false));
+
+    reminder.unschedule();
+    assertThat(reminder.isScheduled(), is(false));
+    Reminder unscheduledReminder = Reminder.getById(reminder.getId());
+    assertThat(unscheduledReminder, nullValue());
+  }
+
+  private DateTimeReminder getAReminderScheduledInOneDay() {
+    return new DateTimeReminder(CONTRIBUTION_FOR_NOW, User.getById(USER2_ID), PROCESS_NAME).triggerAt(
+        OffsetDateTime.now().plusDays(1)).schedule();
+  }
+
+  private DateTimeReminder getASystemReminderScheduledInOneDay() {
+    return new DateTimeReminder(CONTRIBUTION_FOR_NOW, PROCESS_NAME).triggerAt(
+        OffsetDateTime.now().plusDays(1)).schedule();
+  }
+
+  private Reminder getATriggeredReminder() {
+    return Reminder.getById(REMINDER_ID);
+  }
+
+  private Callable<Boolean> isDeleted(final Reminder reminder) {
+    return () -> Reminder.getById(reminder.getId()) == null;
+  }
+
+  private Callable<Boolean> isTriggered(final Reminder reminder) {
+    return () -> Reminder.getById(reminder.getId()).isTriggered();
+  }
+}

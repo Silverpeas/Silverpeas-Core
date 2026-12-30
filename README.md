@@ -302,15 +302,15 @@ mvn test -pl core-library -Dtest=SomeClassTest#someMethod
 
 ### Integration tests
 
-The integration tests are located in `src/integration-test/` (a source directory distinct from
-`src/test/`) and they are run by Failsafe. They are gated behind the `integration-test` Maven
-profile, which is activated **only** when the property `-Dcontext=ci` is set.
+The integration tests are gathered in the `core-integration-tests` module, in its `src/test/`
+directory, and they are run by Failsafe. They are gated behind the `integration-test` Maven profile,
+which is activated **only** when the property `-Dcontext=ci` is set: without it, the module
+compiles and runs nothing.
 
-They run with [Arquillian](https://arquillian.org) against a **real running WildFly** instance
-(started with the `standalone-full.xml` configuration). Each test deploys a purpose-built WAR
-assembled by a `WarBuilder` class (`core-test/.../WarBuilder.java` and its per-module subclasses:
-`WarBuilder4LibCore`, `WarBuilder4Web`, `WarBuilder4Comment`, …) that declares exactly which classes
-and resources are packaged into the test archive.
+They are JUnit 5 tests run with [Arquillian](https://arquillian.org) against a **real running
+WildFly** instance (started with the `standalone-full.xml` configuration), in which the code of all
+the modules is deployed **once** for all the tests. They share a common read-only data set, a test
+writing data declaring it with `@ModifiesData` (see `AGENTS.md`).
 
 These tests also require some native tools to be available in the PATH: `ffmpeg`, `imagemagick`,
 `ghostscript`, `libreoffice`, `swftools` and `pdf2json`. Do **not** expect them to run in a bare
@@ -322,6 +322,10 @@ wildfly start
 
 # the complete build, as performed by the CI
 mvn clean install -Pdeployment -Djava.awt.headless=true -Dcontext=ci
+
+# only the integration tests (the other modules being installed), or some of them
+mvn verify -pl core-integration-tests -Dcontext=ci
+mvn verify -pl core-integration-tests -Dcontext=ci -Dit.test="AnIT,AnotherIT"
 ```
 
 ## Continuous integration and versioning

@@ -1,0 +1,116 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.silverpeas.core.io.media.video.ffmpeg;
+
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.io.media.video.VideoThumbnailExtractor;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.MavenBuild;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+
+@IntegrationTest
+class FFmpegThumbnailExtractorIT {
+
+  private VideoThumbnailExtractor videoThumbnailExtractor;
+
+  @Inject
+  private FFmpegToolManager ffmpegToolManager;
+
+  private File mp4File;
+  private File flvFile;
+  private File movFile;
+
+  @BeforeEach
+  void initialize() throws Exception {
+    ffmpegToolManager.init();
+  }
+
+  private String getIntegrationTestResourcePath() {
+    return MavenBuild.getTestResourcesDirectory().toString();
+  }
+
+  @BeforeEach
+  void setUp() throws Exception {
+    String BASE_PATH = getIntegrationTestResourcePath();
+    mp4File = getDocumentNamed(BASE_PATH + "/video.mp4");
+    flvFile = getDocumentNamed(BASE_PATH + "/video.flv");
+    movFile = getDocumentNamed(BASE_PATH + "/video.mov");
+
+    videoThumbnailExtractor = VideoThumbnailExtractor.get();
+    cleanThumbnails();
+  }
+
+  @AfterEach
+  void tearDown() throws Exception {
+    cleanThumbnails();
+  }
+
+  private void cleanThumbnails() throws IOException {
+    for (int i = 0; i < 5; i++) {
+      Files.deleteIfExists(mp4File.getParentFile().toPath().resolve("img" + i + ".jpg"));
+    }
+  }
+
+  @Test
+  void testGenerateThumbnailsFromMp4() {
+    generateThumbnailsFromFile(mp4File);
+  }
+
+  @Test
+  void testGenerateThumbnailsFromFlv() {
+    generateThumbnailsFromFile(flvFile);
+  }
+
+  @Test
+  void testGenerateThumbnailsFromMov() {
+    generateThumbnailsFromFile(movFile);
+  }
+
+  private void generateThumbnailsFromFile(File file) {
+    assertThat(videoThumbnailExtractor, notNullValue());
+    if (videoThumbnailExtractor.isActivated()) {
+      videoThumbnailExtractor.generateThumbnailsFrom(file);
+      assertThat(new File(file.getParentFile(), "img0.jpg").exists(), equalTo(true));
+      assertThat(new File(file.getParentFile(), "img1.jpg").exists(), equalTo(true));
+      assertThat(new File(file.getParentFile(), "img2.jpg").exists(), equalTo(true));
+      assertThat(new File(file.getParentFile(), "img3.jpg").exists(), equalTo(true));
+      assertThat(new File(file.getParentFile(), "img4.jpg").exists(), equalTo(true));
+    }
+  }
+
+  private static File getDocumentNamed(final String name) {
+    return new File(name);
+  }
+
+}

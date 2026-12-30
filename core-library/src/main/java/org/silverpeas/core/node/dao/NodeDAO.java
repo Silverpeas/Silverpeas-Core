@@ -1017,5 +1017,7 @@ public class NodeDAO extends AbstractDAO {
         i++;
       }
     }
+    // the trees in memory of the instances concerned are no more ordered as the nodes
+    nodePKs.forEach(nodePK -> unvalidateTree(con, nodePK));
   }
 }

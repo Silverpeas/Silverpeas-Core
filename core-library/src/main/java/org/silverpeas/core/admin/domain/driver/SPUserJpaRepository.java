@@ -35,16 +35,6 @@ import java.util.List;
 public class SPUserJpaRepository extends BasicJpaEntityRepository<SPUser>
     implements SPUserRepository {
 
-  public List<SPUser> findByFirstname(final String firstName) {
-    return listFromNamedQuery("SPUser.findByFirstname",
-        newNamedParameters().add("firstname", firstName));
-  }
-
-  public List<SPUser> findByLastname(final String lastName) {
-    return listFromNamedQuery("SPUser.findByLastname",
-        newNamedParameters().add("lastname", lastName));
-  }
-
   public List<SPUser> findByPhone(final String phone) {
     return listFromNamedQuery("SPUser.findByPhone", newNamedParameters().add("phone", phone));
   }

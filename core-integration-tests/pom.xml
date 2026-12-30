@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+
+    Copyright (C) 2000 - 2026 Silverpeas
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as
+    published by the Free Software Foundation, either version 3 of the
+    License, or (at your option) any later version.
+
+    As a special exception to the terms and conditions of version 3.0 of
+    the GPL, you may redistribute this Program in connection with Free/Libre
+    Open Source Software ("FLOSS") applications as described in Silverpeas's
+    FLOSS exception.  You should have received a copy of the text describing
+    the FLOSS exception, and it is also available here:
+    "https://www.silverpeas.org/legal/floss_exception.html"
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.silverpeas</groupId>
+    <artifactId>core</artifactId>
+    <version>7.0-SNAPSHOT</version>
+  </parent>
+  <groupId>org.silverpeas.core</groupId>
+  <artifactId>silverpeas-core-integration-tests</artifactId>
+  <packaging>jar</packaging>
+  <name>Silverpeas Core Integration Tests ${project.version}</name>
+  <description>
+    The integration tests of Silverpeas Core. They are all run within a single deployment in
+    WildFly, sharing a common data set, and only with the integration-test profile
+    (-Dcontext=ci). The module produces no artifact.
+  </description>
+
+  <properties>
+    <!-- where the libraries of the WAR deployed for the integration tests are gathered -->
+    <it.war.libs>${project.build.directory}/it-war-libs</it.war.libs>
+    <!-- where the dependency plugin marks the artifacts it has unpacked -->
+    <it.markers>${project.build.directory}/dependency-markers</it.markers>
+    <maven.install.skip>true</maven.install.skip>
+    <maven.deploy.skip>true</maven.deploy.skip>
+    <!-- the tests, in src/test, are compiled and run only with the integration-test profile -->
+    <maven.test.skip>true</maven.test.skip>
+  </properties>
+
+  <dependencies>
+    <!-- The code under test, as packaged by core-war: their runtime dependencies are the libraries
+         of the deployed WAR -->
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-rs</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-web</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-comment</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-silverstatistics</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-pdc</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-search</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-personalorganizer</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-contact</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-mylinks</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-importexport</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-tagcloud</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-questioncontainer</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-viewer</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-document-template</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-workflow</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-sharing</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-chat</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-war</artifactId>
+      <version>${project.version}</version>
+      <classifier>classes</classifier>
+    </dependency>
+    <!-- for the scripts creating the database, unpacked at the build -->
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-configuration</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.jcr</groupId>
+      <artifactId>jcr</artifactId>
+    </dependency>
+
+    <!-- The test tooling -->
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-test</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <!-- the integration tests are run with JUnit 5 only -->
+        <exclusion>
+          <groupId>org.jboss.arquillian.junit</groupId>
+          <artifactId>arquillian-junit-container</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.jboss.arquillian.junit</groupId>
+          <artifactId>arquillian-junit-core</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.junit.vintage</groupId>
+          <artifactId>junit-vintage-engine</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- provided by WildFly, for the tests on the JPA persistence -->
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-core</artifactId>
+    </dependency>
+    <!-- for the fixtures of the HTTP requests and responses -->
+    <dependency>
+      <groupId>org.silverpeas.core</groupId>
+      <artifactId>silverpeas-core-web-test</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.jboss.arquillian.junit</groupId>
+          <artifactId>arquillian-junit-container</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.jboss.arquillian.junit</groupId>
+          <artifactId>arquillian-junit-core</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.junit.vintage</groupId>
+          <artifactId>junit-vintage-engine</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.jboss.arquillian.junit5</groupId>
+      <artifactId>arquillian-junit5-container</artifactId>
+      <version>${arquillian.junit5.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jboss.arquillian.junit5</groupId>
+      <artifactId>arquillian-junit5-core</artifactId>
+      <version>${arquillian.junit5.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-engine</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <profiles>
+    <profile>
+      <!-- same activation as the integration-test profile of the parent POM -->
+      <id>integration-test</id>
+      <activation>
+        <property>
+          <name>context</name>
+          <value>ci</value>
+        </property>
+      </activation>
+      <properties>
+        <maven.test.skip>false</maven.test.skip>
+      </properties>
+      <dependencies>
+        <dependency>
+          <groupId>org.wildfly.arquillian</groupId>
+          <artifactId>wildfly-arquillian-container-remote</artifactId>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <configuration>
+              <!-- a snapshot is copied again even if the copy is newer: otherwise the snapshot of
+                   another build (another branch, another worktree) installed meanwhile into the
+                   local repository would stay in the WAR -->
+              <overWriteSnapshots>true</overWriteSnapshots>
+            </configuration>
+            <executions>
+              <!-- the code under test and all its runtime dependencies -->
+              <execution>
+                <id>copy-war-libs</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>copy-dependencies</goal>
+                </goals>
+                <configuration>
+                  <includeScope>runtime</includeScope>
+                  <outputDirectory>${it.war.libs}</outputDirectory>
+                </configuration>
+              </execution>
+              <!-- the test tooling used within the container, without what it requires on the
+                   client side (JUnit 4, Mockito, Arquillian, ...) -->
+              <execution>
+                <id>copy-war-test-libs</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>copy-dependencies</goal>
+                </goals>
+                <configuration>
+                  <includeScope>test</includeScope>
+                  <includeArtifactIds>
+                    silverpeas-core-test,silverpeas-core-web-test,silverpeas-kernel-test,DbSetup,dbunit,hamcrest,hamcrest-date,awaitility,
+                    commons-lang3,opendj-server,json-resource-servlet,json-resource,forgerock-util,json-fluent,je
+                  </includeArtifactIds>
+                  <outputDirectory>${it.war.libs}</outputDirectory>
+                </configuration>
+              </execution>
+              <!-- the scripts creating the database of Silverpeas, as at its installation: the
+                   integration tests run against the same schema -->
+              <execution>
+                <id>unpack-database-scripts</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>unpack-dependencies</goal>
+                </goals>
+                <configuration>
+                  <!-- its own markers of the unpacked artifacts: the configurations are unpacked
+                       by two executions, and the markers of the first one would make the second
+                       one skip the releases (as the versions built by the CI) -->
+                  <markersDirectory>${it.markers}/unpack-database-scripts</markersDirectory>
+                  <includeScope>test</includeScope>
+                  <includeArtifactIds>silverpeas-core-configuration</includeArtifactIds>
+                  <includes>migrations/modules/**,migrations/db/h2/**</includes>
+                  <outputDirectory>${project.build.directory}</outputDirectory>
+                </configuration>
+              </execution>
+              <execution>
+                <!-- The settings, the localization bundles and the templates of the production are
+                put in the Silverpeas home of the tests: they are used when the tests don't
+                provide their own in their resources. The loggers are kept configured by the
+                tests. -->
+                <id>unpack-production-configuration</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>unpack-dependencies</goal>
+                </goals>
+                <configuration>
+                  <!-- its own markers of the unpacked artifacts: the configurations are unpacked
+                       by two executions, and the markers of the first one would make the second
+                       one skip the releases (as the versions built by the CI) -->
+                  <markersDirectory>${it.markers}/unpack-production-configuration</markersDirectory>
+                  <includeScope>test</includeScope>
+                  <includeArtifactIds>silverpeas-core-configuration</includeArtifactIds>
+                  <includes>properties/**,resources/StringTemplates/**</includes>
+                  <excludes>properties/org/silverpeas/util/logging/**</excludes>
+                  <outputDirectory>${project.build.testOutputDirectory}</outputDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

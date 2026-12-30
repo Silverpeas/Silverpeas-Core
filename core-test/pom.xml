@@ -185,6 +185,26 @@
       <artifactId>shrinkwrap-resolver-impl-maven</artifactId>
       <scope>compile</scope>
     </dependency>
+    <!-- the JUnit 5 integration tests suite (org.silverpeas.core.test.integration): optional, as
+         the integration tests run with JUnit 4 can't have both the JUnit 4 and the JUnit 5
+         Arquillian containers. The project of a suite declares them, without the JUnit 4 ones. -->
+    <dependency>
+      <groupId>org.jboss.arquillian.junit5</groupId>
+      <artifactId>arquillian-junit5-container</artifactId>
+      <version>${arquillian.junit5.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>org.jboss.arquillian.junit5</groupId>
+      <artifactId>arquillian-junit5-core</artifactId>
+      <version>${arquillian.junit5.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>org.quartz-scheduler</groupId>
+      <artifactId>quartz</artifactId>
+      <scope>provided</scope>
+    </dependency>
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
       <artifactId>jersey-common</artifactId>

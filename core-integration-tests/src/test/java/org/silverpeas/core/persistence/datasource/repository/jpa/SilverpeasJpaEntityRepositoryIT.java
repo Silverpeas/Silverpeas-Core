@@ -1,0 +1,721 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.silverpeas.core.persistence.datasource.repository.jpa;
+
+import org.hamcrest.MatcherAssert;
+import org.hibernate.LazyInitializationException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.core.admin.user.model.User;
+import org.silverpeas.core.cache.service.CacheAccessorProvider;
+import org.silverpeas.core.date.Period;
+import org.silverpeas.core.persistence.Transaction;
+import org.silverpeas.core.persistence.datasource.OperationContext;
+import org.silverpeas.core.persistence.datasource.repository.jpa.model.Animal;
+import org.silverpeas.core.persistence.datasource.repository.jpa.model.AnimalType;
+import org.silverpeas.core.persistence.datasource.repository.jpa.model.Equipment;
+import org.silverpeas.core.persistence.datasource.repository.jpa.model.Person;
+import org.silverpeas.core.test.integration.IntegrationTest;
+import org.silverpeas.core.test.integration.TestDateTimes;
+import org.silverpeas.core.test.integration.data.ModifiesData;
+import org.silverpeas.core.util.ServiceProvider;
+
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Date;
+import java.util.List;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * This class of tests verifies:
+ * - Entity
+ * - EntityRepository
+ * - Service and transactions
+ * <p>
+ * Entities:
+ * - Person (Uuid identifier, has a bag of animal without cascade behavior)
+ * - Animal (Unique identifier, attached to a person and has a bag of equipment with {@link
+ * jakarta.persistence.CascadeType#ALL} behaviour)
+ * - Equipment (Uuid identifier, attached to an animal)
+ * <p>
+ * User: Yohann Chastagnier
+ * Date: 20/11/13
+ */
+@IntegrationTest
+@ModifiesData({"/org/silverpeas/core/persistence/datasource/create_table.sql",
+    "silverpeas-jpa-entity-repository-data-set.sql"})
+class SilverpeasJpaEntityRepositoryIT {
+
+  private JpaEntityServiceTest jpaEntityServiceTest;
+
+  @BeforeEach
+  void setup() {
+    jpaEntityServiceTest = ServiceProvider.getService(JpaEntityServiceTest.class);
+
+  }
+
+  @AfterEach
+  void cleanUp() {
+    CacheAccessorProvider.getThreadCacheAccessor().getCache().clear();
+  }
+
+  @Test
+  void getAll() {
+    List<Person> persons = jpaEntityServiceTest.getAllPersons();
+    assertThat(persons, hasSize(5));
+    List<Animal> animals = jpaEntityServiceTest.getAllAnimals();
+    assertThat(animals, hasSize(5));
+    List<Equipment> equipments = jpaEntityServiceTest.getAllEquiments();
+    assertThat(equipments, hasSize(1));
+  }
+
+  @Test
+  void getPerson() {
+    Person person = jpaEntityServiceTest.getPersonById("person_1");
+    assertThat(person, not(sameInstance(jpaEntityServiceTest.getPersonById("person_1"))));
+    assertThat(person, notNullValue());
+    assertThat(person.getFirstName(), is("Hugo"));
+    assertThat(person.getLastName(), is("Lambert"));
+    assertThat(person.getBirthday(), is(LocalDate.parse("1980-01-01")));
+    assertThat(person.getCreatorId(), is("1"));
+    assertThat(person.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(person.getLastUpdaterId(), is(person.getCreatorId()));
+    assertThat(person.getLastUpdateDate(), is(person.getCreationDate()));
+    assertThat(person.getVersion(), is(0L));
+    assertThat(person.getAnimals(), hasSize(1));
+    Animal personAnimal = person.getAnimals().get(0);
+    assertThat(personAnimal.getId(), is("1"));
+    assertThat(personAnimal.getType(), is(AnimalType.cat));
+    assertThat(personAnimal.getName(), is("Blacky"));
+    assertThat(personAnimal.getCreatorId(), is("1"));
+    assertThat(personAnimal.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(personAnimal.getLastUpdaterId(), is("2"));
+    assertThat(personAnimal.getLastUpdateDate(), is(dateFrom("2013-11-22 22:00:50.006")));
+    assertThat(personAnimal.getVersion(), is(2L));
+
+    person = jpaEntityServiceTest.getPersonById("person_2");
+    assertThat(person, notNullValue());
+    assertThat(person.getFirstName(), is("Thibaut"));
+    assertThat(person.getLastName(), is("Vasseron"));
+    assertThat(person.getCreatorId(), is("1"));
+    assertThat(person.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(person.getLastUpdaterId(), is(person.getCreatorId()));
+    assertThat(person.getLastUpdateDate(), is(person.getCreationDate()));
+    assertThat(person.getAnimals(), hasSize(2));
+    assertThat(person.getVersion(), is(0L));
+
+    person = jpaEntityServiceTest.getPersonById("person_3");
+    assertThat(person, notNullValue());
+    assertThat(person.getFirstName(), is("Paul"));
+    assertThat(person.getLastName(), is("Martin"));
+    assertThat(person.getCreatorId(), is("2"));
+    assertThat(person.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(person.getLastUpdaterId(), is("3"));
+    assertThat(person.getLastUpdateDate(), is(dateFrom("2013-11-22 22:00:50.006")));
+    assertThat(person.getAnimals(), empty());
+    assertThat(person.getVersion(), is(3L));
+
+    assertThat(jpaEntityServiceTest.getPersonById("person_that_doesnt_exist"), nullValue());
+  }
+
+  @Test
+  void getPersons() {
+    List<Person> persons = jpaEntityServiceTest
+        .getPersonById("person_1", "person_11", "person_3", "person_12", "person_2", "person_13");
+    assertThat(persons, hasSize(3));
+  }
+
+  @Test
+  void getAnimal() {
+    Animal animal = jpaEntityServiceTest.getAnimalById("1");
+    assertThat(animal, not(sameInstance(jpaEntityServiceTest.getAnimalById("1"))));
+    assertThat(animal, notNullValue());
+    assertThat(animal.getType(), is(AnimalType.cat));
+    assertThat(animal.getName(), is("Blacky"));
+    assertThat(animal.getCreatorId(), is("1"));
+    assertThat(animal.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getLastUpdaterId(), is("2"));
+    assertThat(animal.getLastUpdateDate(), is(dateFrom("2013-11-22 22:00:50.006")));
+    assertThat(animal.getVersion(), is(2L));
+    assertThat(animal.getPerson(), notNullValue());
+    assertThat(animal.getPerson().getId(), is("person_1"));
+    assertThat(animal.getPerson().getFirstName(), is("Hugo"));
+    assertThat(animal.getPerson().getLastName(), is("Lambert"));
+    assertThat(animal.getPerson().getCreatorId(), is("1"));
+    assertThat(animal.getPerson().getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson().getLastUpdaterId(), is("1"));
+    assertThat(animal.getPerson().getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson().getVersion(), is(0L));
+    assertThat(animal.getPerson().getAnimals(), hasSize(1));
+
+    animal = jpaEntityServiceTest.getAnimalById("2");
+    assertThat(animal, notNullValue());
+    assertThat(animal.getType(), is(AnimalType.dog));
+    assertThat(animal.getName(), is("Bagels"));
+    assertThat(animal.getCreatorId(), is("3"));
+    assertThat(animal.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getLastUpdaterId(), is("3"));
+    assertThat(animal.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getVersion(), is(0L));
+    assertThat(animal.getPerson(), notNullValue());
+    assertThat(animal.getPerson().getId(), is("person_2"));
+    assertThat(animal.getPerson().getFirstName(), is("Thibaut"));
+    assertThat(animal.getPerson().getLastName(), is("Vasseron"));
+    assertThat(animal.getPerson().getCreatorId(), is("1"));
+    assertThat(animal.getPerson().getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson().getLastUpdaterId(), is("1"));
+    assertThat(animal.getPerson().getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson().getVersion(), is(0L));
+    assertThat(animal.getPerson().getAnimals(), hasSize(2));
+
+    animal = jpaEntityServiceTest.getAnimalById("3");
+    assertThat(animal, notNullValue());
+    assertThat(animal.getType(), is(AnimalType.bird));
+    assertThat(animal.getName(), is("Titi"));
+    assertThat(animal.getCreatorId(), is("3"));
+    assertThat(animal.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getLastUpdaterId(), is("3"));
+    assertThat(animal.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson(), notNullValue());
+    assertThat(animal.getVersion(), is(0L));
+    assertThat(animal.getPerson().getId(), is("person_2"));
+    assertThat(animal.getPerson().getFirstName(), is("Thibaut"));
+    assertThat(animal.getPerson().getLastName(), is("Vasseron"));
+    assertThat(animal.getPerson().getCreatorId(), is("1"));
+    assertThat(animal.getPerson().getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson().getLastUpdaterId(), is("1"));
+    assertThat(animal.getPerson().getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(animal.getPerson().getVersion(), is(0L));
+    assertThat(animal.getPerson().getAnimals(), hasSize(2));
+
+    // Animal doesn't exist
+    assertThat(jpaEntityServiceTest.getAnimalById("25"), nullValue());
+  }
+
+  @Test
+  void getAnimals() {
+    List<Animal> animals = jpaEntityServiceTest.getAnimalById("1", "11", "3", "12", "2", "13");
+    assertThat(animals, hasSize(3));
+  }
+
+  @Test
+  void getEquipment() {
+    Equipment equipment = jpaEntityServiceTest.getEquipmentById("equipment_1");
+
+    assertThat(equipment, notNullValue());
+    assertThat(equipment.getId(), is("equipment_1"));
+    assertThat(equipment.getName(), is("necklace"));
+    assertThat(equipment.getRentPeriod(), notNullValue());
+    assertThat(equipment.getRentPeriod().getStartDate(), is(LocalDate.MIN));
+    assertThat(equipment.getRentPeriod().getEndDate(), is(LocalDate.MAX));
+    assertThat(equipment.getRentPeriod().isInDays(), is(true));
+    assertThat(equipment.getCreatorId(), is("1"));
+    assertThat(equipment.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(equipment.getLastUpdaterId(), is("2"));
+    assertThat(equipment.getLastUpdateDate(), is(dateFrom("2013-11-22 22:00:50.006")));
+    assertThat(equipment.getVersion(), is(10L));
+  }
+
+  @Test
+  void saveEquipment() {
+    OperationContext.fromUser("0");
+    Animal updatedDog = Transaction.performInOne(() -> {
+      Animal dog = jpaEntityServiceTest.getAnimalById("2");
+      Equipment bone = new Equipment().setName("bone").setAnimal(dog).rentOver(Period.indefinite());
+      assertThat(dog.getEquipments().size(), is(1));
+      dog.getEquipments().add(bone);
+      return jpaEntityServiceTest.save(dog);
+    });
+    assertThat(updatedDog.getEquipments().size(), is(2));
+
+    Equipment bone = updatedDog.getEquipments()
+        .stream()
+        .filter(e -> e.getName().equals("bone"))
+        .findFirst()
+        .orElseThrow();
+    Equipment savedBone = jpaEntityServiceTest.getEquipmentById(bone.getId());
+    assertThat(savedBone, notNullValue());
+    assertThat(savedBone.getId(), is(bone.getId()));
+    assertThat(savedBone.getName(), is("bone"));
+    assertThat(savedBone.getRentPeriod(), notNullValue());
+    assertThat(savedBone.getRentPeriod().getStartDate(), is(LocalDate.MIN));
+    assertThat(savedBone.getRentPeriod().getEndDate(), is(LocalDate.MAX));
+    assertThat(savedBone.getRentPeriod().isInDays(), is(true));
+    assertThat(savedBone.getCreatorId(), is("0"));
+    assertThat(savedBone.getCreationDate(), is(bone.getCreationDate()));
+    assertThat(savedBone.getLastUpdaterId(), is("0"));
+    assertThat(savedBone.getLastUpdateDate(), is(bone.getCreationDate()));
+    assertThat(savedBone.getVersion(), is(0L));
+  }
+
+  @Test
+  void saveEquipmentRentedAGivenPeriod() {
+    OffsetDateTime yesterday =
+        TestDateTimes.now().withOffsetSameInstant(ZoneOffset.UTC).minusDays(1);
+    OffsetDateTime tomorrow =
+        TestDateTimes.now().withOffsetSameInstant(ZoneOffset.UTC).plusDays(1);
+    OperationContext.fromUser("0");
+    Animal updatedDog = Transaction.performInOne(() -> {
+      Animal dog = jpaEntityServiceTest.getAnimalById("2");
+      Equipment bone = new Equipment().setName("doghouse")
+          .setAnimal(dog)
+          .rentOver(Period.between(yesterday, tomorrow));
+      assertThat(dog.getEquipments().size(), is(1));
+      dog.getEquipments().add(bone);
+      return jpaEntityServiceTest.save(dog);
+    });
+    assertThat(updatedDog.getEquipments().size(), is(2));
+
+    Equipment bone = updatedDog.getEquipments()
+        .stream()
+        .filter(e -> e.getName().equals("doghouse"))
+        .findFirst()
+        .orElseThrow();
+    Equipment savedBone = jpaEntityServiceTest.getEquipmentById(bone.getId());
+    assertThat(savedBone, notNullValue());
+    assertThat(savedBone.getId(), is(bone.getId()));
+    assertThat(savedBone.getName(), is("doghouse"));
+    assertThat(savedBone.getRentPeriod(), notNullValue());
+    assertThat(savedBone.getRentPeriod().getStartDate(), is(yesterday));
+    assertThat(savedBone.getRentPeriod().getEndDate(), is(tomorrow));
+    assertThat(savedBone.getRentPeriod().isInDays(), is(false));
+    assertThat(savedBone.getCreatorId(), is("0"));
+    assertThat(savedBone.getCreationDate(), is(bone.getCreationDate()));
+    assertThat(savedBone.getLastUpdaterId(), is("0"));
+    assertThat(savedBone.getLastUpdateDate(), is(bone.getCreationDate()));
+    assertThat(savedBone.getVersion(), is(0L));
+  }
+
+  /**
+   * Created by information is missing on insert.
+   */
+  @Test
+  void savePersonBadlyInsert() {
+    assertThrows(Exception.class, () -> {
+      Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
+      jpaEntityServiceTest.save(null, newPerson);
+    });
+  }
+
+  /**
+   * Created by information is missing on insert.
+   */
+  @Test
+  void savePersonBadlyInsert2() {
+    assertThrows(Exception.class, () -> {
+      OperationContext.fromUser((User)null);
+      Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
+      jpaEntityServiceTest.save(newPerson);
+    });
+  }
+
+  /**
+   * Created by information is missing on insert.
+   */
+  @Test
+  void savePersonBadlyInsert3() {
+    assertThrows(Exception.class, () -> {
+      Person newPerson = new Person().setFirstName("Emma").setLastName("Girard");
+      newPerson.createdBy("   ");
+      jpaEntityServiceTest.save(newPerson);
+    });
+  }
+
+  /**
+   * Last updated by information is missing on update.
+   */
+  @Test
+  void savePersonBadUpdate() {
+    assertThrows(Exception.class, () -> {
+      Person person = jpaEntityServiceTest.getPersonById("person_1");
+      assertThat(person, notNullValue());
+      person.setFirstName("FirstName");
+      person.setLastName("LastName");
+      person.lastUpdatedBy("");
+      jpaEntityServiceTest.save(person);
+    });
+  }
+
+  @Test
+  void entityGetUpdateCloneBehaviour() {
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
+    OperationContext.fromUser("4");
+
+    // Get
+    Person person = jpaEntityServiceTest.getPersonById("person_1");
+    assertThat(person.getId(), notNullValue());
+    assertThat(person.getCreatorId(), is("1"));
+    assertThat(person.getCreationDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(person.getLastUpdaterId(), is("1"));
+    assertThat(person.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(person.getVersion(), is(0L));
+
+    // Update
+    person.lastUpdatedBy("4");
+    Person personUpdated = jpaEntityServiceTest.save(person);
+    assertThat(personUpdated, not(sameInstance(person)));
+    assertThat(personUpdated.getId(), notNullValue());
+    assertThat(person.getCreatorId(), is("1"));
+    assertThat(person.getCreationDate(), is(person.getCreationDate()));
+    assertThat(personUpdated.getLastUpdaterId(), is("4"));
+    assertThat(personUpdated.getLastUpdateDate(), notNullValue());
+    assertThat(personUpdated.getVersion(), is(1L));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
+
+    // Clone
+    Person personCloned = personUpdated.copy();
+    assertThat(personCloned.getId(), nullValue());
+    assertThat(personCloned.getFirstName(), is(personUpdated.getFirstName()));
+    assertThat(personCloned.getLastName(), is(personUpdated.getLastName()));
+    assertThat(personCloned.getCreatorId(), nullValue());
+    assertThat(personCloned.getCreationDate(), nullValue());
+    assertThat(personCloned.getLastUpdaterId(), nullValue());
+    assertThat(personCloned.getLastUpdateDate(), nullValue());
+    assertThat(personCloned.getVersion(), is(0L));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
+
+    // Save clone
+    personCloned.createdBy("4");
+    Person personSaveResult = jpaEntityServiceTest.save(personCloned);
+    assertThat(personSaveResult, sameInstance(personCloned));
+    Person personClonedReloaded = jpaEntityServiceTest.getPersonById(personCloned.getId());
+    assertThat(personClonedReloaded, not(sameInstance(personCloned)));
+    assertThat(personClonedReloaded.getId(), notNullValue());
+    assertThat(personClonedReloaded.getFirstName(), is(personCloned.getFirstName()));
+    assertThat(personClonedReloaded.getLastName(), is(personCloned.getLastName()));
+    assertThat(personClonedReloaded.getCreatorId(), is(personCloned.getCreatorId()));
+    assertThat(personClonedReloaded.getCreationDate().getTime(),
+        is(personCloned.getCreationDate().getTime()));
+    assertThat(personClonedReloaded.getLastUpdaterId(), is(personCloned.getLastUpdaterId()));
+    assertThat(personClonedReloaded.getLastUpdateDate().getTime(),
+        is(personCloned.getLastUpdateDate().getTime()));
+    assertThat(personClonedReloaded.getVersion(), is(0L));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(6));
+  }
+
+  @Test
+  void savePerson() {
+    OperationContext.fromUser("5");
+    Date createdAndLastUpdateDate = new Date();
+    Person newPerson = new Person().setFirstName("Emma")
+        .setLastName("Girard")
+        .setBirthday(LocalDate.parse("1984-01-01"))
+        .createdBy(User.getById("5"), createdAndLastUpdateDate)
+        .updatedBy(User.getById("6"), createdAndLastUpdateDate);
+    assertThat(newPerson.getVersion(), is(0L));
+    assertThat(newPerson.getId(), nullValue());
+
+    Person personSaveResult = jpaEntityServiceTest.save(newPerson);
+    assertThat(personSaveResult, sameInstance(newPerson));
+    assertThat(newPerson.getId(), notNullValue());
+
+    Person personCreated = jpaEntityServiceTest.getPersonById(newPerson.getId());
+    assertThat(personCreated, notNullValue());
+    assertThat(personCreated, not(sameInstance(newPerson)));
+    assertThat(personCreated.getFirstName(), is("Emma"));
+    assertThat(personCreated.getLastName(), is("Girard"));
+    assertThat(personCreated.getBirthday(), is(LocalDate.parse("1984-01-01")));
+    assertThat(personCreated.getCreatorId(), is("5"));
+    assertThat(personCreated.getCreationDate().getTime(),
+        is(newPerson.getCreationDate().getTime()));
+    assertThat(personCreated.getLastUpdaterId(), is("6"));
+    assertThat(personCreated.getLastUpdateDate().getTime(),
+        is(personCreated.getCreationDate().getTime()));
+    assertThat(personCreated.getVersion(), is(0L));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(6));
+
+    for (int i = 0; i < 50; i++) {
+      jpaEntityServiceTest.save(new Person().setFirstName("FirstName_" + i)
+          .setLastName("LastName_" + i)
+          .setBirthday(LocalDate.parse("1984-01-01"))
+          .createdBy("4"), new Person().setFirstName("FirstName#" + i)
+          .setLastName("LastName#" + i)
+          .setBirthday(LocalDate.parse("1984-01-01"))
+          .createdBy("4"));
+    }
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(106));
+  }
+
+  @Test
+  void saveAsUsualAPersonWithIdSetManually() {
+    final String manualId = "id_that_will_be_changed";
+    OperationContext.fromUser("6");
+
+    Person newPerson = new Person().setId(manualId)
+        .setFirstName("Emma")
+        .setLastName("Girard")
+        .setBirthday(LocalDate.parse("1984-01-01"))
+        .createdBy("6");
+    assertThat(newPerson.getVersion(), is(0L));
+    assertThat(newPerson.getId(), is(manualId));
+    Person personSaveResult = jpaEntityServiceTest.save(newPerson);
+    assertThat(personSaveResult, sameInstance(newPerson));
+    assertThat(newPerson.getId(), notNullValue());
+    assertThat(personSaveResult.getId(), not(is(manualId)));
+    Person personCreated = jpaEntityServiceTest.getPersonById(manualId);
+    assertThat(personCreated, nullValue());
+    personCreated = jpaEntityServiceTest.getPersonById(personSaveResult.getId());
+    assertThat(personCreated, notNullValue());
+    assertThat(personCreated, not(sameInstance(newPerson)));
+    assertThat(personCreated, is(personCreated));
+    assertThat(personCreated.getCreatorId(), is("6"));
+    assertThat(personCreated.getCreationDate().getTime(),
+        is(personSaveResult.getCreationDate().getTime()));
+    assertThat(personCreated.getLastUpdaterId(), is(personCreated.getCreatorId()));
+    assertThat(personCreated.getLastUpdateDate().getTime(),
+        is(personCreated.getCreationDate().getTime()));
+    assertThat(personCreated.getVersion(), is(0L));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(6));
+
+    for (int i = 0; i < 50; i++) {
+      jpaEntityServiceTest.save(new Person().setFirstName("FirstName_" + i)
+          .setLastName("LastName_" + i)
+          .setBirthday(LocalDate.parse("1984-01-01"))
+          .createdBy("4"), new Person().setFirstName("FirstName#" + i)
+          .setLastName("LastName#" + i)
+          .setBirthday(LocalDate.parse("1984-01-01"))
+          .createdBy("4"));
+    }
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(106));
+  }
+
+  @Test
+  void verifyLastUpdateDateWhenSavingPerson() {
+    Person person1 = jpaEntityServiceTest.getPersonById("person_1");
+    assertThat(person1, notNullValue());
+    assertThat(person1.getLastUpdaterId(), is("1"));
+    assertThat(person1.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(person1.getVersion(), is(0L));
+    assertThat(person1.hasBeenModified(), is(false));
+
+    OperationContext.fromUser("6");
+
+    // No changes
+    Person personSaveResult = jpaEntityServiceTest.save(person1);
+    assertThat(personSaveResult.getLastUpdaterId(), is("1"));
+    assertThat(personSaveResult.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.003")));
+    assertThat(personSaveResult.getVersion(), is(0L));
+    assertThat(personSaveResult.hasBeenModified(), is(false));
+
+    // Change specifically the last update date
+    person1 = jpaEntityServiceTest.getPersonById("person_1");
+    person1.markAsModified();
+    assertThat(person1.getLastUpdateDate(), is(dateFrom("2013-11-21 09:57:30.004")));
+    personSaveResult = jpaEntityServiceTest.save(person1);
+    assertThat(personSaveResult.getLastUpdaterId(), is("6"));
+    assertThat(personSaveResult.getLastUpdateDate(),
+        greaterThan(dateFrom("2013-11-21 09:57:30.004")));
+    assertThat(personSaveResult.getVersion(), is(1L));
+    assertThat(personSaveResult.hasBeenModified(), is(true));
+  }
+
+  @Test
+  void saveAnimal() {
+    Person person = jpaEntityServiceTest.getPersonById("person_3");
+    OperationContext.fromUser("7");
+
+    Animal newAnimal =
+        new Animal().setType(AnimalType.cat).setName("Pilou").createdBy("6").setPerson(person)
+            .lastUpdatedBy("7");
+    assertThat(newAnimal.getId(), nullValue());
+    Animal animalSaveResult = jpaEntityServiceTest.save(newAnimal);
+    assertThat(animalSaveResult, sameInstance(newAnimal));
+    assertThat(newAnimal.getId(), notNullValue());
+    assertThat(newAnimal.getVersion(), is(0L));
+    Animal animalCreated = jpaEntityServiceTest.getAnimalById(newAnimal.getId());
+    assertThat(animalCreated, notNullValue());
+    assertThat(animalCreated, not(sameInstance(newAnimal)));
+    assertThat(animalCreated, is(animalCreated));
+    assertThat(animalCreated.getId(), is("10"));
+    assertThat(animalCreated.getCreatorId(), is("6"));
+    assertThat(animalCreated.getCreationDate().getTime(),
+        is(newAnimal.getCreationDate().getTime()));
+    assertThat(animalCreated.getLastUpdaterId(), is("7"));
+    assertThat(animalCreated.getVersion(), is(0L));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(6));
+
+    for (long i = 0; i < 50; i++) {
+      Animal animal1 = new Animal().setType(AnimalType.bird).setName("Name_" + i).createdBy("4")
+          .setPerson(person).lastUpdatedBy("7");
+      Animal animal2 = new Animal().setType(AnimalType.cat).setName("Name#" + i).createdBy("4")
+          .setPerson(person).lastUpdatedBy("7");
+      Animal animal3 =
+          new Animal().setType(AnimalType.dog).setName("Name-" + i).createdBy("4")
+              .setPerson(person).lastUpdatedBy("7");
+      jpaEntityServiceTest.save(animal1, animal2, animal3);
+      assertThat(animal1.getId(), is(String.valueOf(11 + (i * 3))));
+      assertThat(animal2.getId(), is(String.valueOf(12 + (i * 3))));
+      assertThat(animal3.getId(), is(String.valueOf(13 + (i * 3))));
+    }
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(156));
+  }
+
+  @Test
+  void deleteEntity() {
+    // Animals (animals are dependents to persons, so they have to be deleted before)
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllEquiments(), hasSize(1));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(5));
+    jpaEntityServiceTest.delete(jpaEntityServiceTest.getAnimalById("1"));
+    assertThat(jpaEntityServiceTest.getAnimalById("1"), nullValue());
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(4));
+    jpaEntityServiceTest
+        .delete(jpaEntityServiceTest.getAnimalById("3"), jpaEntityServiceTest.getAnimalById("2"),
+            new Animal());
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(2));
+    // Verifying here that cascade process has been performed ...
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllEquiments(), hasSize(0));
+
+    // Persons
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
+    jpaEntityServiceTest.delete(jpaEntityServiceTest.getPersonById("person_1"));
+    assertThat(jpaEntityServiceTest.getPersonById("person_1"), nullValue());
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(4));
+    jpaEntityServiceTest.delete(jpaEntityServiceTest.getPersonById("person_3"),
+        jpaEntityServiceTest.getPersonById("person_2"), new Person());
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(2));
+  }
+
+  @Test
+  void deleteEntityById() {
+    // Equipments (equipments are dependent to animals, so they have to be deleted before)
+    List<Equipment> equipments = jpaEntityServiceTest.getAllEquiments();
+    Equipment oneEquipment = equipments.get(0);
+    MatcherAssert.assertThat(equipments, hasSize(1));
+
+    // Animals (animals are dependents to persons, so they have to be deleted before)
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(5));
+    long nbDeleted = jpaEntityServiceTest.deleteAnimalById("1");
+    assertThat(nbDeleted, is(1L));
+    assertThat(jpaEntityServiceTest.getAnimalById("1"), nullValue());
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(4));
+
+    nbDeleted = jpaEntityServiceTest.deleteAnimalById("38", "26", "3", "27", "38", "2", "36", "22");
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllAnimals(), hasSize(2));
+    assertThat(nbDeleted, is(2L));
+
+    // Verifying here that cascade process is not performed in this deletion way ...
+    // as each Equipment instance requires an Animal object, getting the equipment of a deleted
+    // animal should return nothing as such object can be constructed, even with the lazy
+    // fetching strategy: this does work only with Hibernate >= 5.3.17 as before this version the
+    // error will be triggered only when accessing the entity in a lazy relationship link
+    final Equipment equipment = jpaEntityServiceTest.getEquipmentById(oneEquipment.getId());
+    // equipment should be null with Hibernate >= 5.3.17, otherwise an error should be thrown when
+    // attempting to get a property of a deleted dependent entity through its proxy
+    if (equipment != null) {
+      // get the proxy of the lazy relationship
+      final Animal related = equipment.getAnimal();
+      // error here because the entity behind the proxy doesn't exist anymore
+      assertThrows(LazyInitializationException.class, related::getName);
+    }
+
+    // Persons
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(5));
+    nbDeleted = jpaEntityServiceTest.deletePersonById("person_1");
+    assertThat(nbDeleted, is(1L));
+    assertThat(jpaEntityServiceTest.getPersonById("person_1"), nullValue());
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(4));
+    nbDeleted =
+        jpaEntityServiceTest.deletePersonById("person_38", "person_26", "person_3", "person_27",
+            "person_38", "person_2", "person_36", "person_22");
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAllPersons(), hasSize(2));
+    assertThat(nbDeleted, is(2L));
+  }
+
+  @Test
+  void getPersonsByLastName() {
+    MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsByLastName("Vasseron"), hasSize(1));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsByLastName("Thibaut"), hasSize(0));
+  }
+
+  @Test
+  void getPersonsByFirstName() {
+    assertThat(jpaEntityServiceTest.getPersonsByFirstName("Thibaut"), notNullValue());
+    assertThat(jpaEntityServiceTest.getPersonsByFirstName("Vasseron"), nullValue());
+  }
+
+  @Test
+  void getPersonsByFirstNameNotUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      jpaEntityServiceTest.getPersonsByFirstName("firstName");
+    });
+  }
+
+  @Test
+  void getAnimalsOfPersonByLastName() {
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByLastNameOfPerson("Vasseron"), hasSize(2));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByLastNameOfPerson("vasseron"), hasSize(0));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsByLastName("Martin"), hasSize(1));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByLastNameOfPerson("Martin"), hasSize(0));
+  }
+
+  @Test
+  void getAnimalsByName() {
+    assertThat(jpaEntityServiceTest.getAnimalsByName("Titi"), notNullValue());
+    assertThat(jpaEntityServiceTest.getAnimalsByName("titi"), nullValue());
+  }
+
+  @Test
+  void getAnimalsByNameNotUnique() {
+    assertThrows(IllegalArgumentException.class, () -> {
+      jpaEntityServiceTest.getAnimalsByName("name");
+    });
+  }
+
+  @Test
+  void getAnimalsByType() {
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByType(AnimalType.bird), hasSize(1));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getAnimalsByType(AnimalType.frog), hasSize(0));
+  }
+
+  @Test
+  void getPersonsHaveTypeOfAnimal() {
+    MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsHaveTypeOfAnimal(AnimalType.bird),
+        hasSize(1));
+    MatcherAssert.assertThat(jpaEntityServiceTest.getPersonsHaveTypeOfAnimal(AnimalType.frog),
+        hasSize(0));
+  }
+
+  @Test
+  void deleteAnimalsByType() {
+    var animals = jpaEntityServiceTest.getAnimalsByType(AnimalType.cat);
+    assertThat(animals, not(empty()));
+    assertThat(animals.size(), is(2));
+    assertThat(jpaEntityServiceTest.deleteAnimalsByType(AnimalType.cat), is(2L));
+    assertThat(jpaEntityServiceTest.deleteAnimalsByType(AnimalType.cat), is(0L));
+    assertThat(jpaEntityServiceTest.deleteAnimalsByType(AnimalType.frog), is(0L));
+    Animal animalReloaded = jpaEntityServiceTest.getAnimalById(animals.get(0).getId());
+    assertThat(animalReloaded, nullValue());
+  }
+
+  private Timestamp dateFrom(String textualDate) {
+    return Timestamp.valueOf(textualDate);
+  }
+
+}

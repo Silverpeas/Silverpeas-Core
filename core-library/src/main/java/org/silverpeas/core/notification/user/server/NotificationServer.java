@@ -49,7 +49,11 @@ public class NotificationServer {
     return ServiceProvider.getService(NotificationServer.class);
   }
 
-  private NotificationServer() {
+  /**
+   * Hidden constructor for the IoC container. It isn't private so that the server can be extended
+   * by a test bean recording the notifications instead of delivering them.
+   */
+  protected NotificationServer() {
   }
 
   public long addNotification(NotificationData pData) throws NotificationServerException {

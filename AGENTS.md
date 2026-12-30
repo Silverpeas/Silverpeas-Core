@@ -218,9 +218,40 @@ profile): always reduce them with `jq` to the fields given below, never read the
 
 ### Integration tests
 
-Integration tests live under `src/integration-test/` in most modules. Their WARs are assembled by
-`core-test/.../WarBuilder.java` and its per-module subclasses (`WarBuilder4LibCore`, `WarBuilder4Web`,
-`WarBuilder4Comment`, …). The devcontainer ships WildFly 39.0.1 for them.
+All the integration tests of Silverpeas Core are gathered in the `core-integration-tests` module,
+which comes last in the build. They are in its `src/test/` directory, compiled and run only with
+the `integration-test` profile (`-Dcontext=ci`). They are **JUnit 5** tests, deployed **once** in
+WildFly with the whole code of the WAR: the jars of all the modules and the classes of `core-war`,
+published as a jar with the classifier `classes`. The rules above about JUnit 4 and the `WarBuilder*` classes
+apply to the other Silverpeas projects only. The devcontainer ships WildFly 39.0.1 for them.
+
+- Run the suite with `mvn verify -pl core-integration-tests -Dcontext=ci` against a running
+  WildFly (about 9 minutes), or some of its tests with `-Dit.test="AnIT,AnotherIT"`. The modules
+  under test have to be installed first.
+- A test class is annotated with `@IntegrationTest` and gets its managed beans injected with
+  `@Inject`. Its classes and methods have the package visibility.
+- All the tests share a common read-only data set (`common-data/data-set/admin.sql`, described by
+  `CommonDataSet`): users, groups, spaces and API tokens, without any component instance. A test
+  that writes data is annotated with `@ModifiesData`, with an optional dedicated SQL data set
+  loaded before each of its tests; the data are restored after each of them. The identifiers of
+  the dedicated data start from 1000.
+- No stub: the tests run against the production beans and settings. A bean is replaced only when
+  required, by an `@Alternative @Priority` test bean deployed with the whole suite.
+- The REST web services are tested through the `WebClient` extension and the
+  `WebResourceGettingTest`, `WebResourceCreationTest`, `WebResourceUpdateTest` and
+  `WebResourceDeletionTest` contracts, with the API tokens of the common users.
+- On a failure, read the report in `core-integration-tests/target/failsafe-reports/` and the
+  WildFly log (`standalone/log/server.log`).
+
+The tooling of the suite is published for the suites of the other Silverpeas projects: the
+generic part (`@IntegrationTest`, `@ModifiesData`, the test database, the common data set, the
+suite deployment) in `core-test`, and the part depending on the implementation of Silverpeas
+(caches and content repositories reset through `DataDependentState`, `NotificationRecorder`,
+`WebClient` and the REST contracts) in `core-web-test`. A suite module declares the Arquillian
+JUnit 5 artifacts (optional in `core-test`) and excludes the JUnit 4 ones, and provides its own
+`arquillian.xml`, Arquillian extension declaration and `war/` resources. `core-test` and
+`core-web-test` also keep the JUnit 4 integration test infrastructure (`WarBuilder`,
+`DbSetupRule`, …) for the integration tests of Silverpeas Components not yet migrated.
 
 A module depending on both `silverpeas-core` and `silverpeas-core-test` has to declare
 `silverpeas-core-test` in its own POM (as `core-services/chat` does), otherwise the CDI bean
@@ -234,8 +265,9 @@ Modules build in the order declared in the root `pom.xml`; dependencies flow dow
 - `core-api` — the public API: interfaces, model types, and the DI/stereotype annotations. Depends
   on the **external** `org.silverpeas.kernel:silverpeas-kernel` library, which provides the IoC
   abstraction (`ManagedBeanProvider`).
-- `core-test` / `core-web-test` — test support (base classes, `WarBuilder`s, mocks) reused by other
-  modules' integration tests. Published as test-jars.
+- `core-test` — the test framework of the Silverpeas projects over JUnit: support of the unit
+  tests, generic tooling of the integration tests suites, and the former JUnit 4 integration test
+  infrastructure (`WarBuilder`s, rules).
 - `core-jcr` — JCR (Jackrabbit Oak) repository integration for document storage.
 - `core-library` (`artifactId: silverpeas-core`) — the bulk of the business-logic implementations.
 - `core-services` — a POM aggregator of independent business services, each its own submodule:
@@ -244,7 +276,12 @@ Modules build in the order declared in the root `pom.xml`; dependencies flow dow
   `viewer`, `workflow`.
 - `core-rs` (`silverpeas-core-rs`) — the JAX-RS REST-services framework.
 - `core-web` (`silverpeas-core-web`) — the web/MVC layer (Java side).
+- `core-web-test` — the part of the test framework depending on the implementation of Silverpeas
+  (caches, content repositories, notifications, REST clients and contracts); built after
+  `core-web`, which it requires.
 - `core-war` (`silverpeas-core-war`) — the WAR: JSP/JSTL views (~500 JSPs) and JavaScript widgets
   (AngularJS for older components, VueJS for newer ones) under `core-war/src/main/webapp/`.
+- `core-integration-tests` — all the integration tests of Silverpeas Core, deployed at once with
+  the whole WAR; built last and never installed.
 
 All Java code is under the `org.silverpeas.core` package (plus a vendored `org.monte.media`).

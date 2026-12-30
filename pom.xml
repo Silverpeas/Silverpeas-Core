@@ -81,6 +81,9 @@
     <!-- property used by the CI to both deploy a build version and release the next stable version -->
     <next.release>7.0</next.release>
     <kernel.version>2.1-build261223</kernel.version>
+    <!-- to remove, with the versions of the Arquillian JUnit 5 artifacts, as soon as the parent
+         POM imports a release of silverpeas-test-dependencies-bom managing them -->
+    <arquillian.junit5.version>1.10.0.Final</arquillian.junit5.version>
   </properties>
 
   <dependencies>
@@ -291,9 +294,10 @@
     <module>core-library</module>
     <module>core-services</module>
     <module>core-rs</module>
-    <module>core-web-test</module>
     <module>core-web</module>
+    <module>core-web-test</module>
     <module>core-war</module>
+    <module>core-integration-tests</module>
   </modules>
 
 </project>

@@ -1,0 +1,1 @@
+CREATE TABLE alpha (id INT NOT NULL);
