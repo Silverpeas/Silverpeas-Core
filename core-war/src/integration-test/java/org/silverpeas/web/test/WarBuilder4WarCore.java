@@ -62,6 +62,7 @@ public class WarBuilder4WarCore extends WarBuilder<WarBuilder4WarCore> {
     warBuilder.addMavenDependenciesWithPersistence("org.silverpeas.core:silverpeas-core-web");
     warBuilder.addMavenDependencies("org.silverpeas.core:silverpeas-core-rs");
     warBuilder.addMavenDependencies("org.silverpeas.core.services:silverpeas-core-comment");
+    warBuilder.addMavenDependencies("org.silverpeas.core.services:silverpeas-core-search");
     warBuilder.addMavenDependencies("org.silverpeas.core.services:silverpeas-core-silverstatistics");
     warBuilder.addMavenDependencies("org.silverpeas.core.services:silverpeas-core-personalorganizer");
     warBuilder.addMavenDependencies("org.silverpeas.core.services:silverpeas-core-contact");

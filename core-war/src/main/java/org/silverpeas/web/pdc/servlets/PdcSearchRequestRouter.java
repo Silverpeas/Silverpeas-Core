@@ -30,6 +30,7 @@ import org.silverpeas.core.contribution.content.form.DataRecord;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplate;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplateImpl;
 import org.silverpeas.core.contribution.template.publication.PublicationTemplateManager;
+import org.silverpeas.core.index.search.model.SearchEngineException;
 import org.silverpeas.core.pdc.pdc.model.GlobalSilverResult;
 import org.silverpeas.core.pdc.pdc.model.SearchCriteria;
 import org.silverpeas.core.util.WAAttributeValuePair;
@@ -123,6 +124,10 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
         ThesaurusHelper.setJargonInfoInRequest(pdcSC, request);
 
         destination = getDestinationDuringSearch(pdcSC, request);
+      } else if ("MoreResults".equals(function)) {
+        loadMoreResults(pdcSC, request);
+        setDefaultDataToNavigation(true, request, pdcSC);
+        destination = getDestinationForResults(pdcSC);
       } else if ("Pagination".equals(function)) {
         processSelection(pdcSC, request);
 
@@ -134,10 +139,12 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
           pdcSC.setNbResToDisplay(Integer.parseInt(nbItemsPerPage));
         }
 
-        setDefaultDataToNavigation(false, request, pdcSC);
+        request.setAttribute("RankingRestarted", pdcSC.refreshRanking(false));
+        setDefaultDataToNavigation(true, request, pdcSC);
 
         destination = getDestinationForResults(pdcSC);
       } else if ("SortResults".equals(function)) {
+        request.setAttribute("RankingRestarted", pdcSC.refreshRanking(false));
 
         PdcSearchRequestRouterHelper.setResultParameters(pdcSC, request.getParameter("nbRes"),
             request.getParameter("sortRes"), request.getParameter("sortOrder"));
@@ -200,7 +207,8 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
         destination = getDestinationForResults(pdcSC);
       } else if ("LastResults".equals(function)) {
 
-        setDefaultDataToNavigation(false, request, pdcSC);
+        request.setAttribute("RankingRestarted", pdcSC.refreshRanking(false));
+        setDefaultDataToNavigation(true, request, pdcSC);
 
         destination = GLOBAL_RESULT_DEST;
       } else if ("XMLSearchViewTemplate".equals(function)) {
@@ -264,6 +272,7 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
         }
         destination = "/pdcPeas/jsp/refreshFromUserSelect.jsp";
       } else if (function.startsWith("ExportPublications")) {
+        pdcSC.refreshRanking(false);
         processSelection(pdcSC, request);
 
         // build an exploitable list by importExportPeas
@@ -274,6 +283,7 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
         // jump to importExportPeas
         destination = "/RimportExportPeas/jsp/ExportItems";
       } else if (function.startsWith("ExportAttachementsToPDF")) {
+        pdcSC.refreshRanking(false);
         processSelection(pdcSC, request);
         // build an exploitable list by importExportPeas
         List<WAAttributeValuePair> selectedResultsWa =
@@ -349,7 +359,8 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
         // result on globalResult page
         // Retrieve filter parameter
         initSearchFilter(request, pdcSC);
-        setDefaultDataToNavigation(false, request, pdcSC);
+        request.setAttribute("RankingRestarted", pdcSC.refreshRanking(false));
+        setDefaultDataToNavigation(true, request, pdcSC);
         destination = getDestinationForResults(pdcSC);
       } else {
         // Validate function parameter to prevent path traversal
@@ -518,18 +529,21 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
 
     request.setAttribute("Keywords", pdcSC.getQueryParameters().getKeywords());
 
-    request.setAttribute("IndexOfFirstResult", pdcSC.
-        getIndexOfFirstResultToDisplay());
     request.setAttribute("RefreshEnabled", pdcSC.isRefreshEnabled());
     request.setAttribute("ExternalSearchEnabled", pdcSC.isEnableExternalSearch());
 
     request.setAttribute("Results", pdcSC.getSortedResultsToDisplay(sortResults));
+    request.setAttribute("IndexOfFirstResult", pdcSC.getIndexOfFirstResultToDisplay());
     request.setAttribute("UserId", pdcSC.getUserId());
 
     // Add result group filter data
     request.setAttribute("ResultGroup", pdcSC.getResultGroupFilter());
 
     request.setAttribute("NbTotalResults", pdcSC.getTotalResults());
+    if (pdcSC.getIndexOfFirstResultToDisplay() + pdcSC.getNbResToDisplay()
+        >= pdcSC.getTotalResults()) {
+      request.setAttribute("NextRerankingCursor", pdcSC.getNextRerankingCursor());
+    }
     request.setAttribute("PertinenceVisible", pdcSC.isPertinenceVisible());
 
     request.setAttribute("DisplayParamChoices", pdcSC.getDisplayParamChoices());
@@ -545,9 +559,39 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
     setTabsInfoIntoRequest(pdcSC, request);
   }
 
+  private void loadMoreResults(PdcSearchSessionController controller, HttpServletRequest request)
+      throws SearchEngineException {
+    String cursor = controller.getNextRerankingCursor();
+    if (cursor == null || !cursor.equals(request.getParameter("rerankingCursor"))) {
+      request.setAttribute("RankingRestarted", controller.refreshRanking(false));
+      return;
+    }
+    processSelection(controller, request);
+    int previous = controller.getGlobalSR().size();
+    boolean restarted = controller.refreshRanking(true);
+    request.setAttribute("RankingRestarted", restarted);
+    if (restarted) {
+      return;
+    }
+    int current = controller.getGlobalSR().size();
+    if (current < previous) {
+      controller.setIndexOfFirstResultToDisplay(0);
+    } else if (current == previous) {
+      request.setAttribute("NoAdditionalResults", true);
+    } else if (controller.getSelectedFacetEntries() == null && previous > 0) {
+      int pageSize = Math.max(1, controller.getNbResToDisplay());
+      controller.setIndexOfFirstResultToDisplay(previous / pageSize * pageSize);
+    }
+  }
+
+  private static List<String> selection(HttpServletRequest request, String name) {
+    String ids = request.getParameter(name);
+    return ids == null ? List.of() : Arrays.asList(ids.split(","));
+  }
+
   private void processSelection(PdcSearchSessionController pdcSC, HttpServletRequest request) {
     // get the selected object ids
-    String selectedObjectIds = request.getParameter("selectedIds");
+    var selectedObjectIds = selection(request, "selectedIds");
 
     // extract the selected objects from the results
     List<GlobalSilverResult> silverContents = pdcSC.getGlobalSR();
@@ -571,8 +615,8 @@ public class PdcSearchRequestRouter extends ComponentRequestRouter<PdcSearchSess
 
     // Ajout d un traitement spécifique pour le cas de l export: je ne change pas la
     // mécanique existante car je crains la régression.
-    String notSelectedObjectIds = request.getParameter("notSelectedIds");
-    if (selectedObjectIds != null && !selectedObjectIds.isEmpty()) {
+    var notSelectedObjectIds = selection(request, "notSelectedIds");
+    if (!selectedObjectIds.isEmpty()) {
       for (GlobalSilverResult gsr : silverContents) {
         String id = gsr.isLinked() ? gsr.getLinkedResourceId() : gsr.getId();
         String objectId = id + "-" + gsr.getInstanceId();

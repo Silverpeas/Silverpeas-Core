@@ -27,6 +27,7 @@ package org.silverpeas.core.test;
 import org.silverpeas.core.calendar.*;
 import org.silverpeas.core.exception.RelativeFileAccessException;
 import org.silverpeas.core.i18n.*;
+import org.silverpeas.core.index.search.EmbeddingTestDependencies;
 import org.silverpeas.core.reminder.DefaultReminderRepository;
 import org.silverpeas.core.reminder.ReminderIT;
 import org.silverpeas.core.test.integration.DataSourceProvider;
@@ -105,7 +106,8 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
     var builder = new LibCoreWarBuilder(test);
     // add all the packages of the Silverpeas Core subprojects declared as dependencies in the
     // pom.xml as well as the packages of this project
-    return builder.addPackages(true, "org.silverpeas.core")
+    return builder.addIndexingDependencies()
+        .addPackages(true, "org.silverpeas.core")
         // remove the stubs because the original classes are added (in order to avoid any conflicts)
         // remove also non-required web listeners
         .deletePackages(true, "org.silverpeas.core.stub",
@@ -124,14 +126,6 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
         .addMavenDependencies("org.antlr:ST4")
         .addMavenDependencies("org.owasp.encoder:encoder")
         .addMavenDependencies("org.quartz-scheduler:quartz")
-        .addMavenDependencies("org.apache.lucene:lucene-core")
-        .addMavenDependencies("org.apache.lucene:lucene-queryparser")
-        .addMavenDependencies("org.apache.lucene:lucene-queries")
-        .addMavenDependencies("org.apache.lucene:lucene-suggest")
-        .addMavenDependencies("org.apache.lucene:lucene-analysis-common")
-        .addMavenDependencies("org.apache.tika:tika-core")
-        .addMavenDependencies("org.apache.tika:tika-parsers-standard-package")
-        .addMavenDependencies("com.drewnoakes:metadata-extractor")
         .addMavenDependencies("org.im4java:im4java")
         .addMavenDependencies("org.mnode.ical4j:ical4j")
         .addMavenDependencies("net.htmlparser.jericho:jericho-html")
@@ -200,7 +194,18 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
    * @return itself.
    */
   public LibCoreWarBuilder addIndexingEngine() {
-    this.addPackages(true, "org.silverpeas.core.index.indexing")
+    addIndexingDependencies()
+        .addPackages(true, "org.silverpeas.core.index.indexing")
+        .testFocusedOn(EmbeddingTestDependencies::addClasses)
+        .addAsResource("org/silverpeas/index/indexing")
+        .addAsResource("org/silverpeas/core/io/media/tika-config.xml");
+    return this;
+  }
+
+  private WarBuilder<LibCoreWarBuilder> addIndexingDependencies() {
+    // Weld resolves the inference types when discovering beans, even with hybrid search disabled.
+    return addMavenDependencies("com.microsoft.onnxruntime:onnxruntime",
+        "ai.djl.huggingface:tokenizers")
         .addMavenDependencies("org.apache.lucene:lucene-core")
         .addMavenDependencies("org.apache.lucene:lucene-queryparser")
         .addMavenDependencies("org.apache.lucene:lucene-queries")
@@ -208,10 +213,7 @@ public class LibCoreWarBuilder extends WarBuilder<LibCoreWarBuilder> {
         .addMavenDependencies("org.apache.lucene:lucene-analysis-common")
         .addMavenDependencies("org.apache.tika:tika-core")
         .addMavenDependencies("org.apache.tika:tika-parsers-standard-package")
-        .addMavenDependencies("com.drewnoakes:metadata-extractor")
-        .addAsResource("org/silverpeas/index/indexing")
-        .addAsResource("org/silverpeas/core/io/media/tika-config.xml");
-    return this;
+        .addMavenDependencies("com.drewnoakes:metadata-extractor");
   }
 
   /**
