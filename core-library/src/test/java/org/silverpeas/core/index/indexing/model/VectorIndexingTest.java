@@ -69,7 +69,7 @@ class VectorIndexingTest {
   private IndexManager manager;
 
   @BeforeEach
-  void setUp(@TempDir Path root) throws Exception {
+  void setUp(@TempDir Path root) {
     new IndexingLogger().init();
     IndexFileManager.configure(root + File.separator);
     manager = IndexManager.get();

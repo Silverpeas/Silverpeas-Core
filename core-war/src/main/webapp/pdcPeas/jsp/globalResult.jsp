@@ -551,10 +551,10 @@ function viewFile(target, attachmentId, versioned) {
   }
 %>
     <c:if test="${RankingRestarted}">
-      <p role="status"><fmt:message key="pdcPeas.rankingRestarted"/></p>
+      <p><output><fmt:message key="pdcPeas.rankingRestarted"/></output></p>
     </c:if>
     <c:if test="${NoAdditionalResults}">
-      <p role="status"><fmt:message key="pdcPeas.noAdditionalResults"/></p>
+      <p><output><fmt:message key="pdcPeas.noAdditionalResults"/></output></p>
     </c:if>
     <c:if test="${not empty NextRerankingCursor}">
       <div class="ArrayNavigation">

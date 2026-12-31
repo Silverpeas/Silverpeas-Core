@@ -28,7 +28,6 @@ import org.silverpeas.core.index.search.PlainSearchResult;
 import org.silverpeas.core.index.search.SearchEnginePropertiesManager;
 import org.silverpeas.core.index.search.SearchEngineProvider;
 import org.silverpeas.core.index.search.SearchQueryProcessor;
-import org.silverpeas.core.index.search.model.MatchingIndexEntry;
 import org.silverpeas.core.index.search.model.QueryDescription;
 import org.silverpeas.core.index.search.model.SearchEngineException;
 import org.silverpeas.core.index.search.model.SearchResult;
@@ -114,20 +113,14 @@ public class SearchService {
     if (!SearchEnginePropertiesManager.isHybridSearchEnabled()) {
       var indexed = new HashMap<SearchResult, SearchResult>();
       fullTextResults.forEach(result -> indexed.put(result, result));
-      return taxonomyResults.stream().map(indexed::get).filter(Objects::nonNull)
-          .collect(Collectors.toList());
+      return taxonomyResults.stream().map(indexed::get).filter(Objects::nonNull).toList();
     }
     var selected = new HashSet<>(taxonomyResults);
-    return fullTextResults.stream().filter(selected::contains).distinct()
-        .collect(Collectors.toList());
+    return fullTextResults.stream().filter(selected::contains).distinct().toList();
   }
 
   private Set<String> extractComponentIds(List<SearchResult> results) {
-    Set<String> distinctComponentIds = new HashSet<>();
-    for (SearchResult result : results) {
-      distinctComponentIds.add(result.getInstanceId());
-    }
-    return distinctComponentIds;
+    return results.stream().map(SearchResult::getInstanceId).collect(Collectors.toSet());
   }
 
   private List<SearchResult> searchOnIndexes(QueryDescription fullTextRequest,
@@ -136,11 +129,9 @@ public class SearchService {
     try {
       PlainSearchResult searchResult =
           SearchEngineProvider.getSearchEngine().searchContributions(fullTextRequest, taxonomyResults);
-      List<SearchResult> results = new ArrayList<>();
-      for (MatchingIndexEntry mie : searchResult.getEntries()) {
-        results.add(SearchResult.fromIndexEntry(mie));
-      }
-      return results;
+      return searchResult.getEntries().stream()
+          .map(SearchResult::fromIndexEntry)
+          .collect(Collectors.toCollection(ArrayList::new));
     } catch (Exception e) {
       throw new SearchEngineException(e);
     }

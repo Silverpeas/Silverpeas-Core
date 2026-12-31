@@ -83,7 +83,7 @@ class HybridSearchTest {
   private SimpleSearchEngine engine;
 
   @BeforeEach
-  void setup(@TempDir Path root) throws Exception {
+  void setup(@TempDir Path root) {
     new IndexingLogger().init();
     IndexFileManager.configure(root + File.separator);
     engine = ServiceProvider.getService(SimpleSearchEngine.class);
@@ -186,6 +186,32 @@ class HybridSearchTest {
       query.setQuery("voyage");
       when(embeddings.embedQuery("voyage")).thenReturn(Optional.empty());
       assertEquals(List.of("1"), search(List.of()));
+    }
+  }
+
+  @Test
+  void distinguishesNaturalQuestionsFromLuceneWildcards() throws Exception {
+    try (var settings = mockStatic(SearchEnginePropertiesManager.class, CALLS_REAL_METHODS)) {
+      settings.when(SearchEnginePropertiesManager::isHybridSearchEnabled).thenReturn(true);
+      add("1", "voyage", today, null);
+      query.setQuery("voyag?");
+      assertEquals(List.of("1"), search(List.of()));
+      verify(embeddings, never()).embedQuery(anyString());
+      query.setQuery("Quel voyage ?");
+      search(List.of());
+      verify(embeddings).embedQuery("quel voyage ?");
+    }
+  }
+
+  @Test
+  void keepsLexicalResultsWhenVectorDimensionsDoNotMatch() throws Exception {
+    try (var settings = mockStatic(SearchEnginePropertiesManager.class, CALLS_REAL_METHODS)) {
+      settings.when(SearchEnginePropertiesManager::isHybridSearchEnabled).thenReturn(true);
+      add("1", "voyage", today, null);
+      add("2", "mission", today, null);
+      when(embeddings.embedQuery("voyage")).thenReturn(Optional.of(new float[]{1, 0}));
+      assertEquals(List.of("1"), search(List.of()));
+      verify(embeddings).embedQuery("voyage");
     }
   }
 

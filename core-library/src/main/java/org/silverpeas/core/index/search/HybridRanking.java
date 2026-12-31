@@ -66,7 +66,7 @@ final class HybridRanking {
 
   static boolean isFreeText(String text) {
     var words = text.strip();
-    if (words.endsWith("?") && words.indexOf(' ') > 0) {
+    if (words.endsWith("?") && words.contains(" ")) {
       words = words.substring(0, words.length() - 1).stripTrailing();
     }
     return !words.isBlank() && !words.contains("?") && !SYNTAX.matcher(words).find();
@@ -111,28 +111,29 @@ final class HybridRanking {
     if (limit == 0 || (limit == 1 && !filtering)) {
       return;
     }
-    var positions = new ArrayList<Integer>();
-    var documents = new ArrayList<String>();
-    for (int i = 0; i < ranked.size() && positions.size() < limit; i++) {
-      var entry = ranked.get(i);
-      if (components.contains(entry.getComponent()) && !entry.isLinkedObject()) {
-        String text = passage(entry);
-        if (!text.isBlank()) {
-          positions.add(i);
-          documents.add(text);
-        }
+    var passages = IntStream.range(0, ranked.size())
+        .filter(i -> components.contains(ranked.get(i).getComponent()))
+        .filter(i -> !ranked.get(i).isLinkedObject())
+        .mapToObj(i -> new RankedPassage(i, passage(ranked.get(i))))
+        .filter(candidate -> !candidate.text().isBlank())
+        .limit(limit)
+        .toList();
+    if (passages.size() < (filtering ? 1 : 2)) {
+      return;
+    }
+    var positions = passages.stream().map(RankedPassage::position).toList();
+    var documents = passages.stream().map(RankedPassage::text).toList();
+    reranker.score(query, documents).ifPresent(scores -> {
+      var retained = filtering
+          ? relevantKeys(query, ranked, positions, documents, scores, minimum) : null;
+      reorder(ranked, positions, scores);
+      if (retained != null) {
+        ranked.removeIf(entry -> !retained.contains(entry.getPK()));
       }
-    }
-    if (documents.size() >= (filtering ? 1 : 2)) {
-      reranker.score(query, documents).ifPresent(scores -> {
-        var retained = filtering
-            ? relevantKeys(query, ranked, positions, documents, scores, minimum) : null;
-        reorder(ranked, positions, scores);
-        if (retained != null) {
-          ranked.removeIf(entry -> !retained.contains(entry.getPK()));
-        }
-      });
-    }
+    });
+  }
+
+  private record RankedPassage(int position, String text) {
   }
 
   private static List<String> words(String text) {
@@ -174,7 +175,7 @@ final class HybridRanking {
     }
 
     void add(MatchingIndexEntry entry, List<String> tokens) {
-      if (prefixOnly(significant, tokens)) {
+      if (prefixOnly(tokens)) {
         return;
       }
       var key = entry.getPK();
@@ -183,7 +184,7 @@ final class HybridRanking {
       if ((reference || shortPhrase) && Collections.indexOfSubList(tokens, terms) >= 0) {
         exact.add(key);
       }
-      if (matchesLocation(terms, entry)) {
+      if (matchesLocation(entry)) {
         local.add(key);
         var topic = terms.get(terms.size() - 3);
         if (topic.length() >= 3 && (tokens.contains(topic) || tokens.contains(topic + "s"))) {
@@ -201,25 +202,25 @@ final class HybridRanking {
       }
       return retained;
     }
-  }
 
-  // Reject a long prefix collision only in the absence of a full significant word.
-  // Candidates with no lexical overlap at all remain eligible as paraphrases.
-  private static boolean prefixOnly(List<String> terms, List<String> tokens) {
-    return !terms.isEmpty() && Collections.disjoint(terms, tokens) &&
-        terms.stream().anyMatch(term -> tokens.stream().anyMatch(
-            token -> token.length() >= 2 * term.length() && token.startsWith(term)));
-  }
-
-  // Only interpret a trailing French "à X" as a place when both fields corroborate it.
-  private static boolean matchesLocation(List<String> terms, MatchingIndexEntry entry) {
-    int size = terms.size();
-    if (size < 3 || !"à".equals(terms.get(size - 2))) {
-      return false;
+    // Reject a long prefix collision only in the absence of a full significant word.
+    // Candidates with no lexical overlap at all remain eligible as paraphrases.
+    private boolean prefixOnly(List<String> tokens) {
+      return !significant.isEmpty() && Collections.disjoint(significant, tokens) &&
+          significant.stream().anyMatch(term -> tokens.stream().anyMatch(
+              token -> token.length() >= 2 * term.length() && token.startsWith(term)));
     }
-    var place = terms.getLast();
-    return place.length() >= 3 && words(entry.getTitle()).contains(place) &&
-        words(entry.getPreview()).contains(place);
+
+    // Only interpret a trailing French "à X" as a place when both fields corroborate it.
+    private boolean matchesLocation(MatchingIndexEntry entry) {
+      int size = terms.size();
+      if (size < 3 || !"à".equals(terms.get(size - 2))) {
+        return false;
+      }
+      var place = terms.getLast();
+      return place.length() >= 3 && words(entry.getTitle()).contains(place) &&
+          words(entry.getPreview()).contains(place);
+    }
   }
 
   private static void reorder(List<MatchingIndexEntry> ranked, List<Integer> positions,

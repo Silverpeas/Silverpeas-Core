@@ -55,6 +55,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.apache.commons.lang3.time.DurationFormatUtils.formatDurationHMS;
@@ -70,6 +71,7 @@ import static org.silverpeas.kernel.util.StringUtil.getBooleanValue;
 @Service
 public class IndexSearcher {
 
+  private static final String INDEX_FILE_CORRUPTED = "Index file corrupted";
   private static final String INDEX_SEARCH_ERROR = "Index search failure";
   private static final int DEFAULT_MAX_RESULT = 100;
   private static final int DAY_LENGTH = 8;
@@ -149,7 +151,7 @@ public class IndexSearcher {
         ScoreDoc scoreDoc = topDocs.scoreDocs[0];
         matchingIndexEntry = createMatchingIndexEntry(scoreDoc, "*", searcher.storedFields());
       } catch (IOException ioe) {
-        SilverLogger.getLogger(this).error("Index file corrupted", ioe);
+        SilverLogger.getLogger(this).error(INDEX_FILE_CORRUPTED, ioe);
       }
       return matchingIndexEntry;
     }, () -> null);
@@ -176,7 +178,7 @@ public class IndexSearcher {
         TopDocs topDocs = searcher.search(lexical, maxNumberResult);
         results = makeList(topDocs, query, searcher);
       } catch (IOException ioe) {
-        SilverLogger.getLogger(this).error("Index file corrupted", ioe);
+        SilverLogger.getLogger(this).error(INDEX_FILE_CORRUPTED, ioe);
         results = new ArrayList<>();
       }
       final long endTime = System.currentTimeMillis();
@@ -219,27 +221,28 @@ public class IndexSearcher {
       var builder = filters(query, scope.components(), scope.taxonomy());
       var filter = builder.build();
       addText(query, builder);
+      TopDocs matches;
+      List<MatchingIndexEntry> lexical;
       try {
-        var matches = searcher.search(builder.build(), maxNumberResult);
-        var lexical = makeList(matches, query, searcher);
-        if (vector.isEmpty() || scope.semanticComponents().isEmpty()) {
-          return new Candidates(lexical, List.of(), window);
-        }
-        try {
-          var eligible = new BooleanQuery.Builder().add(filter, BooleanClause.Occur.FILTER)
-              .add(getScopeQuery(scope.semanticComponents()), BooleanClause.Occur.FILTER).build();
-          var nearest = new KnnFloatVectorQuery(IndexManager.EMBEDDING, vector.get(), limit,
-              eligible);
-          var semantic = makeList(searcher.search(nearest, limit), query, searcher);
-          return new Candidates(lexical, semantic, window,
-              exactMatches(query, filter, searcher, matches, lexical));
-        } catch (IOException | IllegalArgumentException e) {
-          SilverLogger.getLogger(this).warn(e);
-          return new Candidates(lexical, List.of(), window);
-        }
+        matches = searcher.search(builder.build(), maxNumberResult);
+        lexical = makeList(matches, query, searcher);
       } catch (IOException e) {
-        SilverLogger.getLogger(this).error("Index file corrupted", e);
+        SilverLogger.getLogger(this).error(INDEX_FILE_CORRUPTED, e);
         return empty;
+      }
+      if (vector.isEmpty() || scope.semanticComponents().isEmpty()) {
+        return new Candidates(lexical, List.of(), window);
+      }
+      try {
+        var eligible = new BooleanQuery.Builder().add(filter, BooleanClause.Occur.FILTER)
+            .add(getScopeQuery(scope.semanticComponents()), BooleanClause.Occur.FILTER).build();
+        var nearest = new KnnFloatVectorQuery(IndexManager.EMBEDDING, vector.get(), limit, eligible);
+        var semantic = makeList(searcher.search(nearest, limit), query, searcher);
+        return new Candidates(lexical, semantic, window,
+            exactMatches(query, filter, searcher, matches, lexical));
+      } catch (IOException | IllegalArgumentException e) {
+        SilverLogger.getLogger(this).warn(e);
+        return new Candidates(lexical, List.of(), window);
       }
     }, () -> empty);
   }
@@ -269,7 +272,7 @@ public class IndexSearcher {
 
   private void parseRangeQuery(final QueryDescription query,
       final BooleanQuery.Builder booleanQueryBuilder,
-      final BooleanQuery.Builder rangeClausesBuilder) throws ParseException {
+      final BooleanQuery.Builder rangeClausesBuilder) {
     TermRangeQuery rangeQuery = getRangeQueryOnCreationDate(query);
     if (!StringUtil.isDefined(query.getQuery()) && !query.isPeriodDefined()) {
       rangeQuery = TermRangeQuery
@@ -342,17 +345,13 @@ public class IndexSearcher {
     }
     var phrase = new BooleanQuery.Builder().add(filter, BooleanClause.Occur.FILTER)
         .add(getPlainTextQuery(query, "\"" + text + "\""), BooleanClause.Occur.MUST).build();
-    var docs = new HashSet<Integer>();
-    for (var hit : searcher.search(phrase, maxNumberResult).scoreDocs) {
-      docs.add(hit.doc);
-    }
-    var keys = new HashSet<IndexEntryKey>();
-    for (int i = 0; i < lexical.size(); i++) {
-      if (docs.contains(matches.scoreDocs[i].doc)) {
-        keys.add(lexical.get(i).getPK());
-      }
-    }
-    return keys;
+    var docs = Arrays.stream(searcher.search(phrase, maxNumberResult).scoreDocs)
+        .map(hit -> hit.doc)
+        .collect(Collectors.toSet());
+    return IntStream.range(0, lexical.size())
+        .filter(i -> docs.contains(matches.scoreDocs[i].doc))
+        .mapToObj(i -> lexical.get(i).getPK())
+        .collect(Collectors.toSet());
   }
 
   private Query getPlainTextQuery(QueryDescription query) throws ParseException {
